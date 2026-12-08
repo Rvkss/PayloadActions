@@ -1,0 +1,67 @@
+name: LineageOS 23.2 Inspect & Prep
+
+on:
+  workflow_dispatch:
+    inputs:
+      rom_url:
+        description: "Optional custom ROM zip URL (blank for latest)"
+        required: false
+        default: ""
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip jq file erofs-utils android-sdk-libsparse-utils
+
+      - name: Download payload-dumper-go
+        run: |
+          URL=$(curl -s https://api.github.com/repos/ssut/payload-dumper-go/releases/latest \
+            | jq -r '.assets[] | select(.name | test("linux_amd64\\.tar\\.gz$")) | .browser_download_url' | head -n1)
+          curl -L "$URL" -o pd.tar.gz
+          tar -xzf pd.tar.gz payload-dumper-go
+          chmod +x payload-dumper-go
+
+      - name: Fetch LineageOS 23.2 ROM zip
+        run: |
+          ROM_URL="${{ github.event.inputs.rom_url }}"
+          if [ -z "$ROM_URL" ]; then
+            ROM_URL=$(curl -s https://api.github.com/repos/cristidclxvi/android_device_xiaomi_camellia/releases/latest \
+              | jq -r '.assets[] | select(.name | endswith(".zip")) | .browser_download_url' | head -n1)
+          fi
+          echo "Downloading: $ROM_URL"
+          curl -L "$ROM_URL" -o rom.zip
+          unzip -o rom.zip payload.bin
+
+      - name: Unpack payload.bin & Inspect
+        run: |
+          mkdir -p out
+          ./payload-dumper-go -o out payload.bin
+          echo "=== EXTRACTED IMAGES ==="
+          ls -lh out/
+          echo "=== FILESYSTEM TYPES ==="
+          file out/system.img out/product.img out/system_ext.img out/vendor.img || true
+
+      - name: Fetch Fossify Gallery & Auxio APKs
+        run: |
+          mkdir -p apps
+          GAL_URL=$(curl -s https://api.github.com/repos/FossifyOrg/Gallery/releases/latest \
+            | jq -r '.assets[] | select(.name | test("arm64-v8a-release\\.apk$")) | .browser_download_url' | head -n1)
+          AUX_URL=$(curl -s https://api.github.com/repos/OxygenCobalt/Auxio/releases/latest \
+            | jq -r '.assets[] | select(.name | endswith(".apk")) | .browser_download_url' | head -n1)
+          curl -L "$GAL_URL" -o apps/FossifyGallery.apk
+          curl -L "$AUX_URL" -o apps/Auxio.apk
+          ls -lh apps/
+
+      - name: Upload APKs & Boot Images
+        uses: actions/upload-artifact@v4
+        with:
+          name: camellia-prep
+          path: |
+            apps/
+            out/boot.img
+            out/dtbo.img
+            out/vbmeta.img
