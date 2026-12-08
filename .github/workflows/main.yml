@@ -1,12 +1,19 @@
 
-name: Extract Redmi Note 10T 5G Boot
+name: Extract Redmi Note 10T 5G Stock Images
 
 on:
   workflow_dispatch:
+    inputs:
+      ROM_URL:
+        description: "Official India Fastboot ROM URL"
+        required: true
+        default: "https://bigota.d.miui.com/V14.0.6.0.TKSINXM/camellia_in_global_images_V14.0.6.0.TKSINXM_20230922.0000.00_13.0_in_940393ef3c.tgz"
+        type: string
 
 jobs:
-  extract-boot:
+  extract-images:
     runs-on: ubuntu-latest
+
     permissions:
       contents: write
 
@@ -15,31 +22,53 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Download Firmware
+        env:
+          ROM_URL: ${{ inputs.ROM_URL }}
         run: |
-          URL="PASTE_EXACT_CAMELLIA_FIRMWARE_URL_HERE"
-          curl -L --fail "$URL" -o firmware.tgz
+          set -e
+          curl -L --fail --retry 3 "$ROM_URL" -o firmware.tgz
+          ls -lh firmware.tgz
 
       - name: Extract Firmware
         run: |
+          set -e
           mkdir firmware
           tar -xzf firmware.tgz -C firmware
 
-          BOOT=$(find firmware -type f -name "boot.img" | head -n 1)
+          IMAGES_DIR=$(find firmware -type d -name images | head -n 1)
 
-          if [ -z "$BOOT" ]; then
-            echo "boot.img not found"
+          if [ -z "$IMAGES_DIR" ]; then
+            echo "ERROR: images folder not found"
             exit 1
           fi
 
-          cp "$BOOT" boot.img
-          sha256sum boot.img
+          for IMAGE in boot.img dtbo.img vbmeta.img; do
+            if [ ! -s "$IMAGES_DIR/$IMAGE" ]; then
+              echo "ERROR: $IMAGE not found"
+              exit 1
+            fi
 
-      - name: Release Boot Image
+            cp "$IMAGES_DIR/$IMAGE" .
+            sha256sum "$IMAGE"
+          done
+
+      - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: camellia-boot-${{ github.run_number }}
-          name: Redmi Note 10T 5G Stock Boot
-          files: boot.img
+          tag_name: camellia-stock-${{ github.run_number }}
+          name: Redmi Note 10T 5G Stock Images
+          body: |
+            Device: Redmi Note 10T 5G
+            Codename: Camellia
+            Region: India
+            MIUI: V14.0.6.0.TKSINXM
+            Extracted images:
+            - boot.img
+            - dtbo.img
+            - vbmeta.img
+          files: |
+            boot.img
+            dtbo.img
+            vbmeta.img
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          
