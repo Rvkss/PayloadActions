@@ -1,57 +1,45 @@
-name: Extract and Release
+
+name: Extract Redmi Note 10T 5G Boot
 
 on:
   workflow_dispatch:
-    inputs:
-      ROM_URL:
-        description: "ROM_URL"
-        default: "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS3.0.2.0.WNRINXM/garnet_in_global_images_OS3.0.2.0.WNRINXM_20260320.0000.00_16.0_in_fd98e69088.tgz"
-      DEVICE_NAME:
-        description: "DEVICE_NAME"
-        default: "garnet"
-      EXTRACTED_FILES:
-        description: "EXTRACTED_FILES"
-        default: "boot.img, dtbo.img, super.img"
 
 jobs:
-  build-and-release:
+  extract-boot:
     runs-on: ubuntu-latest
-    permissions: write-all
+    permissions:
+      contents: write
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Download ROM
-        run: curl -LJO "${{ github.event.inputs.ROM_URL }}"
-
-      - name: Extract ROM
+      - name: Download Firmware
         run: |
-          FILE=$(find . -maxdepth 1 -type f \( -name "*.zip" -o -name "*.tgz" \) | head -1)
+          URL="PASTE_EXACT_CAMELLIA_FIRMWARE_URL_HERE"
+          curl -L --fail "$URL" -o firmware.tgz
 
-          echo "ZIP_FILE=$FILE" >> $GITHUB_ENV
-          echo "ZIP_FILE_SHA256=$(sha256sum "$FILE" | cut -d' ' -f1)" >> $GITHUB_ENV
+      - name: Extract Firmware
+        run: |
+          mkdir firmware
+          tar -xzf firmware.tgz -C firmware
 
-          if [[ $FILE == *.tgz ]]; then
-              tar -xzf "$FILE"
-              cp "$(find . -type d -name images | head -1)"/*.img .
-          else
-              chmod +x .github/scripts/android-ota-extractor
-              .github/scripts/android-ota-extractor "$FILE"
+          BOOT=$(find firmware -type f -name "boot.img" | head -n 1)
+
+          if [ -z "$BOOT" ]; then
+            echo "boot.img not found"
+            exit 1
           fi
 
-          find . -maxdepth 1 -type f -size +2G -delete
+          cp "$BOOT" boot.img
+          sha256sum boot.img
 
-      - name: GH Release
-        uses: softprops/action-gh-release@v3
+      - name: Release Boot Image
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: camellia-boot-${{ github.run_number }}
+          name: Redmi Note 10T 5G Stock Boot
+          files: boot.img
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          files: ${{ github.event.inputs.EXTRACTED_FILES }}
-          name: ${{ github.event.inputs.DEVICE_NAME }}-${{ github.run_id }}
-          tag_name: ${{ github.run_id }}
-          body: |
-            Device: ${{ github.event.inputs.DEVICE_NAME }}
-            Filename: [${{ env.ZIP_FILE }}](${{ github.event.inputs.ROM_URL }})
-            Extracted files: ${{ github.event.inputs.EXTRACTED_FILES }}
-            SHA256: ${{ env.ZIP_FILE_SHA256 }}
+          
