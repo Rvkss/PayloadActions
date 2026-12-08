@@ -1,0 +1,56 @@
+
+name: LineageOS ROM Inspect
+
+on:
+  workflow_dispatch:
+    inputs:
+      ROM_URL:
+        description: "Direct download link of the ROM ZIP"
+        required: true
+        type: string
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl unzip python3
+
+      - name: Download ROM
+        env:
+          ROM_URL: ${{ inputs.ROM_URL }}
+        run: |
+          set -e
+          mkdir -p rom
+          curl -L --fail --retry 3 "$ROM_URL" -o rom/ROM.zip
+          echo "Download completed."
+          ls -lh rom/ROM.zip
+
+      - name: Inspect ROM ZIP
+        run: |
+          set -e
+          unzip -t rom/ROM.zip
+          unzip -Z1 rom/ROM.zip | tee rom/file-list.txt
+
+          if unzip -Z1 rom/ROM.zip | grep -q '^payload.bin$'; then
+            echo "payload.bin found." | tee rom/report.txt
+            unzip -p rom/ROM.zip payload.bin | head -c 64 > rom/payload-header.bin || true
+          else
+            echo "payload.bin not found in ZIP." | tee rom/report.txt
+          fi
+
+          echo "ROM ZIP check: PASSED" >> rom/report.txt
+
+      - name: Upload inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROM-Inspection-Report
+          path: |
+            rom/report.txt
+            rom/file-list.txt
+            rom/payload-header.bin
+          if-no-files-found: warn
+          retention-days: 7
