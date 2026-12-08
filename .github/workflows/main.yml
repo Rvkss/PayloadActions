@@ -3,72 +3,113 @@ name: Extract Redmi Note 10T 5G Stock Images
 
 on:
   workflow_dispatch:
-    inputs:
-      ROM_URL:
-        description: "Official India Fastboot ROM URL"
-        required: true
-        default: "https://bigota.d.miui.com/V14.0.6.0.TKSINXM/camellia_in_global_images_V14.0.6.0.TKSINXM_20230922.0000.00_13.0_in_940393ef3c.tgz"
-        type: string
+
+permissions:
+  contents: read
 
 jobs:
   extract-images:
     runs-on: ubuntu-latest
-
-    permissions:
-      contents: write
+    timeout-minutes: 360
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download Firmware
-        env:
-          ROM_URL: ${{ inputs.ROM_URL }}
+      - name: Download and verify exact India Fastboot ROM
+        shell: bash
         run: |
-          set -e
-          curl -L --fail --retry 3 "$ROM_URL" -o firmware.tgz
-          ls -lh firmware.tgz
+          set -euo pipefail
 
-      - name: Extract Firmware
-        run: |
-          set -e
-          mkdir firmware
-          tar -xzf firmware.tgz -C firmware
+          FILE="camellia_in_global_images_V14.0.6.0.TKSINXM_20230922.0000.00_13.0_in_940393ef3c.tgz"
+          PATH_PART="/V14.0.6.0.TKSINXM/$FILE"
+          EXPECTED_MD5="940393ef3cb6e722b8953ad14247dc16"
 
-          IMAGES_DIR=$(find firmware -type d -name images | head -n 1)
+          HOSTS=(
+            "https://cdnorg.d.miui.com"
+            "https://bn.d.miui.com"
+            "https://hugeota.d.miui.com"
+            "https://enbigota.d.miui.com"
+            "https://bigota.d.miui.com"
+          )
 
-          if [ -z "$IMAGES_DIR" ]; then
-            echo "ERROR: images folder not found"
+          DOWNLOADED=0
+
+          for HOST in "${HOSTS[@]}"; do
+            echo "Trying Xiaomi server: $HOST"
+
+            rm -f firmware.tgz
+
+            if curl -fL \
+              --retry 2 \
+              --retry-all-errors \
+              --retry-delay 5 \
+              --connect-timeout 30 \
+              -A "Mozilla/5.0" \
+              "$HOST$PATH_PART" \
+              -o firmware.tgz; then
+
+              ACTUAL_MD5=$(md5sum firmware.tgz | awk '{print $1}')
+              echo "Downloaded MD5: $ACTUAL_MD5"
+
+              if [ "$ACTUAL_MD5" = "$EXPECTED_MD5" ]; then
+                echo "ROM MD5 VERIFIED"
+                DOWNLOADED=1
+                break
+              fi
+
+              echo "Wrong MD5. Trying next server."
+            else
+              echo "Download failed. Trying next server."
+            fi
+          done
+
+          if [ "$DOWNLOADED" -ne 1 ]; then
+            echo "ERROR: No server delivered the exact verified ROM."
             exit 1
           fi
 
+          ls -lh firmware.tgz
+
+      - name: Check archive and extract required images
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p firmware extracted
+          tar -tzf firmware.tgz > archive-list.txt
+
           for IMAGE in boot.img dtbo.img vbmeta.img; do
-            if [ ! -s "$IMAGES_DIR/$IMAGE" ]; then
-              echo "ERROR: $IMAGE not found"
+            ARCHIVE_PATH=$(grep -E "(^|/)images/${IMAGE}$" archive-list.txt | head -n 1 || true)
+
+            if [ -z "$ARCHIVE_PATH" ]; then
+              echo "ERROR: $IMAGE not found inside ROM."
               exit 1
             fi
 
-            cp "$IMAGES_DIR/$IMAGE" .
-            sha256sum "$IMAGE"
+            echo "Extracting: $ARCHIVE_PATH"
+            tar -xzf firmware.tgz -C firmware "$ARCHIVE_PATH"
+
+            SOURCE=$(find firmware -type f -path "*/images/$IMAGE" -print -quit)
+
+            if [ -z "$SOURCE" ] || [ ! -s "$SOURCE" ]; then
+              echo "ERROR: Extracted $IMAGE is missing or empty."
+              exit 1
+            fi
+
+            cp "$SOURCE" "extracted/$IMAGE"
           done
 
-      - name: Create Release
-        uses: softprops/action-gh-release@v2
+          cd extracted
+          sha256sum boot.img dtbo.img vbmeta.img > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          ls -lh
+
+      - name: Upload verified images
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: camellia-stock-${{ github.run_number }}
-          name: Redmi Note 10T 5G Stock Images
-          body: |
-            Device: Redmi Note 10T 5G
-            Codename: Camellia
-            Region: India
-            MIUI: V14.0.6.0.TKSINXM
-            Extracted images:
-            - boot.img
-            - dtbo.img
-            - vbmeta.img
-          files: |
-            boot.img
-            dtbo.img
-            vbmeta.img
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: Redmi-Note-10T-5G-Stock-Images
+          path: extracted/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
