@@ -446,6 +446,29 @@ class MainActivity : AppCompatActivity() {
         if (shown.isEmpty()) row.addView(label("No apps available", 12f, muted))
     }
 
+    private fun iconWithBadge(app: AppEntry, size: Int): FrameLayout {
+        val frame = FrameLayout(this)
+        val icon = ImageView(this).apply {
+            setImageDrawable(app.icon); scaleType = ImageView.ScaleType.FIT_CENTER
+            shapeIcon(this, size)
+        }
+        frame.addView(icon, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
+        val count = LauncherPrefs.notificationCount(this, app.packageName)
+        if (count > 0) {
+            val badge = TextView(this).apply {
+                text = if (count > 99) "99+" else count.toString()
+                textSize = 9f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                setPadding(dp(4), 0, dp(4), 0); minWidth = dp(17); minHeight = dp(17)
+                background = GradientDrawable().apply {
+                    setColor(Color.rgb(225, 54, 72)); cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), surface)
+                }
+            }
+            frame.addView(badge, FrameLayout.LayoutParams(-2, dp(18), Gravity.TOP or Gravity.END))
+        }
+        return frame
+    }
+
     private fun addAppTile(app: AppEntry, index: Int) {
         val tile = LinearLayout(this).apply {
             tag = app.packageName
@@ -464,10 +487,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val size = dp(LauncherPrefs.iconSize(this))
-        tile.addView(ImageView(this).apply {
-            setImageDrawable(app.icon); scaleType = ImageView.ScaleType.FIT_CENTER
-            shapeIcon(this, size)
-        }, LinearLayout.LayoutParams(size, size))
+        tile.addView(iconWithBadge(app, size), LinearLayout.LayoutParams(size + dp(8), size + dp(8)))
         if (LauncherPrefs.showLabels(this)) {
             val nameRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
             nameRow.addView(label(app.label, 11f, ink).apply {
