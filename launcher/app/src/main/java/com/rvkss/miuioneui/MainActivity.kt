@@ -212,6 +212,23 @@ class MainActivity : AppCompatActivity() {
             background = rounded(surface, 22); setPadding(dp(5), dp(5), dp(5), dp(5))
         }
         favoritesRow.tag = "favorites"
+        favoritesRow.setOnDragListener { _, event ->
+            when (event.action) {
+                android.view.DragEvent.ACTION_DRAG_STARTED ->
+                    event.clipDescription?.label == "launcher-app"
+                android.view.DragEvent.ACTION_DROP -> {
+                    val pkg = event.clipData?.getItemAt(0)?.text?.toString().orEmpty()
+                    if (allApps.any { it.packageName == pkg }) {
+                        LauncherPrefs.setFavorite(this, pkg, true)
+                        renderFavorites(LauncherPrefs.favorites(this))
+                        Toast.makeText(this, "Quick Launch mein add ho gaya", Toast.LENGTH_SHORT).show()
+                    }
+                    true
+                }
+                android.view.DragEvent.ACTION_DRAG_ENDED -> true
+                else -> true
+            }
+        }
         // The dock is attached below the scrolling app area so it stays visible.
 
         val section = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -343,14 +360,28 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(3), dp(9), dp(3), dp(9)); isClickable = true; isFocusable = true
             contentDescription = app.label; background = ripple(rounded(Color.TRANSPARENT, 18))
             setOnClickListener { launch(app) }
-            setOnLongClickListener { appActions(app); true }
+            setOnLongClickListener {
+                val clip = android.content.ClipData.newPlainText("launcher-app", app.packageName)
+                startDragAndDrop(clip, View.DragShadowBuilder(this), null, 0)
+                true
+            }
         }
         val size = dp(LauncherPrefs.iconSize(this))
         tile.addView(ImageView(this).apply { setImageDrawable(app.icon); scaleType = ImageView.ScaleType.FIT_CENTER },
             LinearLayout.LayoutParams(size, size))
-        if (LauncherPrefs.showLabels(this)) tile.addView(label(app.label, 11f, ink).apply {
-            maxLines = 2; gravity = Gravity.CENTER; ellipsize = android.text.TextUtils.TruncateAt.END
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        if (LauncherPrefs.showLabels(this)) {
+            val nameRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
+            nameRow.addView(label(app.label, 11f, ink).apply {
+                maxLines = 2; gravity = Gravity.CENTER; ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            nameRow.addView(label("⋮", 16f, muted, true).apply {
+                gravity = Gravity.CENTER; setPadding(dp(2), 0, dp(2), 0)
+                setOnClickListener { appActions(app) }
+            }, LinearLayout.LayoutParams(dp(20), -2))
+            tile.addView(nameRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        } else {
+            tile.setOnClickListener { appActions(app) }
+        }
         appsGrid.addView(tile, GridLayout.LayoutParams().apply {
             width = 0; height = -2; columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
             setMargins(dp(2), dp(2), dp(2), dp(2))
