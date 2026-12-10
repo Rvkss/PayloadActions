@@ -7,6 +7,7 @@ object LauncherPrefs {
     private const val FILE = "launcher_preferences"
     private fun p(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     fun columns(c: Context) = p(c).getInt("columns", 4).coerceIn(3, 6)
+    fun rows(c: Context) = p(c).getInt("rows", 4).coerceIn(3, 7)
     fun iconSize(c: Context) = p(c).getInt("icon_size", 50).coerceIn(40, 72)
     fun showLabels(c: Context) = p(c).getBoolean("show_labels", true)
     fun darkMode(c: Context) = p(c).getBoolean("dark_mode", false)
@@ -84,6 +85,7 @@ object LauncherPrefs {
         p(c).edit().putStringSet("hidden_apps", values).apply()
     }
     fun setColumns(c: Context, v: Int) = p(c).edit().putInt("columns", v.coerceIn(3, 6)).apply()
+    fun setRows(c: Context, v: Int) = p(c).edit().putInt("rows", v.coerceIn(3, 7)).apply()
     fun setIconSize(c: Context, v: Int) = p(c).edit().putInt("icon_size", v.coerceIn(40, 72)).apply()
     fun setShowLabels(c: Context, v: Boolean) = p(c).edit().putBoolean("show_labels", v).apply()
     fun setDarkMode(c: Context, v: Boolean) = p(c).edit().putBoolean("dark_mode", v).apply()
