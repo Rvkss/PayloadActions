@@ -45,6 +45,10 @@ class SettingsActivity : Activity() {
             LauncherPrefs.columns(this).toString(), fg) {
             LauncherPrefs.setColumns(this, it.toInt()); saved()
         }
+        addChoice(panel, "App grid rows", listOf("3", "4", "5", "6", "7"),
+            LauncherPrefs.rows(this).toString(), fg) {
+            LauncherPrefs.setRows(this, it.toInt()); saved()
+        }
         addChoice(panel, "App icon size", listOf("40", "48", "50", "56", "64", "72"),
             LauncherPrefs.iconSize(this).toString(), fg) {
             LauncherPrefs.setIconSize(this, it.toInt()); saved()
