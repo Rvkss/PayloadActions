@@ -10,18 +10,16 @@ android {
     defaultConfig {
         applicationId = "com.rvkss.miuioneui"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 22
-        versionName = "2.2"
+        targetSdk = 32
+        versionCode = 23
+        versionName = "2.3"
     }
 
     buildFeatures { buildConfig = true }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
     kotlinOptions { jvmTarget = "17" }
 }
 

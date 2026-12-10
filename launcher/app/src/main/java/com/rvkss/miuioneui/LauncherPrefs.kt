@@ -1,41 +1,51 @@
 package com.rvkss.miuioneui
 
 import android.content.Context
+import org.json.JSONObject
 
-/** User-selectable launcher preferences. Kept separate from Android system settings. */
 object LauncherPrefs {
     private const val FILE = "launcher_preferences"
-    private const val KEY_COLUMNS = "columns"
-    private const val KEY_ICON_SIZE = "icon_size"
-    private const val KEY_LABELS = "show_labels"
-    private const val KEY_DARK = "dark_mode"
-    private const val KEY_SORT = "sort_order"
-    private const val KEY_FOLDERS = "app_folders"
+    private fun p(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    fun columns(c: Context) = p(c).getInt("columns", 4).coerceIn(3, 6)
+    fun iconSize(c: Context) = p(c).getInt("icon_size", 50).coerceIn(40, 72)
+    fun showLabels(c: Context) = p(c).getBoolean("show_labels", true)
+    fun darkMode(c: Context) = p(c).getBoolean("dark_mode", false)
+    fun sortOrder(c: Context) = p(c).getString("sort_order", "name") ?: "name"
 
-    fun columns(context: Context) = prefs(context).getInt(KEY_COLUMNS, 4).coerceIn(3, 6)
-    fun iconSize(context: Context) = prefs(context).getInt(KEY_ICON_SIZE, 50).coerceIn(40, 72)
-    fun showLabels(context: Context) = prefs(context).getBoolean(KEY_LABELS, true)
-    fun darkMode(context: Context) = prefs(context).getBoolean(KEY_DARK, false)
-    fun sortOrder(context: Context) = prefs(context).getString(KEY_SORT, "name") ?: "name"
-    fun appFolders(context: Context): Map<String, String> {
-        val raw = prefs(context).getString(KEY_FOLDERS, "{}") ?: "{}"
+    fun appFolders(c: Context): Map<String, String> {
         return try {
-            val json = org.json.JSONObject(raw)
-            buildMap { val keys = json.keys(); while (keys.hasNext()) { val key = keys.next(); put(key, json.optString(key)) } }
+            val json = JSONObject(p(c).getString("app_folders", "{}") ?: "{}")
+            buildMap {
+                val keys = json.keys()
+                while (keys.hasNext()) { val key = keys.next(); put(key, json.optString(key)) }
+            }
         } catch (_: Exception) { emptyMap() }
     }
-    fun folderNames(context: Context) = appFolders(context).values.filter { it.isNotBlank() }.distinct().sorted()
-    fun setAppFolder(context: Context, packageName: String, folder: String?) {
-        val json = org.json.JSONObject()
-        appFolders(context).toMutableMap().apply { if (folder.isNullOrBlank()) remove(packageName) else put(packageName, folder) }.forEach { (key, value) -> json.put(key, value) }
-        prefs(context).edit().putString(KEY_FOLDERS, json.toString()).apply()
+    fun folderNames(c: Context) = appFolders(c).values.filter { it.isNotBlank() }.distinct().sorted()
+    fun setAppFolder(c: Context, packageName: String, folder: String?) {
+        val values = appFolders(c).toMutableMap()
+        if (folder.isNullOrBlank()) values.remove(packageName) else values[packageName] = folder
+        val json = JSONObject()
+        values.forEach { (k, v) -> json.put(k, v) }
+        p(c).edit().putString("app_folders", json.toString()).apply()
     }
-
-    fun setColumns(context: Context, value: Int) = prefs(context).edit().putInt(KEY_COLUMNS, value.coerceIn(3, 6)).apply()
-    fun setIconSize(context: Context, value: Int) = prefs(context).edit().putInt(KEY_ICON_SIZE, value.coerceIn(40, 72)).apply()
-    fun setShowLabels(context: Context, value: Boolean) = prefs(context).edit().putBoolean(KEY_LABELS, value).apply()
-    fun setDarkMode(context: Context, value: Boolean) = prefs(context).edit().putBoolean(KEY_DARK, value).apply()
-    fun setSortOrder(context: Context, value: String) = prefs(context).edit().putString(KEY_SORT, if (value == "name") "name" else "package").apply()
-
-    private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    fun favorites(c: Context): Set<String> = p(c).getStringSet("favorites", emptySet())?.toSet() ?: emptySet()
+    fun setFavorite(c: Context, pkg: String, enabled: Boolean) {
+        val values = favorites(c).toMutableSet()
+        if (enabled) values.add(pkg) else values.remove(pkg)
+        p(c).edit().putStringSet("favorites", values).apply()
+    }
+    fun hiddenApps(c: Context): Set<String> = p(c).getStringSet("hidden_apps", emptySet())?.toSet() ?: emptySet()
+    fun setHidden(c: Context, pkg: String, hidden: Boolean) {
+        val values = hiddenApps(c).toMutableSet()
+        if (hidden) values.add(pkg) else values.remove(pkg)
+        p(c).edit().putStringSet("hidden_apps", values).apply()
+    }
+    fun setColumns(c: Context, v: Int) = p(c).edit().putInt("columns", v.coerceIn(3, 6)).apply()
+    fun setIconSize(c: Context, v: Int) = p(c).edit().putInt("icon_size", v.coerceIn(40, 72)).apply()
+    fun setShowLabels(c: Context, v: Boolean) = p(c).edit().putBoolean("show_labels", v).apply()
+    fun setDarkMode(c: Context, v: Boolean) = p(c).edit().putBoolean("dark_mode", v).apply()
+    fun setSortOrder(c: Context, v: String) = p(c).edit().putString("sort_order", if (v == "name") "name" else "package").apply()
+    fun widgetIds(c: Context): List<Int> = p(c).getString("widget_ids", "")!!.split(",").mapNotNull { it.toIntOrNull() }
+    fun setWidgetIds(c: Context, ids: List<Int>) = p(c).edit().putString("widget_ids", ids.distinct().joinToString(",")).apply()
 }
