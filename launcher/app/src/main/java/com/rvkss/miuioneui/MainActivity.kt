@@ -32,6 +32,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var favoritesRow: LinearLayout
     private lateinit var pageIndicator: TextView
     private var pageIndex = 0
+    private var swipeStartX = 0f
+    private var swipeStartY = 0f
     private var allApps: List<AppEntry> = emptyList()
     private var showingAll = false
     private var dark = false
@@ -70,6 +72,37 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         try { widgetHost.stopListening() } catch (_: Exception) { }
         super.onStop()
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                swipeStartX = event.x
+                swipeStartY = event.y
+            }
+            MotionEvent.ACTION_UP -> {
+                val dx = event.x - swipeStartX
+                val dy = event.y - swipeStartY
+                if (::appsGrid.isInitialized && abs(dx) > dp(72) && abs(dy) < dp(90)) {
+                    val hidden = LauncherPrefs.hiddenApps(this)
+                    val foldered = LauncherPrefs.appFolders(this)
+                    val query = if (::searchBox.isInitialized) searchBox.text.toString() else ""
+                    val visible = allApps.count {
+                        it.packageName !in hidden && it.packageName !in foldered &&
+                            (query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true))
+                    }
+                    val pageSize = (LauncherPrefs.columns(this) * 4).coerceAtLeast(1)
+                    val lastPage = maxOf(0, (visible - 1) / pageSize)
+                    val next = if (dx < 0) (pageIndex + 1).coerceAtMost(lastPage)
+                        else (pageIndex - 1).coerceAtLeast(0)
+                    if (next != pageIndex) {
+                        pageIndex = next
+                        renderApps(query)
+                    }
+                }
+            }
+        }
+        return super.dispatchTouchEvent(event)
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
