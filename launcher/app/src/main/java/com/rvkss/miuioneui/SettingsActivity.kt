@@ -2,6 +2,8 @@ package com.rvkss.miuioneui
 
 import android.app.Activity
 import android.os.Bundle
+import android.content.Intent
+import android.provider.Settings
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -80,6 +82,9 @@ class SettingsActivity : Activity() {
             Toast.makeText(this, "Gesture setting saved", Toast.LENGTH_SHORT).show()
         })
         root.addView(panel)
+        root.addView(TextView(this).apply { text = "NOTIFICATION BADGES"; textSize = 10f; letterSpacing = .16f; setTypeface(null, Typeface.BOLD); setTextColor(muted); setPadding(dp(4), dp(24), 0, dp(8)) })
+        root.addView(TextView(this).apply { text = "Show unread notification counts on app icons. Android requires notification access."; textSize = 13f; setTextColor(muted); setPadding(dp(4), 0, dp(4), dp(8)) })
+        root.addView(Button(this).apply { text = "Enable notification access"; setOnClickListener { try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) { Toast.makeText(this@SettingsActivity, "Notification access settings unavailable", Toast.LENGTH_LONG).show() } } })
         root.addView(TextView(this).apply {
             text = "ROOT / MAGISK"; textSize = 10f; letterSpacing = .16f
             setTypeface(null, Typeface.BOLD); setTextColor(muted)
