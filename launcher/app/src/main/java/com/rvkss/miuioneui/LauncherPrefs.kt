@@ -12,6 +12,8 @@ object LauncherPrefs {
     fun darkMode(c: Context) = p(c).getBoolean("dark_mode", false)
     fun sortOrder(c: Context) = p(c).getString("sort_order", "name") ?: "name"
     fun animationDuration(c: Context) = p(c).getInt("animation_duration", 190).coerceIn(0, 400)
+    fun rootGestures(c: Context) = p(c).getBoolean("root_gestures", true)
+    fun setRootGestures(c: Context, enabled: Boolean) = p(c).edit().putBoolean("root_gestures", enabled).apply()
     fun setAnimationDuration(c: Context, v: Int) = p(c).edit().putInt("animation_duration", v.coerceIn(0, 400)).apply()
 
     fun appFolders(c: Context): Map<String, String> {
