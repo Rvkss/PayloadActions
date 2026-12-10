@@ -279,7 +279,7 @@ class MainActivity : AppCompatActivity() {
             background = rounded(surface, 22); setPadding(dp(5), dp(5), dp(5), dp(5))
         }
         favoritesRow.tag = "favorites"
-        favoritesRow.setOnDragListener { _, event ->
+        favoritesRow.setOnDragListener { dockView, event ->
             when (event.action) {
                 android.view.DragEvent.ACTION_DRAG_STARTED ->
                     event.clipDescription?.label == "launcher-app" || event.clipDescription?.label == "dock-app"
@@ -290,7 +290,8 @@ class MainActivity : AppCompatActivity() {
                             if (LauncherPrefs.favorites(this).isEmpty()) {
                                 allApps.take(5).forEach { LauncherPrefs.setFavorite(this, it.packageName, true) }
                             }
-                            val target = (0 until childCount).map { getChildAt(it) }
+                            val dockGroup = dockView as ViewGroup
+                            val target = (0 until dockGroup.childCount).map { dockGroup.getChildAt(it) }
                                 .firstOrNull { event.x >= it.left && event.x <= it.right }
                                 ?.tag as? String
                             LauncherPrefs.moveFavorite(this, pkg, target)
