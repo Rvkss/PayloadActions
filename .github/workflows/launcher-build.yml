@@ -3,7 +3,7 @@ name: Build MIUI One UI Launcher
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, launcher-v2.2-test]
     paths:
       - "launcher/**"
       - ".github/workflows/launcher-build.yml"
