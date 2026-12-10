@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -14,6 +15,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.animation.DecelerateInterpolator
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
@@ -141,6 +143,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun shapeIcon(image: ImageView, size: Int) {
+        val shape = LauncherPrefs.iconShape(this)
+        if (shape == "square") {
+            image.clipToOutline = false
+            image.background = null
+            return
+        }
+        image.clipToOutline = true
+        image.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                if (shape == "circle") outline.setOval(0, 0, size, size)
+                else outline.setRoundRect(0, 0, size, size, size * 0.28f)
+            }
+        }
+    }
     private fun rounded(color: Int, radius: Int, stroke: Int = Color.TRANSPARENT) =
         GradientDrawable().apply {
             setColor(color); cornerRadius = dp(radius).toFloat()
@@ -416,8 +434,10 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
             }
-            tile.addView(ImageView(this).apply { setImageDrawable(app.icon); scaleType = ImageView.ScaleType.FIT_CENTER },
-                LinearLayout.LayoutParams(dp(37), dp(37)))
+            tile.addView(ImageView(this).apply {
+                setImageDrawable(app.icon); scaleType = ImageView.ScaleType.FIT_CENTER
+                shapeIcon(this, dp(37))
+            }, LinearLayout.LayoutParams(dp(37), dp(37)))
             tile.addView(label(app.label, 9f, muted).apply {
                 gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams(-1, -2))
@@ -444,8 +464,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val size = dp(LauncherPrefs.iconSize(this))
-        tile.addView(ImageView(this).apply { setImageDrawable(app.icon); scaleType = ImageView.ScaleType.FIT_CENTER },
-            LinearLayout.LayoutParams(size, size))
+        tile.addView(ImageView(this).apply {
+            setImageDrawable(app.icon); scaleType = ImageView.ScaleType.FIT_CENTER
+            shapeIcon(this, size)
+        }, LinearLayout.LayoutParams(size, size))
         if (LauncherPrefs.showLabels(this)) {
             val nameRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
             nameRow.addView(label(app.label, 11f, ink).apply {
