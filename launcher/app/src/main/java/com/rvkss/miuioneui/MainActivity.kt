@@ -405,7 +405,7 @@ class MainActivity : AppCompatActivity() {
         val pinned = app.packageName in LauncherPrefs.favorites(this)
         val hidden = app.packageName in LauncherPrefs.hiddenApps(this)
         val options = listOf(if (pinned) "Unpin from quick launch" else "Pin to quick launch",
-            "Add to folder", if (hidden) "Show app" else "Hide app", "App info")
+            "Add to folder", if (hidden) "Show app" else "Hide app", "App info", "Uninstall app")
         AlertDialog.Builder(this).setTitle(app.label).setItems(options.toTypedArray()) { _, which ->
             when (which) {
                 0 -> LauncherPrefs.setFavorite(this, app.packageName, !pinned)
@@ -413,6 +413,10 @@ class MainActivity : AppCompatActivity() {
                 2 -> LauncherPrefs.setHidden(this, app.packageName, !hidden)
                 3 -> try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                     .setData(android.net.Uri.parse("package:${app.packageName}"))) } catch (_: Exception) { }
+                4 -> try { startActivity(Intent(Intent.ACTION_DELETE)
+                    .setData(android.net.Uri.parse("package:${app.packageName}"))) } catch (_: Exception) {
+                    Toast.makeText(this, "Uninstall option unavailable", Toast.LENGTH_SHORT).show()
+                }
             }
             renderApps(searchBox.text.toString())
         }.show()
