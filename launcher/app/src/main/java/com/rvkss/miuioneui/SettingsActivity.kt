@@ -59,6 +59,10 @@ class SettingsActivity : Activity() {
             LauncherPrefs.iconShape(this), fg) {
             LauncherPrefs.setIconShape(this, it); saved()
         }
+        addChoice(panel, "Accent color", listOf("blue", "purple", "green", "orange", "pink"),
+            LauncherPrefs.accentColor(this), fg) {
+            LauncherPrefs.setAccentColor(this, it); saved()
+        }
         val iconPacks = IconPackManager.installedPacks(this)
         fun packLabel(pack: IconPackManager.IconPack) = pack.label + " (" + pack.packageName + ")"
         val packLabels = listOf("System default") + iconPacks.map { packLabel(it) }

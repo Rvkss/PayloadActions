@@ -54,7 +54,13 @@ class MainActivity : AppCompatActivity() {
     private val surface get() = if (dark) Color.rgb(27, 35, 49) else Color.WHITE
     private val ink get() = if (dark) Color.rgb(246, 248, 255) else Color.rgb(27, 35, 52)
     private val muted get() = if (dark) Color.rgb(164, 177, 198) else Color.rgb(111, 122, 145)
-    private val accent get() = if (dark) Color.rgb(165, 190, 255) else Color.rgb(68, 96, 181)
+    private val accent get() = when (LauncherPrefs.accentColor(this)) {
+        "purple" -> if (dark) Color.rgb(196, 174, 255) else Color.rgb(119, 78, 181)
+        "green" -> if (dark) Color.rgb(133, 226, 178) else Color.rgb(36, 132, 94)
+        "orange" -> if (dark) Color.rgb(255, 190, 130) else Color.rgb(190, 105, 35)
+        "pink" -> if (dark) Color.rgb(255, 169, 207) else Color.rgb(183, 67, 116)
+        else -> if (dark) Color.rgb(165, 190, 255) else Color.rgb(68, 96, 181)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

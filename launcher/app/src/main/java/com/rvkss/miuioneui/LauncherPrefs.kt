@@ -24,6 +24,8 @@ object LauncherPrefs {
     fun setLockShortcut(c: Context, enabled: Boolean) = p(c).edit().putBoolean("lock_shortcut", enabled).apply()
     fun setRootSwipeAnywhere(c: Context, enabled: Boolean) = p(c).edit().putBoolean("root_swipe_anywhere", enabled).apply()
     fun iconShape(c: Context) = p(c).getString("icon_shape", "rounded") ?: "rounded"
+    fun accentColor(c: Context) = p(c).getString("accent_color", "blue") ?: "blue"
+    fun setAccentColor(c: Context, value: String) = p(c).edit().putString("accent_color", value).apply()
     fun setIconShape(c: Context, value: String) = p(c).edit().putString("icon_shape", value).apply()
     fun setRootGestures(c: Context, enabled: Boolean) = p(c).edit().putBoolean("root_gestures", enabled).apply()
     fun setAnimationDuration(c: Context, v: Int) = p(c).edit().putInt("animation_duration", v.coerceIn(0, 400)).apply()
