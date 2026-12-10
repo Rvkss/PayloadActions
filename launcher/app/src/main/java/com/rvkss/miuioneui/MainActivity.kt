@@ -29,6 +29,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var countText: TextView
     private lateinit var widgetContainer: LinearLayout
     private lateinit var modeButton: TextView
+    private lateinit var favoritesRow: LinearLayout
+    private lateinit var pageIndicator: TextView
+    private var pageIndex = 0
     private var allApps: List<AppEntry> = emptyList()
     private var showingAll = false
     private var dark = false
@@ -171,16 +174,25 @@ class MainActivity : AppCompatActivity() {
         favTitle.addView(label("Quick launch", 17f, ink, true), LinearLayout.LayoutParams(0, dp(38), 1f))
         favTitle.addView(label("Long-press app to pin", 10f, muted))
         content.addView(favTitle)
-        val favoritesRow = LinearLayout(this).apply {
+        favoritesRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
             background = rounded(surface, 22); setPadding(dp(5), dp(5), dp(5), dp(5))
         }
         favoritesRow.tag = "favorites"
-        content.addView(favoritesRow, LinearLayout.LayoutParams(-1, dp(82)).apply { bottomMargin = dp(13) })
+        // The dock is attached below the scrolling app area so it stays visible.
 
         val section = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         sectionTitle = label("All apps", 20f, ink, true)
         countText = label("", 11f, muted)
+        pageIndicator = label("1/1", 11f, muted, true).apply { gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0) }
+        val previousPage = label("‹", 25f, accent, true).apply {
+            gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0)
+            setOnClickListener { if (pageIndex > 0) { pageIndex--; renderApps(searchBox.text.toString()) } }
+        }
+        val nextPage = label("›", 25f, accent, true).apply {
+            gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0)
+            setOnClickListener { pageIndex++; renderApps(searchBox.text.toString()) }
+        }
         modeButton = label("Folders", 12f, accent, true).apply {
             setPadding(dp(12), dp(8), 0, dp(8))
             setOnClickListener { showFolders() }
@@ -206,7 +218,7 @@ class MainActivity : AppCompatActivity() {
         searchBox.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                showingAll = true; renderApps(s?.toString().orEmpty())
+                showingAll = true; pageIndex = 0; renderApps(s?.toString().orEmpty())
             }
             override fun afterTextChanged(s: android.text.Editable?) = Unit
         })
@@ -255,11 +267,11 @@ class MainActivity : AppCompatActivity() {
                 GridLayout.LayoutParams().apply { width = -1; height = -2; columnSpec = GridLayout.spec(0, appsGrid.columnCount) })
             return
         }
-        filtered.forEachIndexed { index, app -> addAppTile(app, index) }
+        filtered.drop(pageIndex * pageSize).take(pageSize).forEachIndexed { index, app -> addAppTile(app, index) }
     }
 
     private fun renderFavorites(favorites: Set<String>) {
-        val row = content.findViewWithTag<LinearLayout>("favorites") ?: return
+        val row = favoritesRow
         row.removeAllViews()
         val pinned = allApps.filter { it.packageName in favorites }.take(5)
         val shown = if (pinned.isEmpty()) allApps.take(5) else pinned
