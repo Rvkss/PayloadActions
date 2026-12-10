@@ -32,6 +32,7 @@ class MainActivity : AppCompatActivity() {
     private var allApps: List<AppEntry> = emptyList()
     private var showingAll = false
     private var dark = false
+    private var pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private val widgetHost by lazy { AppWidgetHost(this, 2048) }
     private val widgetManager by lazy { AppWidgetManager.getInstance(this) }
 
@@ -46,7 +47,6 @@ class MainActivity : AppCompatActivity() {
         dark = LauncherPrefs.darkMode(this)
         buildScreen()
         loadApps()
-        renderWidgets()
     }
 
     override fun onResume() {
@@ -373,11 +373,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun pickWidget() {
         val id = widgetHost.allocateAppWidgetId()
+        pendingWidgetId = id
         val pick = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
         try { startActivityForResult(pick, REQUEST_WIDGET) }
         catch (_: Exception) {
             widgetHost.deleteAppWidgetId(id)
+            pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
             Toast.makeText(this, "Widget picker unavailable", Toast.LENGTH_SHORT).show()
         }
     }
@@ -394,12 +396,16 @@ class MainActivity : AppCompatActivity() {
                 .setComponent(info.configure)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             try { startActivityForResult(configure, REQUEST_WIDGET_CONFIGURE) }
-            catch (_: Exception) { widgetHost.deleteAppWidgetId(id) }
+            catch (_: Exception) {
+                widgetHost.deleteAppWidgetId(id)
+                pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+            }
         } else saveWidget(id)
     }
 
     private fun saveWidget(id: Int) {
         LauncherPrefs.setWidgetIds(this, LauncherPrefs.widgetIds(this) + id)
+        pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
         renderWidgets()
         Toast.makeText(this, "Widget added to home screen", Toast.LENGTH_SHORT).show()
     }
@@ -443,7 +449,8 @@ class MainActivity : AppCompatActivity() {
                     })
                     validIds.add(id)
                 } catch (_: Exception) {
-                    // A faulty third-party widget must not crash the launcher.
+                    // A faulty third-party widget must not crash the launcher or leak its allocated ID.
+                    widgetHost.deleteAppWidgetId(id)
                 }
             }
         }
@@ -455,12 +462,20 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Legacy widget picker callback remains supported by Android")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        val id = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1) ?: -1
+        val returnedId = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+            ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        val id = if (returnedId >= 0) returnedId else pendingWidgetId
         when (requestCode) {
             REQUEST_WIDGET -> if (resultCode == RESULT_OK && id >= 0) completeWidgetSetup(id)
-                else if (id >= 0) widgetHost.deleteAppWidgetId(id)
+                else if (id >= 0) {
+                    widgetHost.deleteAppWidgetId(id)
+                    pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+                }
             REQUEST_WIDGET_CONFIGURE -> if (resultCode == RESULT_OK && id >= 0) saveWidget(id)
-                else if (id >= 0) widgetHost.deleteAppWidgetId(id)
+                else if (id >= 0) {
+                    widgetHost.deleteAppWidgetId(id)
+                    pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+                }
         }
     }
 
