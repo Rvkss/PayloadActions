@@ -13,6 +13,8 @@ object LauncherPrefs {
     fun sortOrder(c: Context) = p(c).getString("sort_order", "name") ?: "name"
     fun animationDuration(c: Context) = p(c).getInt("animation_duration", 190).coerceIn(0, 400)
     fun rootGestures(c: Context) = p(c).getBoolean("root_gestures", true)
+    fun iconShape(c: Context) = p(c).getString("icon_shape", "rounded") ?: "rounded"
+    fun setIconShape(c: Context, value: String) = p(c).edit().putString("icon_shape", value).apply()
     fun setRootGestures(c: Context, enabled: Boolean) = p(c).edit().putBoolean("root_gestures", enabled).apply()
     fun setAnimationDuration(c: Context, v: Int) = p(c).edit().putInt("animation_duration", v.coerceIn(0, 400)).apply()
 
