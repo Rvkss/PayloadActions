@@ -249,6 +249,11 @@ class MainActivity : AppCompatActivity() {
 
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        favoritesRow.minimumHeight = dp(76)
+        favoritesRow.elevation = dp(5).toFloat()
+        root.addView(favoritesRow, LinearLayout.LayoutParams(-1, dp(78)).apply {
+            topMargin = dp(6)
+        })
         setContentView(root)
 
         searchBox.addTextChangedListener(object : android.text.TextWatcher {
