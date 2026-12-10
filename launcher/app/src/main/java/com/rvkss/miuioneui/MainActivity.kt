@@ -370,8 +370,12 @@ class MainActivity : AppCompatActivity() {
             contentDescription = app.label; background = ripple(rounded(Color.TRANSPARENT, 18))
             setOnClickListener { launch(app) }
             setOnLongClickListener {
-                val clip = android.content.ClipData.newPlainText("launcher-app", app.packageName)
-                startDragAndDrop(clip, View.DragShadowBuilder(this), null, 0)
+                if (LauncherPrefs.showLabels(this@MainActivity)) {
+                    val clip = android.content.ClipData.newPlainText("launcher-app", app.packageName)
+                    startDragAndDrop(clip, View.DragShadowBuilder(this), null, 0)
+                } else {
+                    appActions(app)
+                }
                 true
             }
         }
@@ -388,8 +392,6 @@ class MainActivity : AppCompatActivity() {
                 setOnClickListener { appActions(app) }
             }, LinearLayout.LayoutParams(dp(20), -2))
             tile.addView(nameRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
-        } else {
-            tile.setOnClickListener { appActions(app) }
         }
         appsGrid.addView(tile, GridLayout.LayoutParams().apply {
             width = 0; height = -2; columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
