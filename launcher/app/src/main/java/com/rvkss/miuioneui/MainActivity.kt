@@ -112,11 +112,14 @@ class MainActivity : AppCompatActivity() {
                     val hidden = LauncherPrefs.hiddenApps(this)
                     val foldered = LauncherPrefs.appFolders(this)
                     val query = if (::searchBox.isInitialized) searchBox.text.toString() else ""
-                    val visible = allApps.count { app ->
+                    val visibleApps = allApps.count { app ->
                         val matchesQuery = query.isBlank() || app.label.contains(query, true) || app.packageName.contains(query, true)
                         app.packageName !in hidden && matchesQuery &&
                             (app.packageName !in foldered || (query.isNotBlank() && matchesQuery))
                     }
+                    val visibleFolders = if (query.isBlank()) foldered.values.filter { it.isNotBlank() }.distinct()
+                        .count { folder -> allApps.any { it.packageName !in hidden && foldered[it.packageName] == folder } } else 0
+                    val visible = visibleApps + visibleFolders
                     val pageSize = (LauncherPrefs.columns(this) * LauncherPrefs.rows(this)).coerceAtLeast(1)
                     val lastPage = maxOf(0, (visible - 1) / pageSize)
                     val next = if (dx < 0) (pageIndex + 1).coerceAtMost(lastPage)
@@ -344,13 +347,20 @@ class MainActivity : AppCompatActivity() {
                         val dragged = event.clipData?.getItemAt(0)?.text?.toString().orEmpty()
                         val x = event.x.toInt()
                         val y = event.y.toInt()
-                        val target = (0 until childCount).map { getChildAt(it) }
+                        val gridView = grid as GridLayout
+                        val target = (0 until gridView.childCount).map { gridView.getChildAt(it) }
                             .firstOrNull { x >= it.left && x <= it.right && y >= it.top && y <= it.bottom }
                             ?.tag as? String
                         if (allApps.any { it.packageName == dragged }) {
-                            LauncherPrefs.moveHomeApp(this@MainActivity, dragged, target)
+                            if (target?.startsWith("folder:") == true) {
+                                val folderName = target.removePrefix("folder:")
+                                LauncherPrefs.setAppFolder(this@MainActivity, dragged, folderName)
+                                Toast.makeText(this@MainActivity, "Moved to " + folderName, Toast.LENGTH_SHORT).show()
+                            } else {
+                                LauncherPrefs.moveHomeApp(this@MainActivity, dragged, target)
+                                Toast.makeText(this@MainActivity, "Home screen order saved", Toast.LENGTH_SHORT).show()
+                            }
                             renderApps(searchBox.text.toString())
-                            Toast.makeText(this@MainActivity, "Home screen order saved", Toast.LENGTH_SHORT).show()
                         }
                         true
                     }
@@ -429,18 +439,54 @@ class MainActivity : AppCompatActivity() {
             it.packageName !in hidden && it.packageName !in folders ||
                 (it.packageName !in hidden && query.isNotBlank() && (it.label.contains(query, true) || it.packageName.contains(query, true)))
         }.filter { query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true) }
-        countText.text = "${filtered.size} apps"
+        val folderTiles = if (query.isBlank()) folders.values.filter { it.isNotBlank() }.distinct().sorted()
+            .filter { folder -> allApps.any { it.packageName !in hidden && folders[it.packageName] == folder } }
+            else emptyList()
+        val totalItems = folderTiles.size + filtered.size
+        countText.text = totalItems.toString() + " items"
         renderFavorites(favorites)
         val pageSize = (LauncherPrefs.columns(this) * LauncherPrefs.rows(this)).coerceAtLeast(1)
-        val pageCount = maxOf(1, (filtered.size + pageSize - 1) / pageSize)
+        val pageCount = maxOf(1, (totalItems + pageSize - 1) / pageSize)
         pageIndex = pageIndex.coerceIn(0, pageCount - 1)
         pageIndicator.text = "${pageIndex + 1}/$pageCount"
-        if (filtered.isEmpty()) {
+        if (totalItems == 0) {
             appsGrid.addView(label("No apps found", 14f, muted).apply { gravity = Gravity.CENTER; setPadding(0, dp(30), 0, dp(30)) },
                 GridLayout.LayoutParams().apply { width = -1; height = -2; columnSpec = GridLayout.spec(0, appsGrid.columnCount) })
             return
         }
-        filtered.drop(pageIndex * pageSize).take(pageSize).forEachIndexed { index, app -> addAppTile(app, index) }
+        val start = pageIndex * pageSize
+        val end = minOf(totalItems, start + pageSize)
+        for (position in start until end) {
+            if (position < folderTiles.size) addFolderTile(folderTiles[position])
+            else addAppTile(filtered[position - folderTiles.size], position - start)
+        }
+    }
+
+    private fun addFolderTile(folder: String) {
+        val mapping = LauncherPrefs.appFolders(this)
+        val members = allApps.filter { it.packageName !in LauncherPrefs.hiddenApps(this) && mapping[it.packageName] == folder }
+        val tile = LinearLayout(this).apply {
+            tag = "folder:" + folder
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(3), dp(9), dp(3), dp(9))
+            isClickable = true; isFocusable = true
+            background = ripple(rounded(Color.TRANSPARENT, 18))
+            contentDescription = folder + " folder, " + members.size + " apps"
+            setOnClickListener { openFolder(folder) }
+            setOnLongClickListener { renameFolder(folder); true }
+        }
+        tile.addView(label("▦", 38f, accent, true).apply { gravity = Gravity.CENTER },
+            LinearLayout.LayoutParams(dp(52), dp(52)))
+        tile.addView(label(folder, 11f, ink, true).apply {
+            gravity = Gravity.CENTER; maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
+        tile.addView(label(members.size.toString() + " apps", 9f, muted).apply { gravity = Gravity.CENTER })
+        appsGrid.addView(tile, GridLayout.LayoutParams().apply {
+            width = 0; height = -2; columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+            setMargins(dp(2), dp(2), dp(2), dp(2))
+        })
     }
 
     private fun renderFavorites(favorites: Set<String>) {
@@ -545,12 +591,14 @@ class MainActivity : AppCompatActivity() {
     private fun appActions(app: AppEntry) {
         val pinned = app.packageName in LauncherPrefs.favorites(this)
         val hidden = app.packageName in LauncherPrefs.hiddenApps(this)
+        val currentFolder = LauncherPrefs.appFolders(this)[app.packageName]
+        val folderAction = if (currentFolder.isNullOrBlank()) "Add to folder" else "Remove from folder"
         val options = listOf(if (pinned) "Unpin from quick launch" else "Pin to quick launch",
-            "Add to folder", if (hidden) "Show app" else "Hide app", "App info", "Uninstall app")
+            folderAction, if (hidden) "Show app" else "Hide app", "App info", "Uninstall app")
         AlertDialog.Builder(this).setTitle(app.label).setItems(options.toTypedArray()) { _, which ->
             when (which) {
                 0 -> LauncherPrefs.setFavorite(this, app.packageName, !pinned)
-                1 -> chooseFolder(app)
+                1 -> if (currentFolder.isNullOrBlank()) chooseFolder(app) else LauncherPrefs.setAppFolder(this, app.packageName, null)
                 2 -> LauncherPrefs.setHidden(this, app.packageName, !hidden)
                 3 -> try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                     .setData(android.net.Uri.parse("package:${app.packageName}"))) } catch (_: Exception) { }
@@ -581,26 +629,36 @@ class MainActivity : AppCompatActivity() {
             }.setNegativeButton("Cancel", null).show()
     }
 
-    private fun showFolders() {
+    private fun openFolder(name: String) {
         val mapping = LauncherPrefs.appFolders(this)
-        val names = mapping.values.filter { it.isNotBlank() }.distinct().sorted()
+        val members = allApps.filter { it.packageName !in LauncherPrefs.hiddenApps(this) && mapping[it.packageName] == name }
+        AlertDialog.Builder(this).setTitle(name + " (" + members.size + ")")
+            .setItems(members.map { it.label }.toTypedArray()) { _, index -> members.getOrNull(index)?.let { launch(it) } }
+            .setNeutralButton("Rename") { _, _ -> renameFolder(name) }
+            .setNegativeButton("Close", null).show()
+    }
+
+    private fun renameFolder(name: String) {
+        val members = allApps.filter { LauncherPrefs.appFolders(this)[it.packageName] == name }
+        val field = EditText(this).apply { setText(name); setSingleLine(true) }
+        AlertDialog.Builder(this).setTitle("Rename folder").setView(field)
+            .setPositiveButton("Save") { _, _ ->
+                val next = field.text.toString().trim()
+                if (next.isNotEmpty() && next != name) {
+                    members.forEach { LauncherPrefs.setAppFolder(this, it.packageName, next) }
+                    renderApps(searchBox.text.toString())
+                }
+            }.setNegativeButton("Cancel", null).show()
+    }
+
+    private fun showFolders() {
+        val names = LauncherPrefs.folderNames(this)
         if (names.isEmpty()) {
             Toast.makeText(this, "Long-press an app and choose Add to folder", Toast.LENGTH_LONG).show()
             return
         }
         AlertDialog.Builder(this).setTitle("Your folders").setItems(names.toTypedArray()) { _, which ->
-            val name = names[which]
-            val members = allApps.filter { mapping[it.packageName] == name }
-            AlertDialog.Builder(this).setTitle(name)
-                .setItems(members.map { it.label }.toTypedArray()) { _, index -> members.getOrNull(index)?.let { launch(it) } }
-                .setNeutralButton("Rename") { _, _ ->
-                    val field = EditText(this).apply { setText(name); setSingleLine(true) }
-                    AlertDialog.Builder(this).setTitle("Rename folder").setView(field)
-                        .setPositiveButton("Save") { _, _ ->
-                            val next = field.text.toString().trim()
-                            if (next.isNotEmpty()) members.forEach { LauncherPrefs.setAppFolder(this, it.packageName, next) }
-                        }.setNegativeButton("Cancel", null).show()
-                }.setNegativeButton("Close", null).show()
+            openFolder(names[which])
         }.setNegativeButton("Close", null).show()
     }
 
