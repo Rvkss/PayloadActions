@@ -23,7 +23,7 @@ import kotlin.math.abs
 import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
-    private data class AppEntry(val label: String, val packageName: String, val icon: Drawable)
+    private data class AppEntry(val label: String, val packageName: String, val icon: Drawable, val activityName: String)
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private lateinit var appsGrid: GridLayout
@@ -398,8 +398,13 @@ class MainActivity : AppCompatActivity() {
     private fun loadApps() {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         allApps = packageManager.queryIntentActivities(intent, 0).mapNotNull { info ->
-            try { AppEntry(info.loadLabel(packageManager).toString(), info.activityInfo.packageName, info.loadIcon(packageManager)) }
-            catch (_: Exception) { null }
+            try {
+                val pkg = info.activityInfo.packageName
+                val activity = info.activityInfo.name
+                val fallback = info.loadIcon(packageManager)
+                val icon = IconPackManager.iconFor(this, LauncherPrefs.iconPack(this), pkg, activity, fallback)
+                AppEntry(info.loadLabel(packageManager).toString(), pkg, icon, activity)
+            } catch (_: Exception) { null }
         }.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
         renderApps("")
     }
@@ -473,7 +478,7 @@ class MainActivity : AppCompatActivity() {
         }
         frame.addView(icon, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
         val count = LauncherPrefs.notificationCount(this, app.packageName)
-        if (count > 0) {
+        if (LauncherPrefs.showNotificationBadges(this) && count > 0) {
             val badge = TextView(this).apply {
                 text = if (count > 99) "99+" else count.toString()
                 textSize = 9f; setTextColor(Color.WHITE); gravity = Gravity.CENTER

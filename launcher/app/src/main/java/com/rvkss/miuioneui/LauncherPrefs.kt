@@ -7,6 +7,10 @@ object LauncherPrefs {
     private const val FILE = "launcher_preferences"
     private fun p(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     fun notificationCount(c: Context, pkg: String): Int = c.getSharedPreferences("notification_badges", Context.MODE_PRIVATE).getInt(pkg, 0).coerceAtLeast(0)
+    fun showNotificationBadges(c: Context) = p(c).getBoolean("show_notification_badges", true)
+    fun setShowNotificationBadges(c: Context, enabled: Boolean) = p(c).edit().putBoolean("show_notification_badges", enabled).apply()
+    fun iconPack(c: Context) = p(c).getString("icon_pack", "").orEmpty()
+    fun setIconPack(c: Context, packageName: String) = p(c).edit().putString("icon_pack", packageName).apply()
     fun columns(c: Context) = p(c).getInt("columns", 4).coerceIn(3, 6)
     fun rows(c: Context) = p(c).getInt("rows", 4).coerceIn(3, 7)
     fun iconSize(c: Context) = p(c).getInt("icon_size", 50).coerceIn(40, 72)

@@ -59,6 +59,20 @@ class SettingsActivity : Activity() {
             LauncherPrefs.iconShape(this), fg) {
             LauncherPrefs.setIconShape(this, it); saved()
         }
+        val iconPacks = IconPackManager.installedPacks(this)
+        fun packLabel(pack: IconPackManager.IconPack) = pack.label + " (" + pack.packageName + ")"
+        val packLabels = listOf("System default") + iconPacks.map { packLabel(it) }
+        val currentPackLabel = iconPacks.firstOrNull { it.packageName == LauncherPrefs.iconPack(this) }
+            ?.let { packLabel(it) } ?: "System default"
+        addChoice(panel, "Icon pack", packLabels, currentPackLabel, fg) { selected ->
+            val selectedPack = iconPacks.firstOrNull { packLabel(it) == selected }?.packageName.orEmpty()
+            LauncherPrefs.setIconPack(this, selectedPack)
+            saved()
+        }
+        panel.addView(makeSwitch("Show notification badges", LauncherPrefs.showNotificationBadges(this), fg) {
+            LauncherPrefs.setShowNotificationBadges(this, it)
+            Toast.makeText(this, "Badge setting saved", Toast.LENGTH_SHORT).show()
+        })
         addChoice(panel, "App sorting", listOf("name", "package"),
             LauncherPrefs.sortOrder(this), fg) {
             LauncherPrefs.setSortOrder(this, it); saved()
