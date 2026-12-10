@@ -103,7 +103,7 @@ class MainActivity : AppCompatActivity() {
                         it.packageName !in hidden && it.packageName !in foldered &&
                             (query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true))
                     }
-                    val pageSize = (LauncherPrefs.columns(this) * 4).coerceAtLeast(1)
+                    val pageSize = (LauncherPrefs.columns(this) * LauncherPrefs.rows(this)).coerceAtLeast(1)
                     val lastPage = maxOf(0, (visible - 1) / pageSize)
                     val next = if (dx < 0) (pageIndex + 1).coerceAtMost(lastPage)
                         else (pageIndex - 1).coerceAtLeast(0)
@@ -405,7 +405,7 @@ class MainActivity : AppCompatActivity() {
         }.filter { query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true) }
         countText.text = "${filtered.size} apps"
         renderFavorites(favorites)
-        val pageSize = (LauncherPrefs.columns(this) * 4).coerceAtLeast(1)
+        val pageSize = (LauncherPrefs.columns(this) * LauncherPrefs.rows(this)).coerceAtLeast(1)
         val pageCount = maxOf(1, (filtered.size + pageSize - 1) / pageSize)
         pageIndex = pageIndex.coerceIn(0, pageCount - 1)
         pageIndicator.text = "${pageIndex + 1}/$pageCount"
