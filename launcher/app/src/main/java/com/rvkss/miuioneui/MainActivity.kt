@@ -262,6 +262,28 @@ class MainActivity : AppCompatActivity() {
         appsGrid = GridLayout(this).apply {
             columnCount = LauncherPrefs.columns(this@MainActivity)
             alignmentMode = GridLayout.ALIGN_BOUNDS; useDefaultMargins = false
+            setOnDragListener { grid, event ->
+                when (event.action) {
+                    android.view.DragEvent.ACTION_DRAG_STARTED ->
+                        event.clipDescription?.label == "launcher-app"
+                    android.view.DragEvent.ACTION_DROP -> {
+                        val dragged = event.clipData?.getItemAt(0)?.text?.toString().orEmpty()
+                        val x = event.x.toInt()
+                        val y = event.y.toInt()
+                        val target = (0 until childCount).map { getChildAt(it) }
+                            .firstOrNull { x >= it.left && x <= it.right && y >= it.top && y <= it.bottom }
+                            ?.tag as? String
+                        if (allApps.any { it.packageName == dragged }) {
+                            LauncherPrefs.moveHomeApp(this@MainActivity, dragged, target)
+                            renderApps(searchBox.text.toString())
+                            Toast.makeText(this@MainActivity, "Home screen order saved", Toast.LENGTH_SHORT).show()
+                        }
+                        true
+                    }
+                    android.view.DragEvent.ACTION_DRAG_ENDED -> true
+                    else -> true
+                }
+            }
         }
         content.addView(appsGrid)
         content.addView(label("MIUI × ONE UI  •  BUILT FOR YOUR PHONE", 9f, muted, true).apply {
@@ -317,7 +339,13 @@ class MainActivity : AppCompatActivity() {
         val hidden = LauncherPrefs.hiddenApps(this)
         val folders = LauncherPrefs.appFolders(this)
         val favorites = LauncherPrefs.favorites(this)
-        val sorted = if (LauncherPrefs.sortOrder(this) == "name") allApps else allApps.sortedBy { it.packageName }
+        val baseOrder = if (LauncherPrefs.sortOrder(this) == "name") allApps else allApps.sortedBy { it.packageName }
+        val savedOrder = LauncherPrefs.homeOrder(this)
+        val sorted = if (savedOrder.isEmpty()) baseOrder else baseOrder.withIndex()
+            .sortedWith(compareBy<IndexedValue<AppEntry>>(
+                { savedOrder.indexOf(it.value.packageName).let { pos -> if (pos < 0) Int.MAX_VALUE else pos } },
+                { it.index }
+            )).map { it.value }
         val filtered = sorted.filter {
             it.packageName !in hidden && it.packageName !in folders ||
                 (it.packageName !in hidden && query.isNotBlank() && (it.label.contains(query, true) || it.packageName.contains(query, true)))
@@ -365,6 +393,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun addAppTile(app: AppEntry, index: Int) {
         val tile = LinearLayout(this).apply {
+            tag = app.packageName
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(dp(3), dp(9), dp(3), dp(9)); isClickable = true; isFocusable = true
             contentDescription = app.label; background = ripple(rounded(Color.TRANSPARENT, 18))
