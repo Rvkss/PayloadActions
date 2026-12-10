@@ -67,6 +67,10 @@ class SettingsActivity : Activity() {
         panel.addView(makeSwitch("Dark appearance", dark, fg) {
             LauncherPrefs.setDarkMode(this, it); recreate()
         })
+        panel.addView(makeSwitch("Root swipe gestures (notification / quick settings)", LauncherPrefs.rootGestures(this), fg) {
+            LauncherPrefs.setRootGestures(this, it)
+            Toast.makeText(this, "Gesture setting saved", Toast.LENGTH_SHORT).show()
+        })
         root.addView(panel)
         root.addView(TextView(this).apply {
             text = "ROOT / MAGISK"; textSize = 10f; letterSpacing = .16f
