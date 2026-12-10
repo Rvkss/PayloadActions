@@ -55,6 +55,24 @@ object LauncherPrefs {
         order.add(pkg)
         p(c).edit().putString("favorite_order", order.joinToString(",")).apply()
     }
+    fun homeOrder(c: Context): List<String> =
+        p(c).getString("home_order", "").orEmpty().split(",").filter { it.isNotBlank() }
+
+    fun setHomeOrder(c: Context, order: List<String>) {
+        p(c).edit().putString("home_order", order.distinct().joinToString(",")).apply()
+    }
+
+    fun moveHomeApp(c: Context, packageName: String, targetPackage: String?) {
+        val order = homeOrder(c).toMutableList()
+        order.remove(packageName)
+        if (targetPackage == null) order.add(packageName)
+        else {
+            val targetIndex = order.indexOf(targetPackage)
+            if (targetIndex < 0) order.add(packageName) else order.add(targetIndex, packageName)
+        }
+        setHomeOrder(c, order)
+    }
+
     fun hiddenApps(c: Context): Set<String> = p(c).getStringSet("hidden_apps", emptySet())?.toSet() ?: emptySet()
     fun setHidden(c: Context, pkg: String, hidden: Boolean) {
         val values = hiddenApps(c).toMutableSet()
