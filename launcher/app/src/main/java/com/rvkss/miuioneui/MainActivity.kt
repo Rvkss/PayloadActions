@@ -18,6 +18,7 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import kotlin.math.abs
+import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
     private data class AppEntry(val label: String, val packageName: String, val icon: Drawable)
@@ -34,6 +35,7 @@ class MainActivity : AppCompatActivity() {
     private var pageIndex = 0
     private var swipeStartX = 0f
     private var swipeStartY = 0f
+    private var swipePointerCount = 1
     private var allApps: List<AppEntry> = emptyList()
     private var showingAll = false
     private var dark = false
@@ -79,10 +81,18 @@ class MainActivity : AppCompatActivity() {
             MotionEvent.ACTION_DOWN -> {
                 swipeStartX = event.x
                 swipeStartY = event.y
+                swipePointerCount = 1
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                swipePointerCount = event.pointerCount
             }
             MotionEvent.ACTION_UP -> {
                 val dx = event.x - swipeStartX
                 val dy = event.y - swipeStartY
+                if (dy > dp(130) && abs(dx) < dp(90) &&
+                    ((swipePointerCount >= 2) || swipeStartY < dp(80))) {
+                    expandSystemPanel(swipePointerCount >= 2)
+                }
                 if (::appsGrid.isInitialized && abs(dx) > dp(72) && abs(dy) < dp(90)) {
                     val hidden = LauncherPrefs.hiddenApps(this)
                     val foldered = LauncherPrefs.appFolders(this)
@@ -103,6 +113,31 @@ class MainActivity : AppCompatActivity() {
             }
         }
         return super.dispatchTouchEvent(event)
+    }
+
+    private fun expandSystemPanel(quickSettings: Boolean) {
+        val command = if (quickSettings) "cmd statusbar expand-settings"
+            else "cmd statusbar expand-notifications"
+        Thread {
+            val granted = try {
+                val process = Runtime.getRuntime().exec(arrayOf("su", "-c", command))
+                val completed = process.waitFor(5, TimeUnit.SECONDS)
+                if (!completed) {
+                    process.destroyForcibly()
+                    false
+                } else {
+                    process.inputStream.bufferedReader().use { it.readText() }
+                    process.exitValue() == 0
+                }
+            } catch (_: Exception) { false }
+            runOnUiThread {
+                if (!granted) Toast.makeText(
+                    this,
+                    "Magisk root permission nahi mila. Magisk mein access allow karein.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }.start()
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
