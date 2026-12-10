@@ -261,19 +261,14 @@ class MainActivity : AppCompatActivity() {
     private fun renderFavorites(favorites: Set<String>) {
         val row = content.findViewWithTag<LinearLayout>("favorites") ?: return
         row.removeAllViews()
-        val pinned = LauncherPrefs.favoriteOrder(this).filter { pkg -> favorites.contains(pkg) }
-            .mapNotNull { pkg -> allApps.find { it.packageName == pkg } }.take(5)
+        val pinned = allApps.filter { it.packageName in favorites }.take(5)
         val shown = if (pinned.isEmpty()) allApps.take(5) else pinned
         shown.forEach { app ->
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 background = ripple(rounded(Color.TRANSPARENT, 16))
                 setOnClickListener { launch(app) }
-                setOnLongClickListener {
-                    val clip = android.content.ClipData.newPlainText("dock-app", app.packageName)
-                    startDragAndDrop(clip, View.DragShadowBuilder(this), null, 0)
-                    true
-                }
+                setOnLongClickListener { appActions(app); true }
             }
             tile.addView(ImageView(this).apply { setImageDrawable(app.icon); scaleType = ImageView.ScaleType.FIT_CENTER },
                 LinearLayout.LayoutParams(dp(37), dp(37)))

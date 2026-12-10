@@ -131,7 +131,7 @@ class SettingsActivity : Activity() {
             setPadding(dp(4), dp(24), 0, dp(8))
         })
         root.addView(TextView(this).apply {
-            text = "MIUI 14 Launcher 2.4\nDesigned for Redmi Note 10T 5G on Android 13 / MIUI 14. Standalone launcher; Xiaomi system components remain untouched."
+            text = "MIUI 14 Launcher 2.5\nDesigned for Redmi Note 10T 5G on Android 13 / MIUI 14. Standalone launcher; Xiaomi system components remain untouched."
             textSize = 13f; setTextColor(muted); setPadding(dp(4), 0, dp(4), 0)
         })
         setContentView(ScrollView(this).apply { addView(root) })
