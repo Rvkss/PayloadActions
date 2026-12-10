@@ -81,10 +81,23 @@ class SettingsActivity : Activity() {
             LauncherPrefs.setRootGestures(this, it)
             Toast.makeText(this, "Gesture setting saved", Toast.LENGTH_SHORT).show()
         })
+        panel.addView(makeSwitch("Swipe down anywhere to open notifications", LauncherPrefs.rootSwipeAnywhere(this), fg) {
+            LauncherPrefs.setRootSwipeAnywhere(this, it)
+            Toast.makeText(this, "Gesture setting saved", Toast.LENGTH_SHORT).show()
+        })
         root.addView(panel)
         root.addView(TextView(this).apply { text = "NOTIFICATION BADGES"; textSize = 10f; letterSpacing = .16f; setTypeface(null, Typeface.BOLD); setTextColor(muted); setPadding(dp(4), dp(24), 0, dp(8)) })
         root.addView(TextView(this).apply { text = "Show unread notification counts on app icons. Android requires notification access."; textSize = 13f; setTextColor(muted); setPadding(dp(4), 0, dp(4), dp(8)) })
-        root.addView(Button(this).apply { text = "Enable notification access"; setOnClickListener { try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) { Toast.makeText(this@SettingsActivity, "Notification access settings unavailable", Toast.LENGTH_LONG).show() } } })
+        val notificationAccessEnabled = androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+        root.addView(TextView(this).apply {
+            text = if (notificationAccessEnabled) "Status: notification access enabled" else "Status: permission not granted"
+            textSize = 13f; setTextColor(if (notificationAccessEnabled) Color.rgb(35, 145, 90) else muted)
+            setPadding(dp(4), 0, dp(4), dp(8))
+        })
+        root.addView(Button(this).apply {
+            text = if (notificationAccessEnabled) "Manage notification access" else "Enable notification access"
+            setOnClickListener { try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) { Toast.makeText(this@SettingsActivity, "Notification access settings unavailable", Toast.LENGTH_LONG).show() } }
+        })
         root.addView(TextView(this).apply {
             text = "ROOT / MAGISK"; textSize = 10f; letterSpacing = .16f
             setTypeface(null, Typeface.BOLD); setTextColor(muted)

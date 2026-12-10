@@ -11,8 +11,8 @@ android {
         applicationId = "com.rvkss.miuioneui"
         minSdk = 26
         targetSdk = 32
-        versionCode = 25
-        versionName = "2.5"
+        versionCode = 26
+        versionName = "2.6"
     }
 
     buildFeatures { buildConfig = true }

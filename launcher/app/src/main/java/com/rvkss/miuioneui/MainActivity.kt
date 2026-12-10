@@ -44,6 +44,11 @@ class MainActivity : AppCompatActivity() {
     private var pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private val widgetHost by lazy { AppWidgetHost(this, 2048) }
     private val widgetManager by lazy { AppWidgetManager.getInstance(this) }
+    private val badgeReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: Intent?) {
+            if (::searchBox.isInitialized) renderApps(searchBox.text.toString())
+        }
+    }
 
     private val bg get() = if (dark) Color.rgb(12, 16, 25) else Color.rgb(241, 244, 250)
     private val surface get() = if (dark) Color.rgb(27, 35, 49) else Color.WHITE
@@ -63,17 +68,25 @@ class MainActivity : AppCompatActivity() {
         if (::appsGrid.isInitialized) {
             val nextDark = LauncherPrefs.darkMode(this)
             if (nextDark != dark) { recreate(); return }
-            if (::searchBox.isInitialized) renderApps(searchBox.text.toString())
+            loadApps()
         }
     }
 
     override fun onStart() {
         super.onStart()
         try { widgetHost.startListening() } catch (_: Exception) { }
+        try {
+            androidx.core.content.ContextCompat.registerReceiver(
+                this, badgeReceiver,
+                android.content.IntentFilter(LauncherNotificationListener.ACTION_BADGES_UPDATED),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        } catch (_: Exception) { }
         if (::widgetContainer.isInitialized) renderWidgets()
     }
 
     override fun onStop() {
+        try { unregisterReceiver(badgeReceiver) } catch (_: Exception) { }
         try { widgetHost.stopListening() } catch (_: Exception) { }
         super.onStop()
     }
@@ -91,17 +104,18 @@ class MainActivity : AppCompatActivity() {
             MotionEvent.ACTION_UP -> {
                 val dx = event.x - swipeStartX
                 val dy = event.y - swipeStartY
-                if (LauncherPrefs.rootGestures(this) && dy > dp(130) && abs(dx) < dp(90) &&
-                    ((swipePointerCount >= 2) || swipeStartY < dp(80))) {
+                val rootSwipeAllowed = swipePointerCount >= 2 || swipeStartY < dp(80) || LauncherPrefs.rootSwipeAnywhere(this)
+                if (LauncherPrefs.rootGestures(this) && dy > dp(130) && abs(dx) < dp(90) && rootSwipeAllowed) {
                     expandSystemPanel(swipePointerCount >= 2)
                 }
                 if (::appsGrid.isInitialized && abs(dx) > dp(72) && abs(dy) < dp(90)) {
                     val hidden = LauncherPrefs.hiddenApps(this)
                     val foldered = LauncherPrefs.appFolders(this)
                     val query = if (::searchBox.isInitialized) searchBox.text.toString() else ""
-                    val visible = allApps.count {
-                        it.packageName !in hidden && it.packageName !in foldered &&
-                            (query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true))
+                    val visible = allApps.count { app ->
+                        val matchesQuery = query.isBlank() || app.label.contains(query, true) || app.packageName.contains(query, true)
+                        app.packageName !in hidden && matchesQuery &&
+                            (app.packageName !in foldered || (query.isNotBlank() && matchesQuery))
                     }
                     val pageSize = (LauncherPrefs.columns(this) * LauncherPrefs.rows(this)).coerceAtLeast(1)
                     val lastPage = maxOf(0, (visible - 1) / pageSize)
@@ -273,7 +287,13 @@ class MainActivity : AppCompatActivity() {
                     val pkg = event.clipData?.getItemAt(0)?.text?.toString().orEmpty()
                     if (allApps.any { it.packageName == pkg }) {
                         if (event.clipDescription?.label == "dock-app") {
-                            LauncherPrefs.moveFavoriteToEnd(this, pkg)
+                            if (LauncherPrefs.favorites(this).isEmpty()) {
+                                allApps.take(5).forEach { LauncherPrefs.setFavorite(this, it.packageName, true) }
+                            }
+                            val target = (0 until childCount).map { getChildAt(it) }
+                                .firstOrNull { event.x >= it.left && event.x <= it.right }
+                                ?.tag as? String
+                            LauncherPrefs.moveFavorite(this, pkg, target)
                         } else {
                             LauncherPrefs.setFavorite(this, pkg, true)
                         }
@@ -425,6 +445,7 @@ class MainActivity : AppCompatActivity() {
         val shown = if (pinned.isEmpty()) allApps.take(5) else pinned
         shown.forEach { app ->
             val tile = LinearLayout(this).apply {
+                tag = app.packageName
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 background = ripple(rounded(Color.TRANSPARENT, 16))
                 setOnClickListener { launch(app) }
@@ -434,10 +455,7 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
             }
-            tile.addView(ImageView(this).apply {
-                setImageDrawable(app.icon); scaleType = ImageView.ScaleType.FIT_CENTER
-                shapeIcon(this, dp(37))
-            }, LinearLayout.LayoutParams(dp(37), dp(37)))
+            tile.addView(iconWithBadge(app, dp(37)), LinearLayout.LayoutParams(dp(45), dp(43)))
             tile.addView(label(app.label, 9f, muted).apply {
                 gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams(-1, -2))

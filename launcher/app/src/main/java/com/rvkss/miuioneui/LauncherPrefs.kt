@@ -15,6 +15,8 @@ object LauncherPrefs {
     fun sortOrder(c: Context) = p(c).getString("sort_order", "name") ?: "name"
     fun animationDuration(c: Context) = p(c).getInt("animation_duration", 190).coerceIn(0, 400)
     fun rootGestures(c: Context) = p(c).getBoolean("root_gestures", true)
+    fun rootSwipeAnywhere(c: Context) = p(c).getBoolean("root_swipe_anywhere", false)
+    fun setRootSwipeAnywhere(c: Context, enabled: Boolean) = p(c).edit().putBoolean("root_swipe_anywhere", enabled).apply()
     fun iconShape(c: Context) = p(c).getString("icon_shape", "rounded") ?: "rounded"
     fun setIconShape(c: Context, value: String) = p(c).edit().putString("icon_shape", value).apply()
     fun setRootGestures(c: Context, enabled: Boolean) = p(c).edit().putBoolean("root_gestures", enabled).apply()
@@ -54,11 +56,14 @@ object LauncherPrefs {
         }
         p(c).edit().putStringSet("favorites", values).putString("favorite_order", order.joinToString(",")).apply()
     }
-    fun moveFavoriteToEnd(c: Context, pkg: String) {
-        if (pkg !in favorites(c)) return
+    fun moveFavoriteToEnd(c: Context, pkg: String) = moveFavorite(c, pkg, null)
+
+    fun moveFavorite(c: Context, pkg: String, targetPackage: String?) {
+        if (pkg !in favorites(c) || pkg == targetPackage) return
         val order = favoriteOrder(c).toMutableList()
         order.remove(pkg)
-        order.add(pkg)
+        val targetIndex = targetPackage?.let { order.indexOf(it) } ?: -1
+        if (targetIndex >= 0) order.add(targetIndex, pkg) else order.add(pkg)
         p(c).edit().putString("favorite_order", order.joinToString(",")).apply()
     }
     fun homeOrder(c: Context): List<String> =

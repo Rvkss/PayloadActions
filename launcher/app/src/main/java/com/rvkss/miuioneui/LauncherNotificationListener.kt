@@ -8,7 +8,8 @@ class LauncherNotificationListener : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification) = refreshCounts()
     private fun refreshCounts() {
         try {
-            val counts = activeNotifications.orEmpty().groupingBy { it.packageName }.eachCount()
+            val counts = activeNotifications.orEmpty().filterNot { it.isGroupSummary }
+                .groupingBy { it.packageName }.eachCount()
             val editor = getSharedPreferences("notification_badges", MODE_PRIVATE).edit().clear()
             counts.forEach { (pkg, count) -> editor.putInt(pkg, count) }
             editor.apply()
