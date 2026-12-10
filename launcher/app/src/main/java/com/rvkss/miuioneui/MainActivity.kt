@@ -29,11 +29,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var countText: TextView
     private lateinit var widgetContainer: LinearLayout
     private lateinit var modeButton: TextView
-    private lateinit var favoritesRow: LinearLayout
-    private lateinit var pageIndicator: TextView
-    private var pageIndex = 0
-    private var swipeStartX = 0f
-    private var swipeStartY = 0f
     private var allApps: List<AppEntry> = emptyList()
     private var showingAll = false
     private var dark = false
@@ -72,37 +67,6 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         try { widgetHost.stopListening() } catch (_: Exception) { }
         super.onStop()
-    }
-
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                swipeStartX = event.x
-                swipeStartY = event.y
-            }
-            MotionEvent.ACTION_UP -> {
-                val dx = event.x - swipeStartX
-                val dy = event.y - swipeStartY
-                if (::appsGrid.isInitialized && abs(dx) > dp(72) && abs(dy) < dp(90)) {
-                    val hidden = LauncherPrefs.hiddenApps(this)
-                    val foldered = LauncherPrefs.appFolders(this)
-                    val query = if (::searchBox.isInitialized) searchBox.text.toString() else ""
-                    val visible = allApps.count {
-                        it.packageName !in hidden && it.packageName !in foldered &&
-                            (query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true))
-                    }
-                    val pageSize = (LauncherPrefs.columns(this) * 4).coerceAtLeast(1)
-                    val lastPage = maxOf(0, (visible - 1) / pageSize)
-                    val next = if (dx < 0) (pageIndex + 1).coerceAtMost(lastPage)
-                        else (pageIndex - 1).coerceAtLeast(0)
-                    if (next != pageIndex) {
-                        pageIndex = next
-                        renderApps(query)
-                    }
-                }
-            }
-        }
-        return super.dispatchTouchEvent(event)
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -207,51 +171,22 @@ class MainActivity : AppCompatActivity() {
         favTitle.addView(label("Quick launch", 17f, ink, true), LinearLayout.LayoutParams(0, dp(38), 1f))
         favTitle.addView(label("Long-press app to pin", 10f, muted))
         content.addView(favTitle)
-        favoritesRow = LinearLayout(this).apply {
+        val favoritesRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
             background = rounded(surface, 22); setPadding(dp(5), dp(5), dp(5), dp(5))
         }
         favoritesRow.tag = "favorites"
-        favoritesRow.setOnDragListener { _, event ->
-            when (event.action) {
-                android.view.DragEvent.ACTION_DRAG_STARTED ->
-                    event.clipDescription?.label == "launcher-app"
-                android.view.DragEvent.ACTION_DROP -> {
-                    val pkg = event.clipData?.getItemAt(0)?.text?.toString().orEmpty()
-                    if (allApps.any { it.packageName == pkg }) {
-                        LauncherPrefs.setFavorite(this, pkg, true)
-                        renderFavorites(LauncherPrefs.favorites(this))
-                        Toast.makeText(this, "Quick Launch mein add ho gaya", Toast.LENGTH_SHORT).show()
-                    }
-                    true
-                }
-                android.view.DragEvent.ACTION_DRAG_ENDED -> true
-                else -> true
-            }
-        }
-        // The dock is attached below the scrolling app area so it stays visible.
+        content.addView(favoritesRow, LinearLayout.LayoutParams(-1, dp(82)).apply { bottomMargin = dp(13) })
 
         val section = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         sectionTitle = label("All apps", 20f, ink, true)
         countText = label("", 11f, muted)
-        pageIndicator = label("1/1", 11f, muted, true).apply { gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0) }
-        val previousPage = label("‹", 25f, accent, true).apply {
-            gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0)
-            setOnClickListener { if (pageIndex > 0) { pageIndex--; renderApps(searchBox.text.toString()) } }
-        }
-        val nextPage = label("›", 25f, accent, true).apply {
-            gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0)
-            setOnClickListener { pageIndex++; renderApps(searchBox.text.toString()) }
-        }
         modeButton = label("Folders", 12f, accent, true).apply {
             setPadding(dp(12), dp(8), 0, dp(8))
             setOnClickListener { showFolders() }
         }
         section.addView(sectionTitle, LinearLayout.LayoutParams(0, dp(42), 1f))
         section.addView(countText)
-        section.addView(previousPage)
-        section.addView(pageIndicator)
-        section.addView(nextPage)
         section.addView(modeButton)
         content.addView(section)
 
@@ -266,17 +201,12 @@ class MainActivity : AppCompatActivity() {
 
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        favoritesRow.minimumHeight = dp(76)
-        favoritesRow.elevation = dp(5).toFloat()
-        root.addView(favoritesRow, LinearLayout.LayoutParams(-1, dp(78)).apply {
-            topMargin = dp(6)
-        })
         setContentView(root)
 
         searchBox.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                showingAll = true; pageIndex = 0; renderApps(s?.toString().orEmpty())
+                showingAll = true; renderApps(s?.toString().orEmpty())
             }
             override fun afterTextChanged(s: android.text.Editable?) = Unit
         })
@@ -320,20 +250,16 @@ class MainActivity : AppCompatActivity() {
         }.filter { query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true) }
         countText.text = "${filtered.size} apps"
         renderFavorites(favorites)
-        val pageSize = (LauncherPrefs.columns(this) * 4).coerceAtLeast(1)
-        val pageCount = maxOf(1, (filtered.size + pageSize - 1) / pageSize)
-        pageIndex = pageIndex.coerceIn(0, pageCount - 1)
-        pageIndicator.text = "${pageIndex + 1}/$pageCount"
         if (filtered.isEmpty()) {
             appsGrid.addView(label("No apps found", 14f, muted).apply { gravity = Gravity.CENTER; setPadding(0, dp(30), 0, dp(30)) },
                 GridLayout.LayoutParams().apply { width = -1; height = -2; columnSpec = GridLayout.spec(0, appsGrid.columnCount) })
             return
         }
-        filtered.drop(pageIndex * pageSize).take(pageSize).forEachIndexed { index, app -> addAppTile(app, index) }
+        filtered.forEachIndexed { index, app -> addAppTile(app, index) }
     }
 
     private fun renderFavorites(favorites: Set<String>) {
-        val row = favoritesRow
+        val row = content.findViewWithTag<LinearLayout>("favorites") ?: return
         row.removeAllViews()
         val pinned = allApps.filter { it.packageName in favorites }.take(5)
         val shown = if (pinned.isEmpty()) allApps.take(5) else pinned
@@ -360,28 +286,14 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(3), dp(9), dp(3), dp(9)); isClickable = true; isFocusable = true
             contentDescription = app.label; background = ripple(rounded(Color.TRANSPARENT, 18))
             setOnClickListener { launch(app) }
-            setOnLongClickListener {
-                val clip = android.content.ClipData.newPlainText("launcher-app", app.packageName)
-                startDragAndDrop(clip, View.DragShadowBuilder(this), null, 0)
-                true
-            }
+            setOnLongClickListener { appActions(app); true }
         }
         val size = dp(LauncherPrefs.iconSize(this))
         tile.addView(ImageView(this).apply { setImageDrawable(app.icon); scaleType = ImageView.ScaleType.FIT_CENTER },
             LinearLayout.LayoutParams(size, size))
-        if (LauncherPrefs.showLabels(this)) {
-            val nameRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
-            nameRow.addView(label(app.label, 11f, ink).apply {
-                maxLines = 2; gravity = Gravity.CENTER; ellipsize = android.text.TextUtils.TruncateAt.END
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            nameRow.addView(label("⋮", 16f, muted, true).apply {
-                gravity = Gravity.CENTER; setPadding(dp(2), 0, dp(2), 0)
-                setOnClickListener { appActions(app) }
-            }, LinearLayout.LayoutParams(dp(20), -2))
-            tile.addView(nameRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
-        } else {
-            tile.setOnClickListener { appActions(app) }
-        }
+        if (LauncherPrefs.showLabels(this)) tile.addView(label(app.label, 11f, ink).apply {
+            maxLines = 2; gravity = Gravity.CENTER; ellipsize = android.text.TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         appsGrid.addView(tile, GridLayout.LayoutParams().apply {
             width = 0; height = -2; columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
             setMargins(dp(2), dp(2), dp(2), dp(2))
@@ -405,7 +317,7 @@ class MainActivity : AppCompatActivity() {
         val pinned = app.packageName in LauncherPrefs.favorites(this)
         val hidden = app.packageName in LauncherPrefs.hiddenApps(this)
         val options = listOf(if (pinned) "Unpin from quick launch" else "Pin to quick launch",
-            "Add to folder", if (hidden) "Show app" else "Hide app", "App info", "Uninstall app")
+            "Add to folder", if (hidden) "Show app" else "Hide app", "App info")
         AlertDialog.Builder(this).setTitle(app.label).setItems(options.toTypedArray()) { _, which ->
             when (which) {
                 0 -> LauncherPrefs.setFavorite(this, app.packageName, !pinned)
@@ -413,10 +325,6 @@ class MainActivity : AppCompatActivity() {
                 2 -> LauncherPrefs.setHidden(this, app.packageName, !hidden)
                 3 -> try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                     .setData(android.net.Uri.parse("package:${app.packageName}"))) } catch (_: Exception) { }
-                4 -> try { startActivity(Intent(Intent.ACTION_DELETE)
-                    .setData(android.net.Uri.parse("package:${app.packageName}"))) } catch (_: Exception) {
-                    Toast.makeText(this, "Uninstall option unavailable", Toast.LENGTH_SHORT).show()
-                }
             }
             renderApps(searchBox.text.toString())
         }.show()

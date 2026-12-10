@@ -32,10 +32,28 @@ object LauncherPrefs {
         p(c).edit().putString("app_folders", json.toString()).apply()
     }
     fun favorites(c: Context): Set<String> = p(c).getStringSet("favorites", emptySet())?.toSet() ?: emptySet()
+    fun favoriteOrder(c: Context): List<String> {
+        val saved = p(c).getString("favorite_order", "").orEmpty().split(",").filter { it.isNotBlank() }
+        return (saved + favorites(c).filterNot { it in saved }.sorted()).distinct()
+    }
     fun setFavorite(c: Context, pkg: String, enabled: Boolean) {
         val values = favorites(c).toMutableSet()
-        if (enabled) values.add(pkg) else values.remove(pkg)
-        p(c).edit().putStringSet("favorites", values).apply()
+        val order = favoriteOrder(c).toMutableList()
+        if (enabled) {
+            values.add(pkg)
+            if (pkg !in order) order.add(pkg)
+        } else {
+            values.remove(pkg)
+            order.remove(pkg)
+        }
+        p(c).edit().putStringSet("favorites", values).putString("favorite_order", order.joinToString(",")).apply()
+    }
+    fun moveFavoriteToEnd(c: Context, pkg: String) {
+        if (pkg !in favorites(c)) return
+        val order = favoriteOrder(c).toMutableList()
+        order.remove(pkg)
+        order.add(pkg)
+        p(c).edit().putString("favorite_order", order.joinToString(",")).apply()
     }
     fun hiddenApps(c: Context): Set<String> = p(c).getStringSet("hidden_apps", emptySet())?.toSet() ?: emptySet()
     fun setHidden(c: Context, pkg: String, hidden: Boolean) {
