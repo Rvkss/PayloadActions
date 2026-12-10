@@ -134,6 +134,22 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchTouchEvent(event)
     }
 
+    private fun lockScreen() {
+        Thread {
+            val locked = try {
+                val process = Runtime.getRuntime().exec(arrayOf("su", "-c", "input keyevent 26"))
+                val completed = process.waitFor(5, TimeUnit.SECONDS)
+                if (!completed) {
+                    process.destroyForcibly()
+                    false
+                } else process.exitValue() == 0
+            } catch (_: Exception) { false }
+            if (!locked) runOnUiThread {
+                Toast.makeText(this, "Magisk root access nahi mila. Root permission allow karein.", Toast.LENGTH_LONG).show()
+            }
+        }.start()
+    }
+
     private fun expandSystemPanel(quickSettings: Boolean) {
         val command = if (quickSettings) "cmd statusbar expand-settings"
             else "cmd statusbar expand-notifications"
@@ -270,7 +286,8 @@ class MainActivity : AppCompatActivity() {
             try { startActivity(Intent(Intent.ACTION_SET_WALLPAPER)) }
             catch (_: Exception) { Toast.makeText(this, "Wallpaper option unavailable", Toast.LENGTH_SHORT).show() }
         }
-        addShortcut(shortcuts, "Settings", "⚙") { startActivity(Intent(this, SettingsActivity::class.java)) }
+        if (LauncherPrefs.lockShortcut(this)) addShortcut(shortcuts, "Lock", "⏻") { lockScreen() }
+        else addShortcut(shortcuts, "Settings", "⚙") { startActivity(Intent(this, SettingsActivity::class.java)) }
         content.addView(shortcuts, LinearLayout.LayoutParams(-1, dp(66)).apply { bottomMargin = dp(8) })
 
         val favTitle = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }

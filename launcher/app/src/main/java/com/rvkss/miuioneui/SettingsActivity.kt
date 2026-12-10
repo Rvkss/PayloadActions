@@ -99,6 +99,10 @@ class SettingsActivity : Activity() {
             LauncherPrefs.setRootSwipeAnywhere(this, it)
             Toast.makeText(this, "Gesture setting saved", Toast.LENGTH_SHORT).show()
         })
+        panel.addView(makeSwitch("Show root-powered Lock shortcut", LauncherPrefs.lockShortcut(this), fg) {
+            LauncherPrefs.setLockShortcut(this, it)
+            Toast.makeText(this, "Shortcut setting saved", Toast.LENGTH_SHORT).show()
+        })
         root.addView(panel)
         root.addView(TextView(this).apply { text = "NOTIFICATION BADGES"; textSize = 10f; letterSpacing = .16f; setTypeface(null, Typeface.BOLD); setTextColor(muted); setPadding(dp(4), dp(24), 0, dp(8)) })
         root.addView(TextView(this).apply { text = "Show unread notification counts on app icons. Android requires notification access."; textSize = 13f; setTextColor(muted); setPadding(dp(4), 0, dp(4), dp(8)) })

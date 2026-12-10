@@ -20,6 +20,8 @@ object LauncherPrefs {
     fun animationDuration(c: Context) = p(c).getInt("animation_duration", 190).coerceIn(0, 400)
     fun rootGestures(c: Context) = p(c).getBoolean("root_gestures", true)
     fun rootSwipeAnywhere(c: Context) = p(c).getBoolean("root_swipe_anywhere", false)
+    fun lockShortcut(c: Context) = p(c).getBoolean("lock_shortcut", true)
+    fun setLockShortcut(c: Context, enabled: Boolean) = p(c).edit().putBoolean("lock_shortcut", enabled).apply()
     fun setRootSwipeAnywhere(c: Context, enabled: Boolean) = p(c).edit().putBoolean("root_swipe_anywhere", enabled).apply()
     fun iconShape(c: Context) = p(c).getString("icon_shape", "rounded") ?: "rounded"
     fun setIconShape(c: Context, value: String) = p(c).edit().putString("icon_shape", value).apply()
