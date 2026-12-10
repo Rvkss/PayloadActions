@@ -6,6 +6,7 @@ import org.json.JSONObject
 object LauncherPrefs {
     private const val FILE = "launcher_preferences"
     private fun p(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    fun notificationCount(c: Context, pkg: String): Int = c.getSharedPreferences("notification_badges", Context.MODE_PRIVATE).getInt(pkg, 0).coerceAtLeast(0)
     fun columns(c: Context) = p(c).getInt("columns", 4).coerceIn(3, 6)
     fun rows(c: Context) = p(c).getInt("rows", 4).coerceIn(3, 7)
     fun iconSize(c: Context) = p(c).getInt("icon_size", 50).coerceIn(40, 72)
