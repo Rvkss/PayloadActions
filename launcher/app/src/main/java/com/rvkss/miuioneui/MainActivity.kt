@@ -199,6 +199,9 @@ class MainActivity : AppCompatActivity() {
         }
         section.addView(sectionTitle, LinearLayout.LayoutParams(0, dp(42), 1f))
         section.addView(countText)
+        section.addView(previousPage)
+        section.addView(pageIndicator)
+        section.addView(nextPage)
         section.addView(modeButton)
         content.addView(section)
 
@@ -262,6 +265,10 @@ class MainActivity : AppCompatActivity() {
         }.filter { query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true) }
         countText.text = "${filtered.size} apps"
         renderFavorites(favorites)
+        val pageSize = (LauncherPrefs.columns(this) * 4).coerceAtLeast(1)
+        val pageCount = maxOf(1, (filtered.size + pageSize - 1) / pageSize)
+        pageIndex = pageIndex.coerceIn(0, pageCount - 1)
+        pageIndicator.text = "${pageIndex + 1}/$pageCount"
         if (filtered.isEmpty()) {
             appsGrid.addView(label("No apps found", 14f, muted).apply { gravity = Gravity.CENTER; setPadding(0, dp(30), 0, dp(30)) },
                 GridLayout.LayoutParams().apply { width = -1; height = -2; columnSpec = GridLayout.spec(0, appsGrid.columnCount) })
