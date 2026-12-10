@@ -89,7 +89,7 @@ class MainActivity : AppCompatActivity() {
             MotionEvent.ACTION_UP -> {
                 val dx = event.x - swipeStartX
                 val dy = event.y - swipeStartY
-                if (dy > dp(130) && abs(dx) < dp(90) &&
+                if (LauncherPrefs.rootGestures(this) && dy > dp(130) && abs(dx) < dp(90) &&
                     ((swipePointerCount >= 2) || swipeStartY < dp(80))) {
                     expandSystemPanel(swipePointerCount >= 2)
                 }
