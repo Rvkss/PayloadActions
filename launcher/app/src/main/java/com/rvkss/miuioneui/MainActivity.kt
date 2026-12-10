@@ -27,6 +27,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var searchBox: EditText
     private lateinit var sectionTitle: TextView
     private lateinit var countText: TextView
+    private lateinit var widgetContainer: LinearLayout
     private lateinit var modeButton: TextView
     private var allApps: List<AppEntry> = emptyList()
     private var showingAll = false
@@ -43,9 +44,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         dark = LauncherPrefs.darkMode(this)
-        widgetHost.startListening()
         buildScreen()
         loadApps()
+        renderWidgets()
     }
 
     override fun onResume() {
@@ -57,9 +58,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onDestroy() {
+    override fun onStart() {
+        super.onStart()
+        try { widgetHost.startListening() } catch (_: Exception) { }
+        if (::widgetContainer.isInitialized) renderWidgets()
+    }
+
+    override fun onStop() {
         try { widgetHost.stopListening() } catch (_: Exception) { }
-        super.onDestroy()
+        super.onStop()
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -139,6 +146,9 @@ class MainActivity : AppCompatActivity() {
         content.addView(hero, LinearLayout.LayoutParams(-1, dp(146)).apply {
             topMargin = dp(15); bottomMargin = dp(14)
         })
+
+        widgetContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(widgetContainer, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
         searchBox = EditText(this).apply {
             hint = "Search apps"; textSize = 15f; maxLines = 1; setSingleLine(true)
@@ -288,9 +298,12 @@ class MainActivity : AppCompatActivity() {
             width = 0; height = -2; columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
             setMargins(dp(2), dp(2), dp(2), dp(2))
         })
-        tile.alpha = 0f; tile.translationY = dp(7).toFloat()
-        tile.animate().alpha(1f).translationY(0f).setStartDelay(index.coerceAtMost(12) * 14L)
-            .setDuration(190).setInterpolator(DecelerateInterpolator()).start()
+        val duration = LauncherPrefs.animationDuration(this).toLong()
+        if (duration > 0L) {
+            tile.alpha = 0f; tile.translationY = dp(7).toFloat()
+            tile.animate().alpha(1f).translationY(0f).setStartDelay(index.coerceAtMost(12) * 14L)
+                .setDuration(duration).setInterpolator(DecelerateInterpolator()).start()
+        }
     }
 
     private fun launch(app: AppEntry) {
@@ -360,22 +373,99 @@ class MainActivity : AppCompatActivity() {
 
     private fun pickWidget() {
         val id = widgetHost.allocateAppWidgetId()
-        val pick = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        val pick = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
         try { startActivityForResult(pick, REQUEST_WIDGET) }
-        catch (_: Exception) { widgetHost.deleteAppWidgetId(id); Toast.makeText(this, "Widget picker unavailable", Toast.LENGTH_SHORT).show() }
+        catch (_: Exception) {
+            widgetHost.deleteAppWidgetId(id)
+            Toast.makeText(this, "Widget picker unavailable", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun completeWidgetSetup(id: Int) {
+        val info = widgetManager.getAppWidgetInfo(id)
+        if (info == null) {
+            widgetHost.deleteAppWidgetId(id)
+            Toast.makeText(this, "Widget provider unavailable", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (info.configure != null) {
+            val configure = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+                .setComponent(info.configure)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            try { startActivityForResult(configure, REQUEST_WIDGET_CONFIGURE) }
+            catch (_: Exception) { widgetHost.deleteAppWidgetId(id) }
+        } else saveWidget(id)
+    }
+
+    private fun saveWidget(id: Int) {
+        LauncherPrefs.setWidgetIds(this, LauncherPrefs.widgetIds(this) + id)
+        renderWidgets()
+        Toast.makeText(this, "Widget added to home screen", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun renderWidgets() {
+        if (!::widgetContainer.isInitialized) return
+        widgetContainer.removeAllViews()
+        val validIds = mutableListOf<Int>()
+        LauncherPrefs.widgetIds(this).distinct().forEach { id ->
+            val info = widgetManager.getAppWidgetInfo(id)
+            if (info == null) {
+                widgetHost.deleteAppWidgetId(id)
+            } else {
+                try {
+                    val hostView = widgetHost.createView(this, id, info)
+                    hostView.setAppWidget(id, info)
+                    val card = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        background = rounded(surface, 20)
+                        setPadding(dp(8), dp(6), dp(8), dp(6))
+                    }
+                    val header = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                    }
+                    header.addView(label(info.loadLabel(packageManager).toString(), 12f, muted, true),
+                        LinearLayout.LayoutParams(0, dp(30), 1f))
+                    header.addView(label("Remove", 11f, accent, true).apply {
+                        setPadding(dp(10), dp(6), dp(4), dp(6))
+                        setOnClickListener {
+                            LauncherPrefs.setWidgetIds(this@MainActivity,
+                                LauncherPrefs.widgetIds(this@MainActivity).filterNot { it == id })
+                            widgetHost.deleteAppWidgetId(id)
+                            renderWidgets()
+                        }
+                    })
+                    card.addView(header)
+                    card.addView(hostView, LinearLayout.LayoutParams(-1, -2))
+                    widgetContainer.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                        bottomMargin = dp(8)
+                    })
+                    validIds.add(id)
+                } catch (_: Exception) {
+                    // A faulty third-party widget must not crash the launcher.
+                }
+            }
+        }
+        if (validIds.size != LauncherPrefs.widgetIds(this).distinct().size) {
+            LauncherPrefs.setWidgetIds(this, validIds)
+        }
     }
 
     @Deprecated("Legacy widget picker callback remains supported by Android")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQUEST_WIDGET) return
         val id = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1) ?: -1
-        if (resultCode == RESULT_OK && id >= 0) {
-            val ids = LauncherPrefs.widgetIds(this) + id
-            LauncherPrefs.setWidgetIds(this, ids)
-            Toast.makeText(this, "Widget added. Add it from Widgets again to manage.", Toast.LENGTH_SHORT).show()
-        } else if (id >= 0) widgetHost.deleteAppWidgetId(id)
+        when (requestCode) {
+            REQUEST_WIDGET -> if (resultCode == RESULT_OK && id >= 0) completeWidgetSetup(id)
+                else if (id >= 0) widgetHost.deleteAppWidgetId(id)
+            REQUEST_WIDGET_CONFIGURE -> if (resultCode == RESULT_OK && id >= 0) saveWidget(id)
+                else if (id >= 0) widgetHost.deleteAppWidgetId(id)
+        }
     }
 
-    companion object { private const val REQUEST_WIDGET = 712 }
+    companion object {
+        private const val REQUEST_WIDGET = 712
+        private const val REQUEST_WIDGET_CONFIGURE = 713
+    }
 }

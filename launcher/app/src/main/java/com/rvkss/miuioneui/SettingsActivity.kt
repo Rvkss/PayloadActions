@@ -53,6 +53,14 @@ class SettingsActivity : Activity() {
             LauncherPrefs.sortOrder(this), fg) {
             LauncherPrefs.setSortOrder(this, it); saved()
         }
+        addChoice(panel, "Icon animation", listOf("Off", "Fast", "Normal", "Slow"),
+            when (LauncherPrefs.animationDuration(this)) {
+                0 -> "Off"; in 1..140 -> "Fast"; in 141..220 -> "Normal"; else -> "Slow"
+            }, fg) {
+            LauncherPrefs.setAnimationDuration(this, when (it) {
+                "Off" -> 0; "Fast" -> 120; "Slow" -> 280; else -> 190
+            }); saved()
+        }
         panel.addView(makeSwitch("Show app names", LauncherPrefs.showLabels(this), fg) {
             LauncherPrefs.setShowLabels(this, it)
         })
@@ -60,6 +68,36 @@ class SettingsActivity : Activity() {
             LauncherPrefs.setDarkMode(this, it); recreate()
         })
         root.addView(panel)
+        root.addView(TextView(this).apply {
+            text = "ROOT / MAGISK"; textSize = 10f; letterSpacing = .16f
+            setTypeface(null, Typeface.BOLD); setTextColor(muted)
+            setPadding(dp(4), dp(24), 0, dp(8))
+        })
+        root.addView(TextView(this).apply {
+            text = "Optional advanced integration. Root is checked only when you tap the button; no system files are changed."
+            textSize = 13f; setTextColor(muted); setPadding(dp(4), 0, dp(4), dp(8))
+        })
+        root.addView(Button(this).apply {
+            text = "Check Magisk root access"
+            setOnClickListener {
+                isEnabled = false
+                text = "Checking root access…"
+                Thread {
+                    val result = try {
+                        val process = Runtime.getRuntime().exec(arrayOf("su", "-c", "id"))
+                        val output = process.inputStream.bufferedReader().use { it.readText() }
+                        process.waitFor() == 0 && output.contains("uid=0")
+                    } catch (_: Exception) { false }
+                    runOnUiThread {
+                        isEnabled = true
+                        text = "Check Magisk root access"
+                        Toast.makeText(this@SettingsActivity,
+                            if (result) "Magisk root access granted" else "Root access not granted or Magisk unavailable",
+                            Toast.LENGTH_LONG).show()
+                    }
+                }.start()
+            }
+        })
         root.addView(TextView(this).apply {
             text = "APP MANAGEMENT"; textSize = 10f; letterSpacing = .16f
             setTypeface(null, Typeface.BOLD); setTextColor(muted)
@@ -93,7 +131,7 @@ class SettingsActivity : Activity() {
             setPadding(dp(4), dp(24), 0, dp(8))
         })
         root.addView(TextView(this).apply {
-            text = "MIUI × One UI Launcher 2.3\nMade for Android 13 and MIUI 14. This is a standalone home app; protected Xiaomi system panels and privileged features are not replaced."
+            text = "MIUI-style Launcher 2.4\nDesigned for Android 13 and MIUI 14. This is a standalone home app; protected Xiaomi system panels and privileged features are not replaced."
             textSize = 13f; setTextColor(muted); setPadding(dp(4), 0, dp(4), 0)
         })
         setContentView(ScrollView(this).apply { addView(root) })

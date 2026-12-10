@@ -11,6 +11,8 @@ object LauncherPrefs {
     fun showLabels(c: Context) = p(c).getBoolean("show_labels", true)
     fun darkMode(c: Context) = p(c).getBoolean("dark_mode", false)
     fun sortOrder(c: Context) = p(c).getString("sort_order", "name") ?: "name"
+    fun animationDuration(c: Context) = p(c).getInt("animation_duration", 190).coerceIn(0, 400)
+    fun setAnimationDuration(c: Context, v: Int) = p(c).edit().putInt("animation_duration", v.coerceIn(0, 400)).apply()
 
     fun appFolders(c: Context): Map<String, String> {
         return try {
