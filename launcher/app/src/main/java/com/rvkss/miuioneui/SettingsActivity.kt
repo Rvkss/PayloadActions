@@ -49,6 +49,10 @@ class SettingsActivity : Activity() {
             LauncherPrefs.iconSize(this).toString(), fg) {
             LauncherPrefs.setIconSize(this, it.toInt()); saved()
         }
+        addChoice(panel, "Icon shape", listOf("rounded", "circle", "square"),
+            LauncherPrefs.iconShape(this), fg) {
+            LauncherPrefs.setIconShape(this, it); saved()
+        }
         addChoice(panel, "App sorting", listOf("name", "package"),
             LauncherPrefs.sortOrder(this), fg) {
             LauncherPrefs.setSortOrder(this, it); saved()
