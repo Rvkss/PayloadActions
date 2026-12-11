@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
   <project name="cristidclxvi/android_device_xiaomi_camellia"
-           path="device/xiaomi/camellia" remote="github" revision="lineage-23.2" />
+           path="device/xiaomi/camellia" remote="github" revision="b66891910372565684035903164a1aadb916cd69" />
   <project name="cristidclxvi/android_kernel_xiaomi_camellia"
-           path="kernel/xiaomi/camellia" remote="github" revision="lineage-23.2" />
+           path="kernel/xiaomi/camellia" remote="github" revision="2c7bbf580bee5d0848cb8a9f29110ca629533d99" />
   <project name="cristidclxvi/android_kernel_modules_xiaomi_camellia"
-           path="kernel/xiaomi/vendor" remote="github" revision="lineage-23.2" />
+           path="kernel/xiaomi/vendor" remote="github" revision="edb6d7d434f6ba43f669c1efedcc64d79312ecb9" />
   <project name="LineageOS/android_device_mediatek_sepolicy_vndr"
            path="device/mediatek/sepolicy_vndr" remote="github" revision="b1c50f4903504168e7bd0e32b44c72d139d38d09" />
   <project name="LineageOS/android_hardware_mediatek"
