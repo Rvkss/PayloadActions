@@ -1,0 +1,166 @@
+name: Camellia India stock firmware audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - hyperos3-camellia-port
+    paths:
+      - ".github/workflows/camellia-stock-india-firmware.yml"
+      - "hyperos3-camellia/tools/compare_proprietary_blobs.py"
+
+permissions:
+  contents: read
+
+jobs:
+  audit-stock-firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout project audit tools
+        uses: actions/checkout@v4
+
+      - name: Install extraction tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aria2 p7zip-full unzip jq python3 e2fsprogs erofs-utils android-sdk-libsparse-utils file
+
+      - name: Download exact India MIUI 14 firmware
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/camellia-stock"
+          cd "$RUNNER_TEMP/camellia-stock"
+          FILE="camellia_in_global_images_V14.0.6.0.TKSINXM_20230922.0000.00_13.0_in_940393ef3c.tgz"
+          PATH_PART="V14.0.6.0.TKSINXM/$FILE"
+          DOWNLOADED=0
+          for HOST in cdnorg.d.miui.com bn.d.miui.com bigota.d.miui.com; do
+            echo "Trying Xiaomi mirror: $HOST"
+            rm -f "$FILE"
+            if aria2c -x 8 -s 8 -k 1M --file-allocation=none --continue=false \
+              --connect-timeout=20 --timeout=90 --max-tries=3 --retry-wait=5 \
+              -o "$FILE" "https://$HOST/$PATH_PART"; then
+              if echo "940393ef3cb6e722b8953ad14247dc16  $FILE" | md5sum -c -; then
+                DOWNLOADED=1
+                break
+              fi
+            fi
+          done
+          test "$DOWNLOADED" -eq 1
+          echo "STOCK_ARCHIVE=$FILE" >> "$GITHUB_ENV"
+
+      - name: Download and verify logical partition extractor
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-stock"
+          curl -fL --retry 4 -o lucky-arch https://github.com/soe1hom-arch/lucky-arch/releases/download/v1.1.0/lucky-arch-linux-amd64
+          echo "35da6128318daee9f45a6264d3d237c2c2572d359a07f3e80cfb20146f31d192  lucky-arch" | sha256sum -c -
+          chmod +x lucky-arch
+          ./lucky-arch --version || true
+
+      - name: Extract stock fastboot archive and inspect partitions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-stock"
+          mkdir -p stock extracted-partitions filesystem
+          tar -xzf "$STOCK_ARCHIVE" -C stock
+          find stock -type f -printf '%p\t%s\n' | sort > stock-file-list.tsv
+          echo "=== Stock image files ==="
+          find stock -type f \( -name '*.img' -o -name '*.bin' -o -name '*sparsechunk*' \) -printf '%p\t%s\n' | sort | head -n 250
+
+          SUPER="$(find stock -type f -name 'super.img' -print -quit)"
+          if [ -n "$SUPER" ]; then
+            ./lucky-arch -l "$SUPER" | tee super-partition-list.txt
+            ./lucky-arch -v -o extracted-partitions "$SUPER"
+          else
+            mapfile -t CHUNKS < <(find stock -type f -name 'super.img_sparsechunk.*' | sort -V)
+            if [ "${#CHUNKS[@]}" -gt 0 ]; then
+              cat "${CHUNKS[@]}" > super_sparse.img
+              ./lucky-arch -l super_sparse.img | tee super-partition-list.txt
+              ./lucky-arch -v -o extracted-partitions super_sparse.img
+            else
+              echo "No super.img or super.img_sparsechunk files found; archive image inventory is retained." | tee super-partition-list.txt
+            fi
+          fi
+
+          echo "=== Extracted logical partition images ==="
+          find extracted-partitions -type f -printf '%p\t%s\n' | sort || true
+
+      - name: Extract vendor and ODM filesystems read-only for blob coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-stock"
+          mkdir -p filesystem/vendor filesystem/odm filesystem/product
+          extract_partition() {
+            local part="$1"
+            local dest="$2"
+            local img
+            img="$(find extracted-partitions -maxdepth 1 -type f -name "$part*.img" -print -quit)"
+            if [ -z "$img" ]; then
+              img="$(find stock -type f -name "$part.img" -print -quit)"
+            fi
+            if [ -z "$img" ]; then
+              echo "Partition image not found: $part"
+              return 0
+            fi
+            local raw="$img"
+            if file "$img" | grep -qi 'Android sparse image'; then
+              raw="$RUNNER_TEMP/camellia-stock/$part.raw.img"
+              simg2img "$img" "$raw"
+            fi
+            local kind
+            kind="$(file -b "$raw")"
+            echo "$part: $raw ($kind)"
+            if echo "$kind" | grep -qi 'EROFS'; then
+              fsck.erofs --extract="$dest" "$raw"
+            elif echo "$kind" | grep -qi 'ext[234] filesystem'; then
+              debugfs -R "rdump / $dest" "$raw" >/dev/null
+            else
+              echo "Unsupported filesystem type for $part; no extraction attempted."
+            fi
+          }
+          extract_partition vendor filesystem/vendor
+          extract_partition odm filesystem/odm
+          extract_partition product filesystem/product
+
+          python3 hyperos3-camellia/tools/compare_proprietary_blobs.py \
+            --proprietary-list hyperos3-camellia/device-tree-proprietary-files.txt \
+            --vendor-root filesystem/vendor \
+            --odm-root filesystem/odm \
+            --product-root filesystem/product \
+            --out blob-coverage.json
+
+      - name: Create non-proprietary stock firmware report
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-stock"
+          {
+            echo "Device: Redmi Note 10T 5G India (camellia / M2103K19I)"
+            echo "Build: V14.0.6.0.TKSINXM"
+            echo "Archive MD5:"
+            md5sum "$STOCK_ARCHIVE"
+            echo
+            echo "Stock images and firmware files:"
+            find stock -type f \( -name '*.img' -o -name '*.bin' -o -name '*sparsechunk*' \) -printf '%p\t%s\n' | sort
+            echo
+            echo "Logical partition listing:"
+            cat super-partition-list.txt
+            echo
+            echo "Blob coverage:"
+            cat blob-coverage.json
+          } > camellia-india-stock-audit.txt
+          sha256sum camellia-india-stock-audit.txt blob-coverage.json stock-file-list.tsv > report-checksums.txt
+          df -h /
+
+      - name: Upload audit reports only (no proprietary binaries)
+        uses: actions/upload-artifact@v4
+        with:
+          name: camellia-india-stock-firmware-audit
+          path: |
+            ${{ runner.temp }}/camellia-stock/camellia-india-stock-audit.txt
+            ${{ runner.temp }}/camellia-stock/blob-coverage.json
+            ${{ runner.temp }}/camellia-stock/stock-file-list.tsv
+            ${{ runner.temp }}/camellia-stock/report-checksums.txt
+          retention-days: 30
