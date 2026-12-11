@@ -28,6 +28,8 @@ def summarize(target: pathlib.Path, donor: pathlib.Path) -> dict:
         "donor_packages": len(d),
         "target_apk_parse_errors": len(td.get("errors", [])),
         "donor_apk_parse_errors": len(dd.get("errors", [])),
+        "target_partial_metadata_count": td.get("partial_metadata_count", sum(1 for x in td["apks"] if x.get("metadata_partial"))),
+        "donor_partial_metadata_count": dd.get("partial_metadata_count", sum(1 for x in dd["apks"] if x.get("metadata_partial"))),
         "target_scan_complete": td.get("complete", len(td.get("errors", [])) == 0),
         "donor_scan_complete": dd.get("complete", len(dd.get("errors", [])) == 0),
         "donor_only_packages": sorted(set(d) - set(t)),
@@ -85,6 +87,8 @@ def main() -> int:
                       "donor_packages": report["donor_packages"],
                       "target_apk_parse_errors": report["target_apk_parse_errors"],
                       "donor_apk_parse_errors": report["donor_apk_parse_errors"],
+                      "target_partial_metadata_count": report["target_partial_metadata_count"],
+                      "donor_partial_metadata_count": report["donor_partial_metadata_count"],
                       "matched_variants": len(report["packages"]),
                       "donor_only": len(report["donor_only_packages"]),
                       "output": str(args.out)}, indent=2))
