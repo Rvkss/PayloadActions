@@ -1,4 +1,7 @@
+import sys
+import pathlib
 import unittest
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from apk_static_metadata import parse_badging, parse_permissions
 
 
