@@ -95,7 +95,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/rom-work"
           sudo apt-get update
-          sudo apt-get install -y erofs-utils android-sdk-libsparse-utils file golang-go
+          sudo apt-get install -y erofs-utils android-sdk-libsparse-utils file golang-go aapt
           go install github.com/ssut/payload-dumper-go@v2.1.0
           export PATH="$(go env GOPATH)/bin:$PATH"
           curl -fL --retry 4 -o lucky-arch https://github.com/soe1hom-arch/lucky-arch/releases/download/v1.1.0/lucky-arch-linux-amd64
@@ -156,6 +156,23 @@ jobs:
           for k,v in report.items(): print(k, 'files=',len(v))
           PY
           python3 - <<'PY'
+          import json, pathlib, subprocess
+          report={}
+          for side in ('target','donor'):
+              root=pathlib.Path(side+'-fs')
+              items=[]
+              for apk in sorted(root.rglob('*.apk')) if root.exists() else []:
+                  def run(args):
+                      p=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+                      return p.stdout[:30000]
+                  badging=run(['aapt','dump','badging',str(apk)])
+                  perms=run(['aapt','dump','permissions',str(apk)])
+                  items.append({'path':apk.as_posix(),'badging':badging,'permissions':perms})
+              report[side]=items
+          pathlib.Path('apk-metadata.json').write_text(json.dumps(report,indent=2))
+          print('APK metadata:', {k:len(v) for k,v in report.items()})
+          PY
+          python3 - <<'PY'
           import json, pathlib
           d=json.loads(pathlib.Path('component-inventory.json').read_text())
           out={}
@@ -188,6 +205,7 @@ jobs:
             ${{ runner.temp }}/rom-work/rom-source-inventory.txt
             ${{ runner.temp }}/rom-work/component-inventory.json
             ${{ runner.temp }}/rom-work/component-diff-triage.json
+            ${{ runner.temp }}/rom-work/apk-metadata.json
             ${{ runner.temp }}/rom-work/donor-super-layout.txt
             ${{ runner.temp }}/rom-work/target-zip-layout.txt
           retention-days: 14
