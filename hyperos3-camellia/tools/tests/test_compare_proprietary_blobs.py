@@ -17,7 +17,7 @@ class CompareProprietaryBlobsTests(unittest.TestCase):
             blob.write_bytes(b"camellia-stock-firmware")
             digest = hashlib.sha1(blob.read_bytes()).hexdigest()
             listing = root / "proprietary-files.txt"
-            listing.write_text(f"vendor/firmware.bin|{digest}\\n", encoding="utf-8")
+            listing.write_text(f"vendor/firmware.bin|{digest}\n", encoding="utf-8")
             entries = list(expected_entries(listing))
             self.assertEqual(entries, [("vendor", "firmware.bin", digest)])
             report = compare(listing, {"vendor": vendor, "odm": None, "product": None})
@@ -31,7 +31,7 @@ class CompareProprietaryBlobsTests(unittest.TestCase):
             vendor.mkdir()
             (vendor / "blob.bin").write_bytes(b"wrong")
             listing = root / "proprietary-files.txt"
-            listing.write_text("vendor/blob.bin|" + "0" * 40 + "\\n", encoding="utf-8")
+            listing.write_text("vendor/blob.bin|" + "0" * 40 + "\n", encoding="utf-8")
             report = compare(listing, {"vendor": vendor, "odm": None, "product": None})
             self.assertEqual(report["counts"], {"hash_mismatch": 1})
 
@@ -42,7 +42,7 @@ class CompareProprietaryBlobsTests(unittest.TestCase):
             vendor.mkdir()
             (vendor / "audio.xml").write_text("stock")
             listing = root / "proprietary-files.txt"
-            listing.write_text("vendor/audio.xml\\n", encoding="utf-8")
+            listing.write_text("vendor/audio.xml\n", encoding="utf-8")
             report = compare(listing, {"vendor": vendor, "odm": None, "product": None})
             self.assertEqual(report["counts"], {"present_unhashed": 1})
 
