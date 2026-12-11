@@ -19,5 +19,7 @@ jobs:
           python-version: "3.12"
       - name: Compile audit tool
         run: python -m py_compile hyperos3-camellia/tools/audit_rom_inputs.py
+      - name: Compile inventory tool
+        run: python -m py_compile hyperos3-camellia/tools/rom_inventory.py
       - name: Run unit tests
         run: python -m unittest discover -s hyperos3-camellia/tests -v
