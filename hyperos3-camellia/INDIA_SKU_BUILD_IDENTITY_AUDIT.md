@@ -54,7 +54,9 @@ The latest completed vendor/product property scan recorded:
 - Vendor security patch: `2023-09-01`
 - Product mod-device: `camellia_in_global`
 
-This shows the product-side Android 13 identity and a vendor-side Android 12 base in the same stock package. These are distinct partition properties and must not be collapsed into a guessed single fingerprint. System and system_ext build.prop extraction has been added to the next audit to capture the remaining system-level model and fingerprint properties.
+This shows the product-side Android 13 identity and a vendor-side Android 12 base in the same stock package. These are distinct partition properties and must not be collapsed into a guessed single fingerprint. The follow-up extraction included system and system_ext build.prop files, but they yielded no additional model/fingerprint properties in the audited keys. The exact bootloader-provided `ro.boot.hwc` and `ro.boot.product.hardware.sku` values still require a runtime read from the handset.
+
+The stock build.prop scan did not expose a selected RSC profile. A separate audit now captures the actual `system/etc/rsc` and `vendor/etc/rsc` profile files. Even if `camelliain/ro.prop` exists, runtime selection still depends on the bootloader-provided RSC property and must be confirmed on-device.
 
 ## Required resolution before an M2103K19I build
 
