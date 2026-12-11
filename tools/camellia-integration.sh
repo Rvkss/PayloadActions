@@ -21,7 +21,7 @@ preflight() {
   printf 'Host: %s %s\n' "$(uname -s)" "$(uname -m)"
   printf 'RAM: %.1f GiB\n' "$(awk -v n="$mem_kb" 'BEGIN {print n/1048576}')"
   printf 'Free disk at HOME: %.1f GiB\n' "$(awk -v n="$disk_kb" 'BEGIN {print n/1048576}')"
-  (( mem_kb >= 62914560 )) || die "Need at least 60 GiB RAM (project gate: 64 GiB); refusing full source sync/build."
+  (( mem_kb >= 67108864 )) || die "Need at least 64 GiB RAM; refusing full source sync/build."
   (( disk_kb >= 419430400 )) || die "Need at least 400 GiB free disk; refusing full source sync/build."
   [[ -f "$MANIFEST" ]] || die "Pinned camellia local manifest missing: $MANIFEST"
   [[ -f "$HEAP_PATCH" ]] || die "4GB Dalvik patch missing: $HEAP_PATCH"
