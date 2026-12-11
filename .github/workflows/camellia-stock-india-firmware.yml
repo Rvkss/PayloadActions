@@ -127,7 +127,7 @@ jobs:
           extract_partition product filesystem/product
 
           curl -fL --retry 4 -o camellia-proprietary-files.txt https://raw.githubusercontent.com/cristidclxvi/android_device_xiaomi_camellia/b66891910372565684035903164a1aadb916cd69/proprietary-files.txt
-          python3 hyperos3-camellia/tools/compare_proprietary_blobs.py \
+          python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/compare_proprietary_blobs.py" \
             --proprietary-list camellia-proprietary-files.txt \
             --vendor-root filesystem/vendor \
             --odm-root filesystem/odm \
