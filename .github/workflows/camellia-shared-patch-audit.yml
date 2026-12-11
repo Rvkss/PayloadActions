@@ -1,4 +1,5 @@
 name: Camellia shared Android 16 patch compatibility
+# Run device-tree shared patches against the exact LineageOS 23.2 project branches.
 
 on:
   push:
