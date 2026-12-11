@@ -57,6 +57,7 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - Latest ROM extraction and inventory workflow 48790898883 completed successfully, including target/donor extraction, APK metadata, DEX dependency scan and ELF native scan.
 - The GitHub-hosted runner has about 15 GiB RAM and 87 GiB free disk. The reproducible full Android 16 source build plan requires a 64-bit x86_64 Linux host with at least 64 GiB RAM and 400 GiB fast free storage.
 - Full Android source sync/compile has not been started; the current runner is insufficient.
+- A build-specific patch replacing the upstream 6 GB Dalvik profile with AOSP's 4 GB profile is prepared and documented. It has not yet been applied to a synced source tree or validated on-device.
 - No framework merge, flashable ZIP, or device runtime test has been completed.
 - Automatic donor copy remains disabled; flashable release gate remains BLOCKED.
 
@@ -66,5 +67,6 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 2. Inspect raw APK manifests, signer/shared UID, permission protection levels, privapp allowlists, overlay targets and SELinux domains.
 3. Trace Gallery's two unresolved native dependency names; do not borrow hardware libraries from Beryl.
 4. Verify India SKU boot properties, system/vendor RSC selection, VINTF, IMS and Jio VoLTE/5G.
-5. Obtain a build environment meeting the measured source-build requirements.
-6. Only then stage a minimal, reviewable integration and build/test on M2103K19I.
+5. Apply and verify the 4 GB heap patch in the pinned source tree; validate memory behavior in a test build.
+6. Obtain a build environment meeting the measured source-build requirements.
+7. Only then stage a minimal, reviewable integration and build/test on M2103K19I.
