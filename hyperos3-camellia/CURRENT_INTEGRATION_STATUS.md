@@ -64,6 +64,13 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - No framework merge, flashable ZIP, or device runtime test has been completed.
 - Automatic donor copy remains disabled; flashable release gate remains BLOCKED.
 
+## New work completed after the previous status snapshot (2026-12-11)
+
+- Added `apk_permission_security_audit.py`: compares donor APK requested permissions against target/donor permission definitions and privapp allowlists; flags privileged/signature requests, target definition gaps, missing target allowlist entries and explicit denials. Added unit tests; the audit-tooling GitHub Actions runs passed.
+- Wired the permission/privapp audit into the full extraction workflow and added its JSON report to the extraction artifact. The full extraction rerun is in progress; its report is not yet available.
+- Pinned the Android 16 support repositories (MediaTek vendor sepolicy, MediaTek hardware and Xiaomi hardware) to exact LineageOS 23.2 commit SHAs in the source manifests. Also pinned the camellia device, kernel and kernel-modules projects in the local manifest to match the recorded immutable revisions.
+- No APK/framework binaries have been copied and no device image has been changed.
+
 ## Next work
 
 1. Map each missing first-wave app class to its donor provider JAR and the exact system service/binder API it expects.
