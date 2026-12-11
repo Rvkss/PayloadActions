@@ -134,6 +134,26 @@ jobs:
             --product-root filesystem/product \
             --out blob-coverage.json
 
+      - name: Extract India build identity and audio parameter path inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-stock"
+          {
+            echo "India stock build identity properties (values copied from extracted files):"
+            find filesystem -type f -name 'build.prop' -print0 | sort -z | while IFS= read -r -d '' f; do
+              echo "=== $f ==="
+              grep -E '^(ro\\.product\\.(model|device|name|manufacturer|mod_device)|ro\\.build\\.(fingerprint|version\\.security_patch|description)|ro\\.vendor\\.build\\.(fingerprint|security_patch)|ro\\.product\\.build\\.fingerprint)=' "$f" || true
+            done
+          } > india-build-identity.txt
+          {
+            echo "Files under vendor/etc/audio_param_global:"
+            find filesystem/vendor/etc/audio_param_global -type f -printf '%P\\t%s bytes\\n' 2>/dev/null | sort || true
+            echo
+            echo "Other India vendor audio parameter files with VoW/VOW names:"
+            find filesystem/vendor/etc -type f \\( -iname '*vow*' -o -iname '*voice*command*' \\) -printf '%P\\t%s bytes\\n' 2>/dev/null | sort || true
+          } > india-audio-param-paths.txt
+
       - name: Create non-proprietary stock firmware report
         run: |
           set -euo pipefail
@@ -165,4 +185,6 @@ jobs:
             ${{ runner.temp }}/camellia-stock/blob-coverage.json
             ${{ runner.temp }}/camellia-stock/stock-file-list.tsv
             ${{ runner.temp }}/camellia-stock/report-checksums.txt
+            ${{ runner.temp }}/camellia-stock/india-build-identity.txt
+            ${{ runner.temp }}/camellia-stock/india-audio-param-paths.txt
           retention-days: 30
