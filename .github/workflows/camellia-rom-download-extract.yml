@@ -12,6 +12,8 @@ on:
       - "hyperos3-camellia/tools/port_candidate_policy.py"
       - "hyperos3-camellia/tools/rank_apk_port_candidates.py"
       - "hyperos3-camellia/tools/dex_api_dependency_audit.py"
+      - "hyperos3-camellia/tools/elf_native_dependency_audit.py"
+      - "hyperos3-camellia/tools/tests/test_elf_native_dependency_audit.py"
 
 permissions:
   contents: read
@@ -126,7 +128,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/rom-work"
           sudo apt-get update
-          sudo apt-get install -y erofs-utils e2fsprogs android-sdk-libsparse-utils file golang-go aapt
+          sudo apt-get install -y erofs-utils e2fsprogs android-sdk-libsparse-utils file golang-go aapt binutils
           curl -fL --retry 4 -o payload-dumper-go.tar.gz https://github.com/ssut/payload-dumper-go/releases/download/2.1.0/payload-dumper-go_2.1.0_linux_amd64.tar.gz
           echo "bbbb53a71955c69272afdef7bc7e83a1bb1770f453d0c21dcaf61a3ba0463c11  payload-dumper-go.tar.gz" | sha256sum -c -
           mkdir -p payload-dumper-bin
@@ -245,6 +247,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/port_candidate_policy.py" --components component-inventory.json --apk-comparison apk-package-comparison.json --donor-apks donor-apk-static-metadata.json --out port-candidate-policy.json
           python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/rank_apk_port_candidates.py" --donor-apks donor-apk-static-metadata.json --apk-comparison apk-package-comparison.json --out apk-port-review-priority.json
           python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/dex_api_dependency_audit.py" --target-root target-fs --donor-root donor-fs --donor-apks donor-apk-static-metadata.json --out miui-api-dependency-audit.json
+          python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/elf_native_dependency_audit.py" --target-root target-fs --donor-root donor-fs --out elf-native-dependency-audit.json
           python3 - <<'PY'
           import json, pathlib
           d=json.loads(pathlib.Path('component-inventory.json').read_text())
@@ -291,6 +294,7 @@ jobs:
             ${{ runner.temp }}/rom-work/port-candidate-policy.json
             ${{ runner.temp }}/rom-work/apk-port-review-priority.json
             ${{ runner.temp }}/rom-work/miui-api-dependency-audit.json
+            ${{ runner.temp }}/rom-work/elf-native-dependency-audit.json
             ${{ runner.temp }}/rom-work/donor-super-layout.txt
             ${{ runner.temp }}/rom-work/target-zip-layout.txt
           retention-days: 14
