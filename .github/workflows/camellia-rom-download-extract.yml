@@ -232,11 +232,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/apk_static_metadata.py" target-fs --out target-apk-static-metadata.json
           python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/apk_static_metadata.py" donor-fs --out donor-apk-static-metadata.json
           python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/compare_apk_metadata.py" target-apk-static-metadata.json donor-apk-static-metadata.json --out apk-package-comparison.json
-          python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/port_candidate_policy.py" \\
-            --components component-inventory.json \\
-            --apk-comparison apk-package-comparison.json \\
-            --donor-apks donor-apk-static-metadata.json \\
-            --out port-candidate-policy.json
+          python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/port_candidate_policy.py" --components component-inventory.json --apk-comparison apk-package-comparison.json --donor-apks donor-apk-static-metadata.json --out port-candidate-policy.json
           python3 - <<'PY'
           import json, pathlib
           d=json.loads(pathlib.Path('component-inventory.json').read_text())
