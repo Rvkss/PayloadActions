@@ -98,7 +98,15 @@ jobs:
             local part="$1"
             local dest="$2"
             local img
-            img="$(find extracted-partitions -maxdepth 1 -type f -name "$part*.img" -print -quit)"
+            # Prefer the complete slot-A logical image for deterministic source auditing.
+            # The stock super image also contains a much smaller system_b partition.
+            img="$(find extracted-partitions -maxdepth 1 -type f -name "${part}_a.img" -print -quit)"
+            if [ -z "$img" ]; then
+              img="$(find extracted-partitions -maxdepth 1 -type f -name "$part.img" -print -quit)"
+            fi
+            if [ -z "$img" ]; then
+              img="$(find extracted-partitions -maxdepth 1 -type f -name "$part*.img" -print -quit)"
+            fi
             if [ -z "$img" ]; then
               img="$(find stock -type f -name "$part.img" -print -quit)"
             fi
@@ -135,6 +143,8 @@ jobs:
             --vendor-root filesystem/vendor \
             --odm-root filesystem/odm \
             --product-root filesystem/product \
+            --system-root filesystem/system \
+            --system-ext-root filesystem/system_ext \
             --out blob-coverage.json
 
       - name: Export India regional blob source manifest
