@@ -1,0 +1,66 @@
+name: Camellia unattended health check
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 1 * * *"
+  push:
+    branches:
+      - hyperos3-camellia-port
+    paths:
+      - "hyperos3-camellia/tools/**"
+      - "hyperos3-camellia/manifests/**"
+      - "hyperos3-camellia/local_manifests/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: camellia-unattended-health-check
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate source manifests and audit tooling
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout current ROM development branch
+        uses: actions/checkout@v4
+        with:
+          ref: hyperos3-camellia-port
+
+      - name: Record source revision
+        run: |
+          echo "## Camellia unattended health check" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Branch: hyperos3-camellia-port" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Started: $(date -u +'%Y-%m-%d %H:%M:%S UTC')" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Compile-check Python audit scripts
+        run: |
+          set -euo pipefail
+          python3 -m compileall -q hyperos3-camellia/tools
+          echo "- Python syntax: PASS" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Validate manifests and run all unit tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s hyperos3-camellia/tools/tests -p 'test_*.py' -v 2>&1 | tee "$RUNNER_TEMP/camellia-tests.log"
+          echo "- Unit tests: PASS" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Source manifest XML, unique paths and pinned revisions: covered by unit tests" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Preserve test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: camellia-unattended-health-check-${{ github.run_number }}
+          path: ${{ runner.temp }}/camellia-tests.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Add failure details to run summary
+        if: failure()
+        run: |
+          echo "## Attention required" >> "$GITHUB_STEP_SUMMARY"
+          echo "A validation step failed. Open this workflow run and inspect the failed step and test-log artifact." >> "$GITHUB_STEP_SUMMARY"
