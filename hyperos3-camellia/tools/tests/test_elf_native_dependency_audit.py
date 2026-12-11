@@ -68,6 +68,33 @@ class ElfNativeDependencyAuditTests(unittest.TestCase):
             app=next(x for x in report["libraries"] if x.get("soname")=="libapp.so")
             self.assertEqual(app["missing_target_dependencies"],["libmissing.so"])
 
+    def test_apk_native_dependencies_do_not_cross_abis(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            target=root/"target"
+            donor=root/"donor"
+            (target/"system/lib64").mkdir(parents=True)
+            (donor/"product/app/Example").mkdir(parents=True)
+            (target/"system/lib64/libc.so").write_bytes(b"target-libc")
+            apk=donor/"product/app/Example/Example.apk"
+            with zipfile.ZipFile(apk,"w") as zf:
+                zf.writestr("lib/arm64-v8a/libapp.so",b"app-lib")
+                zf.writestr("lib/armeabi-v7a/libhelper.so",b"32bit-helper")
+            def fake_inspect(path):
+                data=Path(path).read_bytes()
+                if data==b"target-libc":
+                    return {"path":str(path),"elf_class":"ELF64","machine":"AArch64",
+                            "soname":"libc.so","needed":[]}
+                if data==b"app-lib":
+                    return {"path":str(path),"elf_class":"ELF64","machine":"AArch64",
+                            "soname":"libapp.so","needed":["libhelper.so","libc.so"]}
+                return {"path":str(path),"elf_class":"ELF32","machine":"ARM",
+                        "soname":"libhelper.so","needed":[]}
+            with patch("elf_native_dependency_audit.inspect_elf",side_effect=fake_inspect):
+                report=audit(target,donor)
+            app=next(x for x in report["libraries"] if x.get("soname")=="libapp.so")
+            self.assertEqual(app["missing_target_dependencies"],["libhelper.so"])
+
     def test_empty_roots_are_valid(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)

@@ -105,13 +105,13 @@ def audit(target_root: Path, donor_root: Path) -> dict:
     donor_apk_own = {}
     for item in donor:
         if item["source_type"] == "apk_embedded":
-            donor_apk_own.setdefault(item["apk_path"], set()).update(
+            donor_apk_own.setdefault((item["apk_path"], item["abi"]), set()).update(
                 [item["soname"], Path(item["apk_entry"]).name])
     rows = []
     for item in donor:
         providers = set(target_names)
         if item["source_type"] == "apk_embedded":
-            providers.update(donor_apk_own.get(item["apk_path"], set()))
+            providers.update(donor_apk_own.get((item["apk_path"], item["abi"]), set()))
         missing = [name for name in item["needed"] if name not in providers]
         machine_mismatch = []
         for name in item["needed"]:
