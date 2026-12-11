@@ -105,3 +105,5 @@ jobs:
           retention-days: 14
 
 # Trigger cloud extraction workflow run.
+
+# Retry with Xiaomi CDN URL.
