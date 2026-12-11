@@ -52,8 +52,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/rom-work"
-          FILE="beryl_in_global_images_OS3.0.302.0.WOQINXM_20260828.0000.00_16.0_in_b525445131.tgz"
-          PATH_PART="OS3.0.302.0.WOQINXM/$FILE"
+          FILE="beryl_in_global_images_OS3.0.303.0.WOQINXM_20261020.0000.00_16.0_in_d01576a00f.tgz"
+          PATH_PART="OS3.0.303.0.WOQINXM/$FILE"
           DOWNLOADED=0
           for HOST in cdnorg.d.miui.com bn.d.miui.com bigota.d.miui.com; do
             URL="https://$HOST/$PATH_PART"
@@ -62,7 +62,7 @@ jobs:
             if aria2c -x 4 -s 4 -k 1M --file-allocation=none --continue=false \
               --connect-timeout=20 --timeout=60 --max-tries=2 --retry-wait=5 \
               -o "$FILE" "$URL"; then
-              if echo "b5254451312583db4d80a560c3272c59  $FILE" | md5sum -c -; then
+              if echo "d01576a00fce56df137f5bb6e24a164f  $FILE" | md5sum -c -; then
                 DOWNLOADED=1
                 echo "Donor verified from $HOST"
                 break
@@ -77,7 +77,7 @@ jobs:
           cd "$RUNNER_TEMP/rom-work"
           mkdir -p extracted/target-lineage extracted/donor-hyperos3
           unzip -q lineage-23.2-20261208-UNOFFICIAL-camellia.zip -d extracted/target-lineage
-          tar -xzf beryl_in_global_images_OS3.0.302.0.WOQINXM_20260828.0000.00_16.0_in_b525445131.tgz -C extracted/donor-hyperos3
+          tar -xzf beryl_in_global_images_OS3.0.303.0.WOQINXM_20261020.0000.00_16.0_in_d01576a00f.tgz -C extracted/donor-hyperos3
           echo "=== TARGET extracted file count ==="
           find extracted/target-lineage -type f | wc -l
           echo "=== DONOR extracted file count ==="
@@ -97,7 +97,7 @@ jobs:
             echo "Target archive SHA256:"
             sha256sum lineage-23.2-20261208-UNOFFICIAL-camellia.zip
             echo "Donor archive MD5:"
-            md5sum beryl_in_global_images_OS3.0.302.0.WOQINXM_20260828.0000.00_16.0_in_b525445131.tgz
+            md5sum beryl_in_global_images_OS3.0.303.0.WOQINXM_20261020.0000.00_16.0_in_d01576a00f.tgz
             echo "Target extracted files:"
             find extracted/target-lineage -type f | sort
             echo "Donor extracted files:"
