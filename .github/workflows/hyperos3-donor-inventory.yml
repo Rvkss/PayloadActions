@@ -10,7 +10,7 @@ on:
       expected_md5:
         description: "Expected MD5 from the firmware index (optional integrity cross-check)"
         required: false
-        default: "1c6da5a6c24ecbe9dffb9e4356a0b4bd"
+        default: "ec2e1f86e6513e25a040d09e48f88f8f"
         type: string
 
 permissions:
