@@ -26,13 +26,14 @@ Exact India archive:
 `camellia_in_global_images_V14.0.6.0.TKSINXM_20230922.0000.00_13.0_in_940393ef3c.tgz`
 MD5: `940393ef3cb6e722b8953ad14247dc16`
 
-Read-only proprietary path audit:
-- 1,277 listed paths checked
-- 1,266 present
-- 11 absent by exact path
-- The audit checked path coverage, not byte-equivalence, runtime use, or bootability.
+Read-only proprietary path and pinned-hash audit (workflow run 8):
+- 1,277 listed entries checked against the extracted India stock filesystems
+- 1,266 present without a source-list SHA-1 pin
+- 3 exact paths missing
+- 8 present files whose SHA-1 differs from the upstream device-tree pin
+- All 8 hash mismatches are MediaTek Bluetooth, MCU and Wi-Fi firmware files.
 
-The 11 path misses must be investigated against the extracted India partition contents and the exact source-list revision. Do not remove them or treat them as harmless until the path/renaming/partition mapping is understood.
+The three missing audio parameter XML paths and eight connectivity firmware hash mismatches are detailed in `INDIA_STOCK_BLOB_AUDIT_FINDINGS.md`. These are not 11 absent files: the eight firmware files exist but differ byte-for-byte from the upstream pin. Do not remove them or treat them as harmless until the regional source mapping is resolved.
 
 ## Required resolution before an M2103K19I build
 
