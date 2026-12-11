@@ -59,10 +59,11 @@ A newer LineageOS 24.0 / Android 17 camellia build appeared on 2026-12-10. It is
 - Official India donor package metadata and checksum: https://xmfirmwareupdater.com/hyperos/beryl/stable/OS3.0.303.0.WOQINXM/
 ## Newly identified India-SKU build-identity risk (2026-12-11)
 
-Inspection of the pinned upstream lineage-23.2 product and BoardConfig files found:
-- PRODUCT_MODEL is M2103K19C even though the product tree lists five supported SKUs, including the user's M2103K19I.
-- The inherited build description and fingerprint are hard-coded to V14.0.6.0.TKSMIXM (Global) rather than the user's V14.0.6.0.TKSINXM (India).
-- BoardConfig's vendor security patch is tied to the MIUI 14.0.6.0 Global-derived blob set (2023-09-01). This value must describe the actual shipped vendor blobs, not be raised to the platform SPL merely for appearance.
-- The same source tree has runtime SKU-based selection for hardware variants (touch controllers, fingerprint readers, panels, cameras); this is a positive design feature, but does not automatically correct the user-visible model/fingerprint identity or prove India firmware equivalence.
+Inspection of the pinned upstream lineage-23.2 source found a more specific result:
+- `lineage_camellia.mk` has a build-time default `PRODUCT_MODEL := M2103K19C`, but `libinit/init_xiaomi_camellia.cpp` contains an explicit India row: HWC `India` + SKU `camellia` maps to Redmi Note 10T 5G / M2103K19I. The India model identity is therefore implemented at runtime, provided the phone reports those exact boot properties.
+- `configs/rsc/camelliain/ro.prop` exists and selects the India RSC name and MediaTek RAT configuration.
+- `BuildDesc` and `BuildFingerprint` remain hard-coded to Global V14.0.6.0.TKSMIXM. The libinit source explicitly does not override fingerprint because the build uses one common fingerprint. This remains an unresolved India identity question; do not invent or spoof an India fingerprint.
+- BoardConfig's vendor security patch is tied to the MIUI 14.0.6.0 Global-derived blob baseline (2023-09-01). It must describe the actual shipped vendor blobs, not be raised to platform SPL for appearance.
+- The India RSC and runtime model mapping are positive, but they do not prove India vendor/odm/mi_ext/modem/firmware equivalence. Eight connectivity firmware hashes were already found to differ between India and Global pins.
 
-**Required before producing a user build:** derive the correct product model/build description/fingerprint policy from the exact India stock TKSINXM firmware and bootloader SKU; compare India-vs-Global vendor, odm, mi_ext, firmware and modem files by hashes and configuration. Keep the upstream generic identity only if tests prove it is intentional and safe. Do not blindly change PRODUCT_MODEL or fingerprint: use exact stock values and ensure CTS/Play Integrity implications are understood. No flash until this is resolved.
+**Required before producing a user build:** capture actual M2103K19I boot HWC/SKU and the exact TKSINXM system/vendor fingerprints; compare India-vs-Global vendor, odm, mi_ext, firmware and modem files by hashes and configuration. Do not alter fingerprint, PRODUCT_MODEL or libinit without verified source values and a safe per-SKU strategy. No flash until this is resolved. See `INDIA_IDENTITY_DEEP_REVIEW.md`.
