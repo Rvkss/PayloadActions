@@ -160,7 +160,7 @@ jobs:
             echo "$name: $kind"
             mkdir -p "$dest"
             if echo "$kind" | grep -qi 'EROFS'; then
-              ( cd "$dest" && fsck.erofs --extract "$raw" )
+              fsck.erofs --extract="$dest" "$raw"
             elif echo "$kind" | grep -Eqi 'ext[234] filesystem'; then
               debugfs -R "rdump / $dest" "$raw" >/dev/null
             else
