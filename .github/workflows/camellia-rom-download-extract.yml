@@ -229,6 +229,7 @@ jobs:
           PY
           python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/apk_static_metadata.py" target-fs --out target-apk-static-metadata.json
           python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/apk_static_metadata.py" donor-fs --out donor-apk-static-metadata.json
+          python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/compare_apk_metadata.py" target-apk-static-metadata.json donor-apk-static-metadata.json --out apk-package-comparison.json
           python3 - <<'PY'
           import json, pathlib
           d=json.loads(pathlib.Path('component-inventory.json').read_text())
@@ -271,6 +272,7 @@ jobs:
             ${{ runner.temp }}/rom-work/apk-metadata.json
             ${{ runner.temp }}/rom-work/target-apk-static-metadata.json
             ${{ runner.temp }}/rom-work/donor-apk-static-metadata.json
+            ${{ runner.temp }}/rom-work/apk-package-comparison.json
             ${{ runner.temp }}/rom-work/donor-super-layout.txt
             ${{ runner.temp }}/rom-work/target-zip-layout.txt
           retention-days: 14
