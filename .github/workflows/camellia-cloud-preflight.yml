@@ -38,7 +38,7 @@ jobs:
           done
           for url in \
             "https://github.com/cristidclxvi/android_device_xiaomi_camellia/releases" \
-            "https://xmfirmwareupdater.com/hyperos/beryl/stable/OS3.0.302.0.WOQINXM/"; do
+            "https://xmfirmwareupdater.com/hyperos/beryl/stable/OS3.0.303.0.WOQINXM/"; do
             echo "=== HTTPS HEAD: $url ==="
             curl -IL --connect-timeout 15 --max-time 45 "$url" | head -n 20
             echo "curl_exit=${PIPESTATUS[0]}"
@@ -54,7 +54,7 @@ jobs:
           DISK_GB="$((FREE_KB / 1024 / 1024))"
           echo "Available RAM: ${RAM_GB} GiB"
           echo "Available runner-temp disk: ${DISK_GB} GiB"
-          if [ "$RAM_GB" -ge 32 ] && [ "$DISK_GB" -ge 120 ]; then
+          if [ "$RAM_GB" -ge 64 ] && [ "$DISK_GB" -ge 400 ]; then
             echo "SOURCE_BUILD_CAPACITY=MEASURED_MINIMUM_MET"
           else
             echo "SOURCE_BUILD_CAPACITY=INSUFFICIENT_FOR_FULL_AOSP_SYNC_BUILD"
