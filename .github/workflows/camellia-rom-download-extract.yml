@@ -143,10 +143,13 @@ jobs:
             exit 1
           fi
           extract_fs() {
-            local name="$1" img="$2" dest="$3" raw="$2" kind
+            local name="$1" img="$2" dest="$3" raw kind
+            img="$(realpath "$img")"
+            raw="$img"
             if file "$img" | grep -qi 'Android sparse image'; then
               raw="$RUNNER_TEMP/rom-work/$name.raw.img"
               simg2img "$img" "$raw"
+              raw="$(realpath "$raw")"
             fi
             kind="$(file -b "$raw")"
             echo "$name: $kind"
