@@ -25,6 +25,12 @@ jobs:
 
       - name: Install download and archive tools
         run: |
+          # The preinstalled Microsoft feed intermittently returns HTTP 403 on Ubuntu 26.04.
+          for source in /etc/apt/sources.list.d/*; do
+            if [ -f "$source" ] && grep -q "packages.microsoft.com" "$source"; then
+              sudo mv "$source" "$source.disabled"
+            fi
+          done
           sudo apt-get update
           sudo apt-get install -y aria2 p7zip-full unzip jq python3
 
