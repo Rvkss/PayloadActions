@@ -35,13 +35,13 @@ def target_members(path: pathlib.Path) -> list[str]:
 
 def partition_token(name: str) -> str:
     base = pathlib.PurePosixPath(name).name.lower()
-    for suffix in (".img", ".bin", ".dat", ".br", ".lz4"):
-        if base.endswith(suffix):
-            base = base[:-len(suffix)]
     # Xiaomi fastboot images may be split into system.img_sparsechunk.N.
     for marker in ("_sparsechunk", ".sparsechunk"):
         if marker in base:
             base = base.split(marker, 1)[0]
+    for suffix in (".img", ".bin", ".dat", ".br", ".lz4"):
+        if base.endswith(suffix):
+            base = base[:-len(suffix)]
     return base
 
 def main() -> int:
