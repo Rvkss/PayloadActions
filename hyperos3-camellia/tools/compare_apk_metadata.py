@@ -16,11 +16,12 @@ def load(path: pathlib.Path) -> tuple[dict, dict]:
         name = item.get("package_name")
         if name:
             grouped[name].append(item)
-    return grouped
+    return grouped, data
 
 
-def summarize(target: dict, donor: dict) -> dict:
-    t, d = load(target), load(donor)
+def summarize(target: pathlib.Path, donor: pathlib.Path) -> dict:
+    t, td = load(target)
+    d, dd = load(donor)
     result = {
         "mode": "static_apk_metadata_comparison_not_compatibility_approval",
         "target_packages": len(t),
@@ -44,7 +45,6 @@ def summarize(target: dict, donor: dict) -> dict:
         ],
     }
     for name in sorted(set(t) & set(d)):
-        # Keep every variant visible; do not silently choose among duplicate APKs.
         for ti in t[name]:
             for di in d[name]:
                 def values(item, key):
@@ -80,9 +80,11 @@ def main() -> int:
     ap.add_argument("--out", type=pathlib.Path, default=pathlib.Path("apk-package-comparison.json"))
     args = ap.parse_args()
     report = summarize(args.target, args.donor)
-    args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    args.out.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
     print(json.dumps({"target_packages": report["target_packages"],
                       "donor_packages": report["donor_packages"],
+                      "target_apk_parse_errors": report["target_apk_parse_errors"],
+                      "donor_apk_parse_errors": report["donor_apk_parse_errors"],
                       "matched_variants": len(report["packages"]),
                       "donor_only": len(report["donor_only_packages"]),
                       "output": str(args.out)}, indent=2))
