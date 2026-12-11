@@ -18,7 +18,7 @@ def build_report(components, apk_compare, donor_apks):
     target_entries = components.get("target", [])
     target_paths = {x.get("path", "").split("/", 1)[-1] for x in target_entries}
     donor_only = [x for x in donor_entries
-                  if x.get("path", "").split("/", 2)[-1] not in target_paths]
+                  if x.get("path", "").split("/", 1)[-1] not in target_paths]
     apk_by_path = {x.get("path"): x for x in donor_apks.get("apks", [])}
     rows = []
     for item in donor_only:
