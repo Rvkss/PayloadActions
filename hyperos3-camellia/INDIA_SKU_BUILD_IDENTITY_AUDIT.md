@@ -35,6 +35,16 @@ Read-only proprietary path and pinned-hash audit (workflow run 8):
 
 The pipeline now resolves the three India audio directory aliases and emits a SHA-1-pinned India source manifest. The eight India firmware files are recorded with their actual local hashes; they must not be replaced with Beryl or Global blobs. See `INDIA_STOCK_BLOB_AUDIT_FINDINGS.md`.
 
+## India properties observed in the extracted stock partitions
+
+The latest completed vendor/product property scan recorded:
+- Product fingerprint: `Xiaomi/miproduct_camellia_in/missi:13/TP1A.220624.014/V14.0.6.0.TKSINXM:user/release-keys`
+- Vendor fingerprint: `Redmi/camellia/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys`
+- Vendor security patch: `2023-09-01`
+- Product mod-device: `camellia_in_global`
+
+This shows the product-side Android 13 identity and a vendor-side Android 12 base in the same stock package. These are distinct partition properties and must not be collapsed into a guessed single fingerprint. System and system_ext build.prop extraction has been added to the next audit to capture the remaining system-level model and fingerprint properties.
+
 ## Required resolution before an M2103K19I build
 
 1. Extract stock India build properties from system, system_ext, product, vendor, odm and mi_ext; record ro.product.* and ro.build.fingerprint values separately by partition.
