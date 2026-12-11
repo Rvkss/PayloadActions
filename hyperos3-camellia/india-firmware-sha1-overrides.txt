@@ -1,0 +1,14 @@
+# India-specific SHA-1 overrides for the camellia proprietary-files list
+# Source: exact V14.0.6.0.TKSINXM stock vendor filesystem, audit dated 2026-12-11.
+# Apply by replacing the existing hash after the | for each exact path in
+# android_device_xiaomi_camellia/proprietary-files.txt.
+# These values are source-firmware hashes, not proof of runtime radio compatibility.
+
+vendor/firmware/soc2_2_ram_bt_1_1_hdr.bin|bcc3697ae5277b9761dbab665bb511f1e06ea2e1
+vendor/firmware/soc2_2_ram_bt_1a_1_hdr.bin|9dd6783981c3d9d47457a5f44dd19a75f4ea8a23
+vendor/firmware/soc2_2_ram_mcu_1_1_hdr.bin|f79b7e31e0d19efc2d63daa9060cb742fdb2950b
+vendor/firmware/soc2_2_ram_mcu_1a_1_hdr.bin|d149d1555bf86a09b27a3ef1a3d537836657e231
+vendor/firmware/WIFI_RAM_CODE_soc2_2_1_1.bin|582f6ffc5520e6dee4851bc402ce7dbb3aeb6233
+vendor/firmware/WIFI_RAM_CODE_soc2_2_1a_1.bin|d075fe5331a40a44dd1cf4731e0581f184592214
+vendor/firmware/soc2_2_ram_wifi_1_1_hdr.bin|c12e1173e987fa8e47bd554b371026cfb25223cd
+vendor/firmware/soc2_2_ram_wifi_1a_1_hdr.bin|de6378eaf7c611ca34fe0b342a44724d1fb55911
