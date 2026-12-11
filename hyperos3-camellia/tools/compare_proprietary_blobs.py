@@ -25,6 +25,10 @@ def expected_entries(path: pathlib.Path):
             yield "odm", source[len("odm/"):], expected_sha1
         elif source.startswith("product/"):
             yield "product", source[len("product/"):], expected_sha1
+        elif source.startswith("system_ext/"):
+            yield "system_ext", source[len("system_ext/"):], expected_sha1
+        elif source.startswith("system/"):
+            yield "system", source[len("system/"):], expected_sha1
 
 def sha1_file(path: pathlib.Path) -> str:
     digest = hashlib.sha1()
@@ -48,7 +52,7 @@ def resolve_path(partition: str, rel: str, root: pathlib.Path):
 def compare(proprietary_list, roots):
     records, regional_manifest = [], []
     for partition, rel, expected_sha1 in expected_entries(proprietary_list):
-        root = roots[partition]
+        root = roots.get(partition)
         record = {"partition":partition,"path":rel,"expected_sha1":expected_sha1}
         if root is None:
             record.update(status="partition_not_extracted",resolved_path=None,size=None,actual_sha1=None)
@@ -100,9 +104,15 @@ def main() -> int:
     ap.add_argument("--vendor-root",required=True,type=pathlib.Path)
     ap.add_argument("--odm-root",type=pathlib.Path)
     ap.add_argument("--product-root",type=pathlib.Path)
+    ap.add_argument("--system-root",type=pathlib.Path,
+                    help="Extracted system filesystem root for source-list entries under system/")
+    ap.add_argument("--system-ext-root",type=pathlib.Path,
+                    help="Extracted system_ext filesystem root for source-list entries under system_ext/")
     ap.add_argument("--out",type=pathlib.Path,default=pathlib.Path("blob-coverage.json"))
     a=ap.parse_args()
-    report=compare(a.proprietary_list,{"vendor":a.vendor_root,"odm":a.odm_root,"product":a.product_root})
+    report=compare(a.proprietary_list,{"vendor":a.vendor_root,"odm":a.odm_root,
+                                      "product":a.product_root,"system":a.system_root,
+                                      "system_ext":a.system_ext_root})
     a.out.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({"entries_checked":report["entries_checked"],"counts":report["counts"],
                       "india_source_path_coverage_percent":report["india_source_path_coverage_percent"],
