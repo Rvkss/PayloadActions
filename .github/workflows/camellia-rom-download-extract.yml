@@ -13,6 +13,11 @@ on:
       - "hyperos3-camellia/tools/rank_apk_port_candidates.py"
       - "hyperos3-camellia/tools/dex_api_dependency_audit.py"
       - "hyperos3-camellia/tools/elf_native_dependency_audit.py"
+      - "hyperos3-camellia/tools/tests/test_source_manifests.py"
+      - "hyperos3-camellia/tools/tests/test_apk_signer_audit.py"
+      - "hyperos3-camellia/tools/tests/test_apk_permission_security_audit.py"
+      - "hyperos3-camellia/tools/apk_signer_audit.py"
+      - "hyperos3-camellia/tools/apk_permission_security_audit.py"
       - "hyperos3-camellia/tools/tests/test_elf_native_dependency_audit.py"
 
 permissions:
