@@ -91,8 +91,8 @@ class CompareProprietaryBlobsTests(unittest.TestCase):
             perm.write_bytes(b"<permissions/>")
             listing = root / "proprietary-files.txt"
             listing.write_text(
-                "system/lib64/libstagefright_bufferqueue_helper.so:vendor/lib64/libstagefright_bufferqueue_helper-v33.so;FIX_SONAME\\n"
-                "system_ext/etc/permissions/com.android.hotwordenrollment.common.util.xml\\n",
+                "system/lib64/libstagefright_bufferqueue_helper.so:vendor/lib64/libstagefright_bufferqueue_helper-v33.so;FIX_SONAME\n"
+                "system_ext/etc/permissions/com.android.hotwordenrollment.common.util.xml\n",
                 encoding="utf-8",
             )
             parsed = list(expected_entries(listing))
