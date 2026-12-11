@@ -145,7 +145,7 @@ jobs:
           import json, pathlib
           report=json.loads(pathlib.Path("blob-coverage.json").read_text())
           manifest={"schema":"camellia-india-stock-blob-source-v1",
-                    "source_firmware":"V14.0.6.0.TKSINXM",
+                    "source_firmware":"V14.0.6.0.TKSINXM",\n                    "source_firmware_archive":"camellia_in_global_images_V14.0.6.0.TKSINXM_20230922.0000.00_13.0_in_940393ef3c.tgz",\n                    "source_firmware_md5":"940393ef3cb6e722b8953ad14247dc16",
                     "entries":report["regional_source_manifest"],
                     "automatic_copy_allowed":False}
           pathlib.Path("india-regional-blob-source-manifest.json").write_text(
@@ -192,7 +192,7 @@ jobs:
             echo "Blob coverage:"
             cat blob-coverage.json
           } > camellia-india-stock-audit.txt
-          sha256sum camellia-india-stock-audit.txt blob-coverage.json stock-file-list.tsv india-build-identity.txt india-audio-param-paths.txt > report-checksums.txt
+          sha256sum camellia-india-stock-audit.txt blob-coverage.json stock-file-list.tsv india-build-identity.txt india-audio-param-paths.txt india-regional-blob-source-manifest.json > report-checksums.txt
           df -h /
 
       - name: Upload audit reports only (no proprietary binaries)
