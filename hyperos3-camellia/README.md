@@ -56,3 +56,14 @@ References:
 - Device tree and status: https://github.com/cristidclxvi/android_device_xiaomi_camellia
 - Target release/checksum: https://github.com/cristidclxvi/android_device_xiaomi_camellia/releases
 - Target install and firmware requirements: https://github.com/cristidclxvi/android_device_xiaomi_camellia/blob/lineage-23.2/docs/INSTALL.md
+
+
+## Conservative inventory comparison
+
+After creating inventories for both extracted trees, compare them with:
+
+```sh
+python3 tools/compare_inventories.py donor_inventory.json target_inventory.json --out port_candidates.json
+```
+
+The report separates donor-only APKs for deeper metadata inspection, XML requiring manual overlay/permission review, and framework/native files that remain blocked pending dependency mapping. This is triage only: it does not copy files, patch a ROM, or prove compatibility.
