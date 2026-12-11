@@ -79,6 +79,9 @@ jobs:
           apply_patch packages/apps/FMRadio fmradio_rds_lp64_struct.patch
           apply_patch hardware/interfaces sensors_multihal_vendor_type.patch
 
+          for project in packages/modules/Bluetooth packages/modules/Wifi frameworks/av packages/apps/FMRadio hardware/interfaces; do
+            git -C "$project" diff --check
+          done
           cat "$RUNNER_TEMP/camellia-applied-patches.txt"
       - name: Capture source identity, applied patches and deferred decisions
         run: |
