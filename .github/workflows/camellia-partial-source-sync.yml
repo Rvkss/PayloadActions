@@ -1,5 +1,5 @@
-name: Camellia partial Android 16 source sync
-# Sync only device-side source projects; full AOSP build remains gated by host capacity.
+name: Camellia partial Android 16 source sync and integration
+# Sync device-side and selected shared projects; full AOSP compilation remains gated by host capacity.
 
 on:
   push:
@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 jobs:
-  partial-device-source-sync:
+  partial-source-sync-and-integration:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -34,7 +34,7 @@ jobs:
           repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs
           mkdir -p .repo/local_manifests
           cp "$GITHUB_WORKSPACE/hyperos3-camellia/local_manifests/camellia.xml" .repo/local_manifests/camellia.xml
-      - name: Sync device-specific source projects in parallel
+      - name: Sync device and shared source projects in parallel
         run: |
           cd "$RUNNER_TEMP/camellia-android16"
           repo sync -c --no-clone-bundle --no-tags -j8 \
@@ -45,27 +45,67 @@ jobs:
             hardware/mediatek \
             hardware/xiaomi \
             vendor/mediatek/ims \
-            prebuilts/clang/host/linux-x86-r383902
-      - name: Apply and verify the 4GB Dalvik patch in the synced source tree
+            prebuilts/clang/host/linux-x86-r383902 \
+            packages/modules/Bluetooth \
+            packages/modules/Wifi \
+            frameworks/av \
+            packages/apps/FMRadio \
+            hardware/lineage/interfaces \
+            hardware/interfaces
+      - name: Apply 4GB profile and selected shared device fixes
         run: |
+          set -euo pipefail
           cd "$RUNNER_TEMP/camellia-android16"
           git apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
           git apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
           grep -q 'phone-xhdpi-4096-dalvik-heap.mk' device/xiaomi/camellia/device.mk
-      - name: Capture source identity and device build configuration
+
+          patch_base="https://raw.githubusercontent.com/cristidclxvi/android_device_xiaomi_camellia/b66891910372565684035903164a1aadb916cd69/patches"
+          apply_patch() {
+            project="$1"
+            patch_name="$2"
+            patch_file="$RUNNER_TEMP/$patch_name"
+            curl -fsSL "$patch_base/$patch_name" -o "$patch_file"
+            git -C "$project" apply --check -p1 "$patch_file"
+            git -C "$project" apply -p1 "$patch_file"
+            printf 'APPLIED %s %s\n' "$project" "$patch_name" | tee -a "$RUNNER_TEMP/camellia-applied-patches.txt"
+          }
+
+          # Reviewed, cleanly applicable fixes selected for this integration pass.
+          apply_patch packages/modules/Bluetooth bluetooth_a2dp_reconnect_after_profile_drop.patch
+          apply_patch packages/modules/Wifi wifi_countrycode_chip_fallback.patch
+          apply_patch packages/modules/Wifi wifi_softap_share_sta_channel.patch
+          apply_patch frameworks/av codec2_mtk_dequeue_fence_leak.patch
+          apply_patch packages/apps/FMRadio fmradio_rds_lp64_struct.patch
+          apply_patch hardware/interfaces sensors_multihal_vendor_type.patch
+
+          cat "$RUNNER_TEMP/camellia-applied-patches.txt"
+      - name: Capture source identity, applied patches and deferred decisions
         run: |
           cd "$RUNNER_TEMP/camellia-android16"
           {
-            echo '# Partial source sync result'
+            echo '# Partial source sync and integration result'
             echo
-            echo '## Device product identity'
-            grep -nE 'PRODUCT_(MODEL|NAME|DEVICE)|BUILD_FINGERPRINT|BUILD_DESCRIPTION' device/xiaomi/camellia/lineage_camellia.mk || true
+            echo '## Device product identity defaults'
+            grep -nE 'PRODUCT_(MODEL|NAME|DEVICE)|BuildDesc|BuildFingerprint' device/xiaomi/camellia/lineage_camellia.mk || true
+            echo
+            echo '## India runtime SKU mapping'
+            grep -nE 'India|M2103K19I|camelliain' device/xiaomi/camellia/libinit/init_xiaomi_camellia.cpp device/xiaomi/camellia/configs/rsc/camelliain/ro.prop || true
             echo
             echo '## Device architecture and memory settings'
             grep -nE 'TARGET_ARCH|TARGET_CPU|ZYGOTE|BOARD_KERNEL|BOARD_BOOT|BOARD_VENDOR' device/xiaomi/camellia/BoardConfig.mk | head -100 || true
             echo
             echo '## Applied 4GB profile'
             grep -n 'phone-xhdpi-4096-dalvik-heap.mk' device/xiaomi/camellia/device.mk
+            echo
+            echo '## Applied shared patches'
+            cat "$RUNNER_TEMP/camellia-applied-patches.txt"
+            echo
+            echo '## Deferred patches (not applied)'
+            echo '- bluetooth_mtk_sniff_subrating.patch: disables the feature globally; keep deferred pending device-specific test/config gate.'
+            echo '- bluetooth_mtk_stray_command_response.patch: relaxes an upstream HCI assertion; keep deferred pending focused regression tests.'
+            echo '- wifi_mtk_configurechip_quirk.patch: upstream device-tree notes identify the wrong layer; move to MTK Wi-Fi HAL wrapper if needed.'
+            echo '- livedisplay_sysfs_se_value.patch: requires Soong config parameterization before applying.'
             echo
             echo '## Synced project revisions'
             for path in \
@@ -76,13 +116,26 @@ jobs:
               hardware/mediatek \
               hardware/xiaomi \
               vendor/mediatek/ims \
-              prebuilts/clang/host/linux-x86-r383902; do
-              printf '%s %s\\n' "$path" "$(git -C "$path" rev-parse HEAD)"
+              prebuilts/clang/host/linux-x86-r383902 \
+              packages/modules/Bluetooth \
+              packages/modules/Wifi \
+              frameworks/av \
+              packages/apps/FMRadio \
+              hardware/lineage/interfaces \
+              hardware/interfaces; do
+              printf '%s %s\n' "$path" "$(git -C "$path" rev-parse HEAD)"
+            done
+            echo
+            echo '## Changed source files'
+            for path in packages/modules/Bluetooth packages/modules/Wifi frameworks/av packages/apps/FMRadio hardware/interfaces; do
+              git -C "$path" diff --stat
             done
           } > "$RUNNER_TEMP/camellia-partial-source-review.md"
-      - name: Upload partial source review
+      - name: Upload partial source integration review
         uses: actions/upload-artifact@v4
         with:
-          name: camellia-partial-source-review
-          path: ${{ runner.temp }}/camellia-partial-source-review.md
+          name: camellia-partial-source-integration-review
+          path: |
+            ${{ runner.temp }}/camellia-partial-source-review.md
+            ${{ runner.temp }}/camellia-applied-patches.txt
           retention-days: 14
