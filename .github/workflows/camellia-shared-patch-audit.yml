@@ -1,0 +1,70 @@
+name: Camellia shared Android 16 patch compatibility
+
+on:
+  push:
+    branches:
+      - hyperos3-camellia-integration-workbench
+    paths:
+      - '.github/workflows/camellia-shared-patch-audit.yml'
+      - 'hyperos3-camellia/local_manifests/camellia.xml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  patch-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: packages/modules/Bluetooth
+            repo: LineageOS/android_packages_modules_Bluetooth
+            patches: bluetooth_a2dp_reconnect_after_profile_drop.patch,bluetooth_mtk_sniff_subrating.patch,bluetooth_mtk_stray_command_response.patch
+          - project: packages/modules/Wifi
+            repo: LineageOS/android_packages_modules_Wifi
+            patches: wifi_countrycode_chip_fallback.patch,wifi_mtk_configurechip_quirk.patch,wifi_softap_share_sta_channel.patch
+          - project: frameworks/av
+            repo: LineageOS/android_frameworks_av
+            patches: codec2_mtk_dequeue_fence_leak.patch
+          - project: packages/apps/FMRadio
+            repo: LineageOS/android_packages_apps_FMRadio
+            patches: fmradio_rds_lp64_struct.patch
+          - project: hardware/lineage/interfaces
+            repo: LineageOS/android_hardware_lineage_interfaces
+            patches: livedisplay_sysfs_se_value.patch
+          - project: hardware/interfaces
+            repo: LineageOS/android_hardware_interfaces
+            patches: sensors_multihal_vendor_type.patch
+
+    steps:
+      - name: Clone exact LineageOS 23.2 shared project
+        run: |
+          git clone --depth=1 --branch lineage-23.2 "https://github.com/${{ matrix.repo }}.git" "$RUNNER_TEMP/project"
+      - name: Apply-check device patch series in disposable worktree
+        env:
+          PATCHES: ${{ matrix.patches }}
+          PROJECT: ${{ matrix.project }}
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/patch-review"
+          IFS=',' read -ra items <<< "$PATCHES"
+          for patch in "${items[@]}"; do
+            patch_file="$RUNNER_TEMP/$patch"
+            curl -fsSL "https://raw.githubusercontent.com/cristidclxvi/android_device_xiaomi_camellia/b66891910372565684035903164a1aadb916cd69/patches/$patch" -o "$patch_file"
+            if git -C "$RUNNER_TEMP/project" apply --check -p1 "$patch_file"; then
+              git -C "$RUNNER_TEMP/project" apply -p1 "$patch_file"
+              printf 'PASS_APPLIED %s %s\n' "$PROJECT" "$patch" | tee -a "$RUNNER_TEMP/patch-review/result.txt"
+            else
+              printf 'BLOCKED_CONTEXT_OR_CONFLICT %s %s\n' "$PROJECT" "$patch" | tee -a "$RUNNER_TEMP/patch-review/result.txt"
+            fi
+          done
+          cat "$RUNNER_TEMP/patch-review/result.txt"
+      - name: Upload per-project patch review
+        uses: actions/upload-artifact@v4
+        with:
+          name: patch-review-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/patch-review/result.txt
+          retention-days: 14
