@@ -34,6 +34,18 @@ The eight upstream-pin differences are all MediaTek connectivity firmware:
 
 The differing India files exist and their actual India SHA-1 values are recorded in `india-regional-blob-source-manifest.json`. The upstream pins are from a Global-derived source list; their mismatch does not mean the India firmware files are corrupt. It means the build must use the India files and must not substitute Beryl or blindly use Global versions.
 
+## India radio-region profile evidence
+
+The India stock artifact also contains `vendor/etc/rsc/camelliain/ro.prop`:
+- RAT profile: `N/Lf/Lt/W/G`
+- MD1 support: `22`
+- LTE support: enabled
+- C2K support: disabled
+- Default network: `32,32,32,32`
+- RSC name: `camelliain`
+
+The stock package also carries CN, Global and default RSC profiles. The India `camelliain` profile matches the corresponding profile already present in the camellia device tree. This proves the India profile file is available in the vendor image, not that the bootloader selected it at runtime. The referenced system RSC path and boot-time RSC selector still require confirmation.
+
 ## Interpretation and next steps
 
 1. Use the India-specific manifest as the source-of-truth for blob extraction from the verified `V14.0.6.0.TKSINXM` archive.
