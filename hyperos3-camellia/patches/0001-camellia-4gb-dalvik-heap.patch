@@ -21,7 +21,7 @@ diff --git a/device/xiaomi/camellia/device.mk b/device/xiaomi/camellia/device.mk
 index 0000000..0000000 100644
 --- a/device/xiaomi/camellia/device.mk
 +++ b/device/xiaomi/camellia/device.mk
-@@ -7,7 +7,7 @@
+@@ -6,6 +6,6 @@
  
  # Setup dalvik vm configs
 -$(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
