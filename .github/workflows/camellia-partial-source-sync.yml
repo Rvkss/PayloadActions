@@ -1,4 +1,5 @@
 name: Camellia partial Android 16 source sync
+# Sync only device-side source projects; full AOSP build remains gated by host capacity.
 
 on:
   push:
