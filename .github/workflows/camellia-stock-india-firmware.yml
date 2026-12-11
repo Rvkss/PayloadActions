@@ -164,7 +164,7 @@ jobs:
             echo "India stock build identity properties (values copied from extracted files):"
             find filesystem -type f -name 'build.prop' -print0 | sort -z | while IFS= read -r -d '' f; do
               echo "=== $f ==="
-              grep -E '^(ro\.product\.(model|device|name|manufacturer|mod_device)|ro\.build\.(fingerprint|version\.security_patch|description)|ro\.vendor\.build\.(fingerprint|security_patch)|ro\.product\.build\.fingerprint)=' "$f" || true
+              grep -E '^(ro\.product\.(model|device|name|manufacturer|mod_device)|ro\.build\.(fingerprint|version\.security_patch|description)|ro\.vendor\.build\.(fingerprint|security_patch)|ro\.product\.build\.fingerprint|ro\.vendor\.mediatek\.rsc_name|ro\.vendor\.sys\.current_rsc_path|ro\.vendor\.vnd\.current_rsc_path|ro\.vendor\.mtk_protocol1_rat_config|ro\.vendor\.mtk_ps1_rat|ro\.vendor\.mtk_md1_support|ro\.telephony\.default_network|ro\.vendor\.mtk_lte_support|ro\.vendor\.mtk_c2k_support)=' "$f" || true
             done
           } > india-build-identity.txt
           {
