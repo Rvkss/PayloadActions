@@ -14,7 +14,7 @@ import subprocess
 
 def run_aapt(aapt: str, apk: pathlib.Path, mode: str) -> str:
     proc = subprocess.run([aapt, "dump", mode, str(apk)], text=True,
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8', errors='replace')
     if proc.returncode:
         raise RuntimeError(f"aapt dump {mode} failed for {apk}: {proc.stdout[-2000:]}")
     return proc.stdout
