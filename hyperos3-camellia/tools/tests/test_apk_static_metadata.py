@@ -55,7 +55,7 @@ uses-permission-sdk-23: name='android.permission.CAMERA'
         run.side_effect = [
             Mock(stdout="ERROR: resource table invalid", returncode=1),
             Mock(stdout="ERROR: resource table invalid", returncode=1),
-            Mock(stdout='E: manifest\\n  A: package="com.miui.fallback"\\n  E: uses-permission\\n    A: android:name(0x01010003)="android.permission.CAMERA"\\n', returncode=0),
+            Mock(stdout='E: manifest\n  A: package="com.miui.fallback"\n  E: uses-permission\n    A: android:name(0x01010003)="android.permission.CAMERA"\n', returncode=0),
         ]
         got = inspect(pathlib.Path("fallback.apk"), "aapt")
         self.assertEqual(got["package_name"], "com.miui.fallback")
