@@ -115,7 +115,7 @@ jobs:
           echo "bbbb53a71955c69272afdef7bc7e83a1bb1770f453d0c21dcaf61a3ba0463c11  payload-dumper-go.tar.gz" | sha256sum -c -
           mkdir -p payload-dumper-bin
           tar -xzf payload-dumper-go.tar.gz -C payload-dumper-bin
-          PAYLOAD_DUMPER="$(find payload-dumper-bin -type f -name 'payload-dumper-go' -o -name 'payload-dumper' | head -n 1)"
+          PAYLOAD_DUMPER="$(find payload-dumper-bin -type f \\( -name 'payload-dumper-go' -o -name 'payload-dumper' \\) -print -quit)"
           test -n "$PAYLOAD_DUMPER"
           chmod +x "$PAYLOAD_DUMPER"
           ln -sf "$PWD/$PAYLOAD_DUMPER" /usr/local/bin/payload-dumper-go
@@ -162,7 +162,7 @@ jobs:
               echo "Unsupported filesystem for $name; image retained without extraction"
             fi
           }
-          for part in system system_ext product vendor odm; do
+          for part in system system_ext product vendor odm mi_ext; do
             img="$(find target-images -maxdepth 1 -type f -name "$part*.img" -print -quit)"
             [ -z "$img" ] || extract_fs "target-$part" "$img" "target-fs/$part"
             img="$(find donor-logical -maxdepth 1 -type f -name "$part*.img" -print -quit)"
