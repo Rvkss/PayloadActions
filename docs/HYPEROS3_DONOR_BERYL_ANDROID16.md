@@ -9,13 +9,13 @@ Status: donor candidate identified from a firmware index that points to Xiaomi C
 - SoC: MediaTek Dimensity 7025-Ultra (Xiaomi India specification)
 - Region: India / INXM
 - OS: HyperOS 3.0, Android 16
-- Build: `OS3.0.302.0.WOQINXM`
-- Recovery ZIP filename: `beryl_in_global-ota_full-OS3.0.302.0.WOQINXM-user-16.0-1c6da5a6c2.zip`
-- Published file MD5 prefix/full value: `1c6da5a6c24ecbe9dffb9e4356a0b4bd`
-- Reported release date: 2026-09-15
-- Reported security patch: 2026-08-01
+- Build: `OS3.0.303.0.WOQINXM`
+- Recovery ZIP filename: `beryl_in_global-ota_full-OS3.0.303.0.WOQINXM-user-16.0-ec2e1f86e6.zip`
+- Published file MD5 prefix/full value: `ec2e1f86e6513e25a040d09e48f88f8f`
+- Reported release date: 2026-11-11
+- Reported security patch: 2026-10-01
 
-The firmware index describes this as an official Xiaomi CDN download, but it does not publish a SHA-256 for this package. Treat the MD5 only as a preliminary download-integrity cross-check, not as proof of authenticity. On acquisition, record the actual URL, file size, SHA-256, ZIP test result, package metadata and payload partition list before using any content.
+The firmware indexes describe this as an untouched official Xiaomi recovery package and list the MD5, but they do not publish a SHA-256. Treat the MD5 only as a preliminary download-integrity cross-check, not as proof of authenticity. On acquisition, record the actual URL, file size, SHA-256, ZIP test result, package metadata and payload partition list before using any content.
 
 ## Why this donor
 
