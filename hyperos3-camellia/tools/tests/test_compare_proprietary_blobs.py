@@ -74,7 +74,7 @@ class CompareProprietaryBlobsTests(unittest.TestCase):
             blob.write_bytes(b"system-as-root-library")
             listing = root / "proprietary-files.txt"
             listing.write_text(
-                "system/lib64/libstagefright_bufferqueue_helper.so:vendor/lib64/libstagefright_bufferqueue_helper-v33.so;FIX_SONAME\\n",
+                "system/lib64/libstagefright_bufferqueue_helper.so:vendor/lib64/libstagefright_bufferqueue_helper-v33.so;FIX_SONAME\n",
                 encoding="utf-8",
             )
             report = compare(listing, {"system": system})
