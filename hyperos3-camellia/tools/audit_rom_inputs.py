@@ -9,8 +9,8 @@ import sys
 import tarfile
 import zipfile
 
-DONOR_MD5 = "b5254451312583db4d80a560c3272c59"
-DONOR_NAME = "beryl_in_global_images_OS3.0.302.0.WOQINXM_20260828.0000.00_16.0_in_b525445131.tgz"
+DONOR_MD5 = "d01576a00fce56df137f5bb6e24a164f"
+DONOR_NAME = "beryl_in_global_images_OS3.0.303.0.WOQINXM_20261020.0000.00_16.0_in_d01576a00f.tgz"
 TARGET_NAME = "lineage-23.2-20261208-UNOFFICIAL-camellia.zip"
 PROTECTED = (
     "boot", "vendor", "vendor_boot", "odm", "modem", "md1img", "lk",
