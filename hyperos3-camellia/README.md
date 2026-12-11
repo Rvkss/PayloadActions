@@ -8,6 +8,9 @@ This work area is for a **selective feature port**, not a cross-device full-ROM 
 - Hardware: MediaTek MT6833 / Dimensity 700, 4 GB RAM.
 - Android base: unofficial LineageOS 23.2 for camellia, Android 16, release tag `23.2-20261208`.
 - Device tree: https://github.com/cristidclxvi/android_device_xiaomi_camellia/tree/lineage-23.2
+- Exact target ZIP: `lineage-23.2-20261208-UNOFFICIAL-camellia.zip`
+- Expected target SHA-256: `01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af`
+- Android 17 / LineageOS 24.0 is not the selected base: it is newer but does not match the Android 16 donor and its first test build was not tested on the India M2103K19I SKU.
 - Kernel and device-specific vendor stack stay camellia-native. Keep boot/kernel, vendor, odm, modem/radio firmware, dtbo, vbmeta and other hardware partitions from the target/device firmware. Never flash beryl bootloader, modem, vendor or firmware partitions to camellia.
 
 ## HyperOS donor
@@ -43,7 +46,7 @@ The script is read-only: it checks the donor MD5, inventories both archives, fla
 
 ## Target baseline notes
 
-The published camellia 23.2 tree reports boot, telephony, 5G, VoLTE, cameras, Wi-Fi, Bluetooth, fingerprint and sensors working on its tested device. The Redmi Note 10T India SKU is listed as expected but not yet independently tested by that maintainer. Its installation guide requires MIUI 14 V14.0.x firmware; the proprietary blobs are from V14.0.6.0. This project therefore keeps the device-specific MIUI 14 firmware/vendor foundation.
+The published camellia 23.2 tree reports boot, telephony, 5G, VoLTE, cameras, Wi-Fi, Bluetooth, fingerprint and sensors working on its tested M2103K19C device. The Redmi Note 10T India SKU M2103K19I is listed as untested. These results do not guarantee Jio 5G or VoLTE on the user's handset. Its installation guide requires MIUI 14 V14.0.x firmware; the proprietary blobs are from V14.0.6.0.TKSMIXM, so the user's India build V14.0.6.0.TKSINXM needs SKU/firmware comparison before any flash. This project therefore keeps the device-specific MIUI 14 firmware/vendor foundation.
 
 References:
 - Device tree and status: https://github.com/cristidclxvi/android_device_xiaomi_camellia
