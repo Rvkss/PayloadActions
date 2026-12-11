@@ -164,7 +164,8 @@ jobs:
             elif echo "$kind" | grep -Eqi 'ext[234] filesystem'; then
               debugfs -R "rdump / $dest" "$raw" >/dev/null
             else
-              echo "Unsupported filesystem for $name; image retained without extraction"
+              echo "Unsupported filesystem for $name; refusing to publish an incomplete inventory" >&2
+              return 1
             fi
           }
           for part in system system_ext product vendor odm mi_ext; do
@@ -173,7 +174,18 @@ jobs:
             img="$(find donor-logical -maxdepth 1 -type f -name "$part*.img" -print -quit)"
             [ -z "$img" ] || extract_fs "donor-$part" "$img" "donor-fs/$part"
           done
+          TARGET_FS_COUNT="$(find target-fs -type f | wc -l)"
+          DONOR_FS_COUNT="$(find donor-fs -type f | wc -l)"
+          echo "Extracted target filesystem files: $TARGET_FS_COUNT"
+          echo "Extracted donor filesystem files: $DONOR_FS_COUNT"
+          test "$TARGET_FS_COUNT" -gt 0
+          test "$DONOR_FS_COUNT" -gt 0
           df -h /
+
+      - name: Run APK metadata parser unit tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s "$GITHUB_WORKSPACE/hyperos3-camellia/tools/tests" -p 'test_*.py' -v
 
       - name: Create component inventory and comparison reports
         shell: bash
@@ -216,7 +228,7 @@ jobs:
           print('APK metadata:', {k:len(v) for k,v in report.items()})
           PY
           python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/apk_static_metadata.py" target-fs --out target-apk-static-metadata.json
-          python3 hyperos3-camellia/tools/apk_static_metadata.py donor-fs --out donor-apk-static-metadata.json
+          python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/apk_static_metadata.py" donor-fs --out donor-apk-static-metadata.json
           python3 - <<'PY'
           import json, pathlib
           d=json.loads(pathlib.Path('component-inventory.json').read_text())
