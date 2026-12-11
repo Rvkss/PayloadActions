@@ -70,7 +70,7 @@ def main() -> int:
     args = ap.parse_args()
     report = compare(args.proprietary_list, {"vendor": args.vendor_root, "odm": args.odm_root,
                                              "product": args.product_root})
-    args.out.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"entries_checked": report["entries_checked"], "counts": report["counts"],
                       "report": str(args.out)}, indent=2))
     return 0
