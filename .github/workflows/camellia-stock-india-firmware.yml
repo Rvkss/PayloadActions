@@ -146,7 +146,7 @@ jobs:
                     "entries":report["regional_source_manifest"],
                     "automatic_copy_allowed":False}
           pathlib.Path("india-regional-blob-source-manifest.json").write_text(
-              json.dumps(manifest,indent=2,ensure_ascii=False)+"\\n",encoding="utf-8")
+              json.dumps(manifest,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
           print("India source manifest entries:",len(manifest["entries"]))
           PY
 
