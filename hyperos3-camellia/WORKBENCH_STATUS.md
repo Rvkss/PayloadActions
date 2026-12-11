@@ -8,6 +8,9 @@ Updated: 2026-12-11
 - The 4GB Dalvik patch was verified to apply cleanly to the pinned camellia device-tree revision. The AOSP 4096 profile is specifically documented for 4GB phones; the current 6144 profile is documented for 6GB phones. Runtime memory/zygote testing remains pending.
 - All seven local-manifest commit pins have been checked against their public Git repositories.
 - Five first-wave HyperOS apps now have deeper static dependency, native-library and permission review. None is approved for direct install/copy.
+- All ten upstream camellia shared-project patches passed sequential apply-check/application in six disposable LineageOS 23.2 project worktrees. Six low-risk/device-justified patches were selected for the disposable source integration pass; four risky or mis-layered patches remain deferred. https://github.com/Rvkss/PayloadActions/actions/runs/48820099339
+- The reusable integration script now applies the 4GB heap change plus the six selected shared fixes idempotently, after context checks. The disposable partial-sync workflow is currently syncing device and shared projects and applying the same six patches.
+- India SKU deep review confirmed that upstream libinit already maps HWC=India + SKU=camellia to M2103K19I and has a camelliain RSC. The Global TKSMIXM build fingerprint remains unresolved and must not be guessed.
 - The exact pinned device-tree and AOSP 4GB profile checks have both passed in CI run 11.
 - No full source sync, proprietary India blob extraction, actual framework/app merge, ROM compilation, boot test or hardware test has been completed.
 - The current Actions runner and this execution environment are undersized for a full Android build. Full build still needs a qualified x86_64 Linux host with at least 64 GiB RAM and about 400 GiB free fast storage.
