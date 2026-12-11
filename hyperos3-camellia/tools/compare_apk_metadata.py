@@ -7,7 +7,7 @@ import pathlib
 from collections import defaultdict
 
 
-def load(path: pathlib.Path) -> dict:
+def load(path: pathlib.Path) -> tuple[dict, dict]:
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data.get("apks"), list):
         raise ValueError(f"{path}: expected an 'apks' array")
@@ -25,6 +25,10 @@ def summarize(target: dict, donor: dict) -> dict:
         "mode": "static_apk_metadata_comparison_not_compatibility_approval",
         "target_packages": len(t),
         "donor_packages": len(d),
+        "target_apk_parse_errors": len(td.get("errors", [])),
+        "donor_apk_parse_errors": len(dd.get("errors", [])),
+        "target_scan_complete": td.get("complete", len(td.get("errors", [])) == 0),
+        "donor_scan_complete": dd.get("complete", len(dd.get("errors", [])) == 0),
         "donor_only_packages": sorted(set(d) - set(t)),
         "target_only_packages": sorted(set(t) - set(d)),
         "packages": [],
