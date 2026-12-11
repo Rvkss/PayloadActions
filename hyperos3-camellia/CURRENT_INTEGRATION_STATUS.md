@@ -69,6 +69,7 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - Added `apk_permission_security_audit.py`: compares donor APK requested permissions against target/donor permission definitions and privapp allowlists; flags privileged/signature requests, target definition gaps, missing target allowlist entries and explicit denials. Added unit tests; the audit-tooling GitHub Actions runs passed.
 - Wired the permission/privapp audit into the full extraction workflow and added its JSON report to the extraction artifact. The full extraction rerun is in progress; its report is not yet available.
 - Pinned the Android 16 support repositories (MediaTek vendor sepolicy, MediaTek hardware and Xiaomi hardware) to exact LineageOS 23.2 commit SHAs in the source manifests. Also pinned the camellia device, kernel and kernel-modules projects in the local manifest to match the recorded immutable revisions.
+- Added a source-manifest consistency test (XML validity, unique checkout paths and explicit revisions); GitHub Actions passed. The support-project pins are MediaTek sepolicy `b1c50f4903504168e7bd0e32b44c72d139d38d09`, MediaTek hardware `68f9be72a32bca66e7c63d69e9739b18f13c8b48` and Xiaomi hardware `942fd15e260a1fe75121038fe45c2f5bd0646be4`.
 - No APK/framework binaries have been copied and no device image has been changed.
 
 ## Next work
