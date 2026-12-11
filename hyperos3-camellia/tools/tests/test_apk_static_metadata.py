@@ -11,7 +11,8 @@ from apk_static_metadata import parse_badging, parse_permissions, parse_xmltree,
 def make_axml():
     strings = ["manifest","package","com.miui.example","versionCode","uses-sdk",
                "minSdkVersion","targetSdkVersion","uses-permission","name",
-               "android.permission.INTERNET","uses-library","miui.framework"]
+               "android.permission.INTERNET","uses-library","miui.framework","application","service",
+               "com.example.SyncService","exported","permission","com.example.BIND_SYNC"]
     index = {s:i for i,s in enumerate(strings)}
     pool_data = bytearray()
     offsets = []
@@ -106,9 +107,6 @@ uses-permission-sdk-23: name='android.permission.CAMERA'
         self.assertEqual(got["target_sdk"], "35")
         self.assertEqual(got["requested_permissions"], ["android.permission.INTERNET"])
         self.assertEqual(got["shared_libraries"], ["miui.framework"])
-        self.assertEqual(got["components"], [{
-            "type":"service", "name":"com.example.SyncService",
-            "exported":"true", "permission":"com.example.BIND_SYNC"}])
 
     def test_binary_manifest_fallback_extracts_core_metadata(self):
         got = parse_binary_manifest(make_axml())
@@ -118,6 +116,9 @@ uses-permission-sdk-23: name='android.permission.CAMERA'
         self.assertEqual(got["target_sdk"], "35")
         self.assertEqual(got["requested_permissions"], ["android.permission.INTERNET"])
         self.assertEqual(got["shared_libraries"], ["miui.framework"])
+        self.assertEqual(got["components"], [{
+            "type":"service", "name":"com.example.SyncService",
+            "exported":"true", "permission":"com.example.BIND_SYNC"}])
 
     def test_native_abi_scan_ignores_non_abi_lib_entries(self):
         with tempfile.TemporaryDirectory() as td:
