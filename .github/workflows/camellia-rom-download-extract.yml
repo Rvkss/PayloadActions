@@ -111,14 +111,21 @@ jobs:
           cd "$RUNNER_TEMP/rom-work"
           sudo apt-get update
           sudo apt-get install -y erofs-utils e2fsprogs android-sdk-libsparse-utils file golang-go aapt
-          go install github.com/ssut/payload-dumper-go@2.1.0
-          export PATH="$(go env GOPATH)/bin:$PATH"
+          curl -fL --retry 4 -o payload-dumper-go.tar.gz https://github.com/ssut/payload-dumper-go/releases/download/2.1.0/payload-dumper-go_2.1.0_linux_amd64.tar.gz
+          echo "bbbb53a71955c69272afdef7bc7e83a1bb1770f453d0c21dcaf61a3ba0463c11  payload-dumper-go.tar.gz" | sha256sum -c -
+          mkdir -p payload-dumper-bin
+          tar -xzf payload-dumper-go.tar.gz -C payload-dumper-bin
+          PAYLOAD_DUMPER="$(find payload-dumper-bin -type f -name 'payload-dumper-go' -o -name 'payload-dumper' | head -n 1)"
+          test -n "$PAYLOAD_DUMPER"
+          chmod +x "$PAYLOAD_DUMPER"
+          ln -sf "$PWD/$PAYLOAD_DUMPER" /usr/local/bin/payload-dumper-go
           curl -fL --retry 4 -o lucky-arch https://github.com/soe1hom-arch/lucky-arch/releases/download/v1.1.0/lucky-arch-linux-amd64
           echo "35da6128318daee9f45a6264d3d237c2c2572d359a07f3e80cfb20146f31d192  lucky-arch" | sha256sum -c -
           chmod +x lucky-arch
           mkdir -p target-images donor-logical target-fs donor-fs
           if unzip -Z1 lineage-23.2-20261208-UNOFFICIAL-camellia.zip | grep -qx 'payload.bin'; then
-            payload-dumper-go -o target-images lineage-23.2-20261208-UNOFFICIAL-camellia.zip
+            unzip -p lineage-23.2-20261208-UNOFFICIAL-camellia.zip payload.bin > target-payload.bin
+            payload-dumper-go -o target-images target-payload.bin
           else
             unzip -Z1 lineage-23.2-20261208-UNOFFICIAL-camellia.zip > target-zip-layout.txt
           fi
