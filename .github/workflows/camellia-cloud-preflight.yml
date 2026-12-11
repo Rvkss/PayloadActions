@@ -43,3 +43,20 @@ jobs:
             curl -IL --connect-timeout 15 --max-time 45 "$url" | head -n 20
             echo "curl_exit=${PIPESTATUS[0]}"
           done
+
+      - name: Evaluate Android source-build capacity
+        shell: bash
+        run: |
+          set -euo pipefail
+          RAM_KB="$(awk '/MemTotal/ {print $2}' /proc/meminfo)"
+          FREE_KB="$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')"
+          RAM_GB="$((RAM_KB / 1024 / 1024))"
+          DISK_GB="$((FREE_KB / 1024 / 1024))"
+          echo "Available RAM: ${RAM_GB} GiB"
+          echo "Available runner-temp disk: ${DISK_GB} GiB"
+          if [ "$RAM_GB" -ge 32 ] && [ "$DISK_GB" -ge 120 ]; then
+            echo "SOURCE_BUILD_CAPACITY=MEASURED_MINIMUM_MET"
+          else
+            echo "SOURCE_BUILD_CAPACITY=INSUFFICIENT_FOR_FULL_AOSP_SYNC_BUILD"
+            echo "Continue with image extraction, static audit, repack tooling and small incremental builds only."
+          fi
