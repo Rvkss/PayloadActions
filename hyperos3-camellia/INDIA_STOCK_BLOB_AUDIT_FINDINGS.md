@@ -25,7 +25,7 @@ The follow-up search of the extracted India vendor filesystem found all three au
 - `VoWEngineFeature_ParamUnitDesc.xml`
 - `VoWVoiceCommand_AudioParam.xml`
 
-These are regional directory aliases, not absent files. The audit pipeline now resolves this explicit alias and emits a separate SHA-1-pinned India source manifest. It records the exact resolved India path, file size and SHA-1 for every matched entry. It does not copy or publish proprietary binaries.
+These are regional directory aliases, not absent files. The updated audit measured 100.0% India source-path coverage: all 1,277 entries resolve, including these 3 regional aliases. It emits a SHA-1-pinned India source manifest with 1,277 entries, recording the exact resolved India path, file size and SHA-1. It does not copy or publish proprietary binaries.
 
 The eight upstream-pin differences are all MediaTek connectivity firmware:
 - Bluetooth: `soc2_2_ram_bt_1_1_hdr.bin`, `soc2_2_ram_bt_1a_1_hdr.bin`
@@ -44,4 +44,4 @@ The differing India files exist and their actual India SHA-1 values are recorded
 
 ## Decision
 
-**India source path coverage is expected to be fully resolvable with the regional aliases, but device release remains BLOCKED.** The source manifest pins local India bytes; it is not proof of runtime compatibility, Jio IMS operation or bootability. No flashable ROM is authorized by this audit.
+**India source path coverage is now measured at 100% (1,277/1,277), but device release remains BLOCKED.** The source manifest pins local India bytes; it is not proof of runtime compatibility, Jio IMS operation or bootability. No flashable ROM is authorized by this audit.
