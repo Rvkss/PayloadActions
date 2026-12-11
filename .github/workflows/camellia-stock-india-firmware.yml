@@ -209,7 +209,7 @@ jobs:
             echo "RSC-related init/property references:"
             for root in filesystem/system/etc/init filesystem/system/system/etc/init filesystem/system_ext/etc/init filesystem/vendor/etc/init filesystem/product/etc/init filesystem/odm/etc/init filesystem/cust/etc/init; do
               [ -d "$root" ] || continue
-              grep -RInE 'ro\\.boot\\.rsc|current_rsc_path|medIATEK\\.rsc_name|/etc/rsc/' "$root" 2>/dev/null || true
+              grep -RIniE 'ro\.boot\.rsc|current_rsc_path|mediatek\.rsc_name|/etc/rsc/' "$root" 2>/dev/null || true
             done
             echo
             echo "RSC-named files:"
