@@ -1,0 +1,72 @@
+name: HyperOS 3 Donor ROM Inventory
+
+on:
+  workflow_dispatch:
+    inputs:
+      donor_url:
+        description: "Direct HTTPS URL for a full Android 16 HyperOS 3 recovery ZIP"
+        required: true
+        type: string
+      expected_md5:
+        description: "Expected MD5 from the firmware index (optional integrity cross-check)"
+        required: false
+        default: "1c6da5a6c24ecbe9dffb9e4356a0b4bd"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Install inventory tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl jq python3 xz-utils
+
+      - name: Download donor package
+        env:
+          DONOR_URL: ${{ inputs.donor_url }}
+          EXPECTED_MD5: ${{ inputs.expected_md5 }}
+        run: |
+          set -euo pipefail
+          case "$DONOR_URL" in https://*) ;; *) echo "Only HTTPS donor URLs are accepted"; exit 1 ;; esac
+          curl -fL --retry 4 --retry-all-errors "$DONOR_URL" -o donor.zip
+          test -s donor.zip
+          if [ -n "$EXPECTED_MD5" ]; then
+            echo "$EXPECTED_MD5  donor.zip" | md5sum -c -
+          fi
+          sha256sum donor.zip | tee donor-sha256.txt
+          stat -c 'Donor archive size: %s bytes' donor.zip
+
+      - name: Build archive and APK-path inventory
+        run: |
+          set -euo pipefail
+          python3 tools/rom_inventory.py donor.zip --out donor-inventory.json
+
+      - name: List payload partitions
+        run: |
+          set -euo pipefail
+          URL=$(curl -fsSL https://api.github.com/repos/ssut/payload-dumper-go/releases/latest \
+            | jq -er '.assets[] | select(.name | test("linux_amd64\\.tar\\.gz$")) | .browser_download_url' | head -n1)
+          test -n "$URL"
+          curl -fL --retry 3 "$URL" -o payload-dumper-go.tar.gz
+          mkdir dumper
+          tar -xzf payload-dumper-go.tar.gz -C dumper
+          BIN=$(find dumper -type f -name payload-dumper-go -print -quit)
+          test -n "$BIN"
+          chmod +x "$BIN"
+          "$BIN" -l donor.zip | tee donor-payload-partitions.txt
+
+      - name: Upload compact donor audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyperos3-donor-inventory
+          path: |
+            donor-inventory.json
+            donor-sha256.txt
+            donor-payload-partitions.txt
+          if-no-files-found: error
+          retention-days: 30
