@@ -226,7 +226,7 @@ def _manifest_fallback(apk: pathlib.Path, aapt: str) -> tuple[dict, str]:
             root = ET.fromstring(raw)
             ns = "{http://schemas.android.com/apk/res/android}"
             result = {"package_name":root.attrib.get("package"),
-                      "requested_permissions":[],"declared_permissions":[],"shared_libraries":[]}
+                      "requested_permissions":[],"declared_permissions":[],"shared_libraries":[],"components":[]}
             app = next((child for child in root if child.tag.split("}")[-1] == "application"), None)
             if app is not None:
                 for child in app:
