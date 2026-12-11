@@ -56,7 +56,7 @@ The latest completed vendor/product property scan recorded:
 
 This shows the product-side Android 13 identity and a vendor-side Android 12 base in the same stock package. These are distinct partition properties and must not be collapsed into a guessed single fingerprint. The follow-up extraction included system and system_ext build.prop files, but they yielded no additional model/fingerprint properties in the audited keys. The exact bootloader-provided `ro.boot.hwc` and `ro.boot.product.hardware.sku` values still require a runtime read from the handset.
 
-The stock build.prop scan did not expose a selected RSC profile. A separate audit now captures the actual `system/etc/rsc` and `vendor/etc/rsc` profile files. Even if `camelliain/ro.prop` exists, runtime selection still depends on the bootloader-provided RSC property and must be confirmed on-device.
+The stock build.prop scan did not expose a selected RSC profile. The completed vendor RSC inventory found `camelliacn`, `camelliagl`, `camelliain` and `default` profiles. The India `camelliain/ro.prop` specifies `N/Lf/Lt/W/G`, MD1 support 22, LTE enabled, C2K disabled, default network `32,32,32,32`, and points both system/vendor RSC paths to `camelliain`. This matches the device-tree India profile. The completed scan had not yet found the corresponding system-side profile; a follow-up now searches system_ext, product, ODM and cust as well. Runtime selection still depends on the bootloader-provided RSC property and must be confirmed on-device.
 
 ## Required resolution before an M2103K19I build
 
