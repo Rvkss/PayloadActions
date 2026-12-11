@@ -19,16 +19,11 @@ def expected_entries(path: pathlib.Path):
         source, sep, expected_sha1 = source_spec.partition("|")
         source = source.strip()
         expected_sha1 = expected_sha1.strip().lower() if sep else None
-        if source.startswith("vendor/"):
-            yield "vendor", source[len("vendor/"):], expected_sha1
-        elif source.startswith("odm/"):
-            yield "odm", source[len("odm/"):], expected_sha1
-        elif source.startswith("product/"):
-            yield "product", source[len("product/"):], expected_sha1
-        elif source.startswith("system_ext/"):
-            yield "system_ext", source[len("system_ext/"):], expected_sha1
-        elif source.startswith("system/"):
-            yield "system", source[len("system/"):], expected_sha1
+        for partition in ("system_ext", "system", "vendor", "odm", "product"):
+            prefix = partition + "/"
+            if source.startswith(prefix):
+                yield partition, source[len(prefix):], expected_sha1
+                break
 
 def sha1_file(path: pathlib.Path) -> str:
     digest = hashlib.sha1()
