@@ -43,7 +43,7 @@ def make_axml():
         for attr,value,kind in attrs:
             struct.pack_into("<IIIHBBI",chunk,pos,0xffffffff,index[attr],
                              index[value] if kind=="string" else 0xffffffff,
-                             8,0,0x03 if kind=="string" else 0x10,
+                             8,0,0x03 if kind=="string" else (0x12 if kind=="bool" else 0x10),
                              index[value] if kind=="string" else int(value))
             pos += 20
         return chunk
@@ -55,6 +55,10 @@ def make_axml():
                                       ("targetSdkVersion","35","int")]))
     chunks += bytes(start("uses-permission",[("name","android.permission.INTERNET","string")]))
     chunks += bytes(start("uses-library",[("name","miui.framework","string")]))
+    chunks += bytes(start("application",[]))
+    chunks += bytes(start("service",[("name","com.example.SyncService","string"),
+                                     ("exported","1","bool"),
+                                     ("permission","com.example.BIND_SYNC","string")]))
     total = 8 + len(chunks)
     header = struct.pack("<HHI",0x0003,8,total)
     return header + chunks
@@ -102,6 +106,9 @@ uses-permission-sdk-23: name='android.permission.CAMERA'
         self.assertEqual(got["target_sdk"], "35")
         self.assertEqual(got["requested_permissions"], ["android.permission.INTERNET"])
         self.assertEqual(got["shared_libraries"], ["miui.framework"])
+        self.assertEqual(got["components"], [{
+            "type":"service", "name":"com.example.SyncService",
+            "exported":"true", "permission":"com.example.BIND_SYNC"}])
 
     def test_binary_manifest_fallback_extracts_core_metadata(self):
         got = parse_binary_manifest(make_axml())
