@@ -40,7 +40,7 @@ jobs:
       - name: Verify 4GB Dalvik patch applies cleanly
         run: |
           cd "$RUNNER_TEMP/camellia-device"
-          git apply --check -p3 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+          git apply --check -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
       - name: Verify exact product lunch target
         run: |
           grep -q 'lineage_camellia-bp4a-userdebug' "$RUNNER_TEMP/camellia-device/AndroidProducts.mk"
