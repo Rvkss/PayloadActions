@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/camellia-stock-india-firmware.yml"
       - "hyperos3-camellia/tools/compare_proprietary_blobs.py"
+      - "hyperos3-camellia/device-tree-proprietary-files.txt"
 
 permissions:
   contents: read
@@ -114,7 +115,7 @@ jobs:
             kind="$(file -b "$raw")"
             echo "$part: $raw ($kind)"
             if echo "$kind" | grep -qi 'EROFS'; then
-              fsck.erofs --extract="$dest" "$raw"
+              ( cd "$dest" && fsck.erofs --extract "$raw" )
             elif echo "$kind" | grep -qi 'ext[234] filesystem'; then
               debugfs -R "rdump / $dest" "$raw" >/dev/null
             else
