@@ -35,6 +35,17 @@ Read-only proprietary path and pinned-hash audit (workflow run 8):
 
 The pipeline now resolves the three India audio directory aliases and emits a SHA-1-pinned India source manifest. The eight India firmware files are recorded with their actual local hashes; they must not be replaced with Beryl or Global blobs. See `INDIA_STOCK_BLOB_AUDIT_FINDINGS.md`.
 
+## Existing India SKU handling in the Android 16 device tree
+
+A direct review of the pinned `lineage-23.2` source tree found an explicit India variant in `libinit/init_xiaomi_camellia.cpp`:
+- `ro.boot.product.hardware.sku=camellia`
+- `ro.boot.hwc=India`
+- Runtime product identity: Redmi / camellia / Redmi Note 10T 5G / `M2103K19I`
+
+The compile-time `PRODUCT_MODEL=M2103K19C` is therefore only the default; libinit is designed to override it for the India HWC/SKU pair. Do not remove this runtime mapping or hardcode the CN model into an India-specific image. The actual boot properties from the user's device still need confirmation.
+
+The tree also contains `configs/rsc/camelliain/ro.prop`, with India profile name `camelliain`, RAT `N/Lf/Lt/W/G` and default network `32,32,32,32`. The device makefile ships CN, Global and India RSC profiles, but its own comments warn that the presence of these files alone does not prove MediaTek RSC selected the India profile at runtime. The new stock audit therefore also needs to capture the India vendor's RSC properties and boot selection.
+
 ## India properties observed in the extracted stock partitions
 
 The latest completed vendor/product property scan recorded:
