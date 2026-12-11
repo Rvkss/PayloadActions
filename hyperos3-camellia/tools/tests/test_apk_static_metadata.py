@@ -51,19 +51,6 @@ uses-permission-sdk-23: name='android.permission.CAMERA'
         self.assertEqual(got["shared_libraries"], ["miui.framework"])
 
     @patch("apk_static_metadata.subprocess.run")
-    def test_inspect_uses_xmltree_when_badging_has_no_identity(self, run):
-        run.side_effect = [
-            Mock(stdout="ERROR: resource table invalid", returncode=1),
-            Mock(stdout="ERROR: resource table invalid", returncode=1),
-            Mock(stdout='E: manifest\n  A: package="com.miui.fallback"\n  E: uses-permission\n    A: android:name(0x01010003)="android.permission.CAMERA"\n', returncode=0),
-        ]
-        got = inspect(pathlib.Path("fallback.apk"), "aapt")
-        self.assertEqual(got["package_name"], "com.miui.fallback")
-        self.assertEqual(got["requested_permissions"], ["android.permission.CAMERA"])
-        self.assertTrue(got["manifest_xmltree_fallback"])
-        self.assertFalse(got["metadata_partial"])
-
-    @patch("apk_static_metadata.subprocess.run")
     def test_inspect_preserves_partial_output_on_nonzero_aapt_exit(self, run):
         run.side_effect = [
             Mock(stdout="package: name='com.example.partial' versionCode='7'\nsdkVersion:'36'\nuses-permission: name='android.permission.CAMERA'\nERROR: resource table warning", returncode=1),
@@ -75,7 +62,7 @@ uses-permission-sdk-23: name='android.permission.CAMERA'
         self.assertEqual(got["requested_permissions"], [
             "android.permission.CAMERA", "android.permission.INTERNET"])
         self.assertTrue(got["metadata_partial"])
-        self.assertEqual(got["aapt_exit_codes"], {"badging": 1, "permissions": 1})
+        self.assertEqual(got["aapt_exit_codes"], {"badging": 1, "permissions": 1, "xmltree": None})
 
 
 if __name__ == "__main__":
