@@ -1,5 +1,5 @@
 name: Camellia partial Android 16 source sync and integration
-# Sync device-side and selected shared projects; full AOSP compilation remains gated by host capacity.
+# Sync device-side and selected shared projects; apply reversible fixes only in the disposable CI tree.
 
 on:
   push:
