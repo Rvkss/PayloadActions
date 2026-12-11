@@ -115,7 +115,7 @@ jobs:
             kind="$(file -b "$raw")"
             echo "$part: $raw ($kind)"
             if echo "$kind" | grep -qi 'EROFS'; then
-              ( cd "$dest" && fsck.erofs --extract "$raw" )
+              ( cd "$dest" && fsck.erofs --extract=. "$raw" )
             elif echo "$kind" | grep -qi 'ext[234] filesystem'; then
               debugfs -R "rdump / $dest" "$raw" >/dev/null
             else
