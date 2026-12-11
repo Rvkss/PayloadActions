@@ -22,6 +22,14 @@ This work area is for a **selective feature port**, not a cross-device full-ROM 
 - Package information: https://xmfirmwareupdater.com/hyperos/beryl/stable/OS3.0.303.0.WOQINXM/
 - Official Xiaomi CDN is the intended download source; use the checksum before analysis.
 
+## Exact India stock firmware source
+
+- Device firmware: MIUI 14 V14.0.6.0.TKSINXM (Android 13), matching the user's India region.
+- Fastboot package: `camellia_in_global_images_V14.0.6.0.TKSINXM_20230922.0000.00_13.0_in_940393ef3c.tgz` (4.8 GB).
+- Expected MD5: `940393ef3cb6e722b8953ad14247dc16`.
+- This is the correct regional source to audit for firmware partitions and compare proprietary blob coverage; it is not a donor for Android framework features.
+- The workflow extracts partitions read-only and uploads text/JSON reports only, not proprietary Xiaomi binaries.
+
 ## Non-negotiable compatibility rules
 
 1. The donor is an **app/resource source only** until each component is proven compatible.
@@ -38,7 +46,7 @@ This work area is for a **selective feature port**, not a cross-device full-ROM 
 - High risk: SystemUI, Control Center, Xiaomi framework extensions, security center and proprietary Xiaomi services. Port only with dependency mapping and compatibility shims; do not replace core Android framework blindly.
 - Exclude features requiring unsupported hardware or incompatible vendor interfaces.
 
-## First analysis pass
+## Root and 4 GB memory policy\n\n- Keep Magisk optional and install it only after a stable ROM build; do not bake root into the base images or weaken SELinux to accommodate modules. Preserve a clean boot image and document the Magisk patch/restore path.\n- Tune zRAM/LMKD conservatively for 4 GB RAM and test sustained memory pressure, app reloads, idle drain and thermal behavior before enabling extra background services.\n\n## First analysis pass
 
 Run `python3 tools/audit_rom_inputs.py --donor /path/to/beryl_fastboot.tgz --target /path/to/lineage-23.2-camellia.zip`.
 
