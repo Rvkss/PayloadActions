@@ -1,0 +1,128 @@
+name: Camellia ROM download and extraction
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - hyperos3-camellia-port
+    paths:
+      - ".github/workflows/camellia-rom-download-extract.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  download-and-extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Install download and archive tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aria2 p7zip-full unzip jq python3
+
+      - name: Resolve exact source URLs
+        id: urls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rom-work"
+          cd "$RUNNER_TEMP/rom-work"
+
+          curl -fL --retry 5 --retry-delay 3 \
+            https://api.github.com/repos/cristidclxvi/android_device_xiaomi_camellia/releases/tags/23.2-20261208 \
+            -o target-release.json
+          TARGET_URL="$(jq -r '.assets[] | select(.name=="lineage-23.2-20261208-UNOFFICIAL-camellia.zip") | .browser_download_url' target-release.json)"
+          test -n "$TARGET_URL"
+          test "$TARGET_URL" != "null"
+          echo "target_url=$TARGET_URL" >> "$GITHUB_OUTPUT"
+
+          curl -fL --retry 5 --retry-delay 3 \
+            https://xmfirmwareupdater.com/hyperos/beryl/stable/OS3.0.302.0.WOQINXM/ \
+            -o donor-page.html
+          python3 - <<'PY' > donor-url.txt
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin
+          class P(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.href=None; self.text=[]; self.links=[]
+              def handle_starttag(self, tag, attrs):
+                  if tag == "a":
+                      self.href=dict(attrs).get("href"); self.text=[]
+              def handle_data(self, data):
+                  if self.href is not None: self.text.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "a" and self.href is not None:
+                      label=" ".join(" ".join(self.text).split()).lower()
+                      if "full rom mirror" in label:
+                          self.links.append(self.href)
+                      self.href=None
+          p=P(); p.feed(open("donor-page.html", encoding="utf-8").read())
+          links=[urljoin("https://xmfirmwareupdater.com", x) for x in p.links]
+          if not links: raise SystemExit("No full-ROM mirror links found in donor page")
+          print(links[0])
+          PY
+          DONOR_URL="$(cat donor-url.txt)"
+          echo "donor_url=$DONOR_URL" >> "$GITHUB_OUTPUT"
+          echo "Resolved target asset and first donor full-ROM mirror."
+
+      - name: Download target Android 16 ROM
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/rom-work"
+          aria2c -x 8 -s 8 -k 1M --file-allocation=none --continue=true \
+            --max-tries=8 --retry-wait=10 \
+            -o lineage-23.2-20261208-UNOFFICIAL-camellia.zip \
+            "${{ steps.urls.outputs.target_url }}"
+          echo "01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af  lineage-23.2-20261208-UNOFFICIAL-camellia.zip" | sha256sum -c -
+
+      - name: Download HyperOS 3 donor fastboot ROM
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/rom-work"
+          aria2c -x 8 -s 8 -k 1M --file-allocation=none --continue=true \
+            --max-tries=8 --retry-wait=10 \
+            -o beryl_in_global_images_OS3.0.302.0.WOQINXM_20260828.0000.00_16.0_in_b525445131.tgz \
+            "${{ steps.urls.outputs.donor_url }}"
+          echo "b5254451312583db4d80a560c3272c59  beryl_in_global_images_OS3.0.302.0.WOQINXM_20260828.0000.00_16.0_in_b525445131.tgz" | md5sum -c -
+
+      - name: Extract both ROM archives
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/rom-work"
+          mkdir -p extracted/target-lineage extracted/donor-hyperos3
+          unzip -q lineage-23.2-20261208-UNOFFICIAL-camellia.zip -d extracted/target-lineage
+          tar -xzf beryl_in_global_images_OS3.0.302.0.WOQINXM_20260828.0000.00_16.0_in_b525445131.tgz -C extracted/donor-hyperos3
+          echo "=== TARGET extracted file count ==="
+          find extracted/target-lineage -type f | wc -l
+          echo "=== DONOR extracted file count ==="
+          find extracted/donor-hyperos3 -type f | wc -l
+          echo "=== TARGET top-level ==="
+          find extracted/target-lineage -maxdepth 2 -type f | head -n 80
+          echo "=== DONOR top-level ==="
+          find extracted/donor-hyperos3 -maxdepth 3 -type f | head -n 120
+          echo "=== Disk after extraction ==="
+          df -h /
+
+      - name: Create source archive inventory
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/rom-work"
+          {
+            echo "Target archive SHA256:"
+            sha256sum lineage-23.2-20261208-UNOFFICIAL-camellia.zip
+            echo "Donor archive MD5:"
+            md5sum beryl_in_global_images_OS3.0.302.0.WOQINXM_20260828.0000.00_16.0_in_b525445131.tgz
+            echo "Target extracted files:"
+            find extracted/target-lineage -type f | sort
+            echo "Donor extracted files:"
+            find extracted/donor-hyperos3 -type f | sort
+          } > rom-source-inventory.txt
+
+      - name: Upload extraction inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: camellia-rom-extraction-inventory
+          path: ${{ runner.temp }}/rom-work/rom-source-inventory.txt
+          retention-days: 14
