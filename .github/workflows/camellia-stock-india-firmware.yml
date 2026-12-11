@@ -175,6 +175,23 @@ jobs:
             find filesystem/vendor/etc -type f \( -iname '*vow*' -o -iname '*voice*command*' \) -printf '%P\t%s bytes\n' 2>/dev/null | sort || true
           } > india-audio-param-paths.txt
 
+      - name: Inspect India stock RSC region profiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-stock"
+          {
+            for root in filesystem/system/etc/rsc filesystem/vendor/etc/rsc; do
+              [ -d "$root" ] || continue
+              find "$root" -maxdepth 3 -type f -print | sort | while IFS= read -r f; do
+                echo "=== $f ==="
+                cat "$f"
+              done
+            done
+          } > india-rsc-profile-audit.txt
+          echo "RSC profile files captured:"
+          grep -c '^===' india-rsc-profile-audit.txt || true
+
       - name: Create non-proprietary stock firmware report
         run: |
           set -euo pipefail
@@ -194,7 +211,7 @@ jobs:
             echo "Blob coverage:"
             cat blob-coverage.json
           } > camellia-india-stock-audit.txt
-          sha256sum camellia-india-stock-audit.txt blob-coverage.json stock-file-list.tsv india-build-identity.txt india-audio-param-paths.txt india-regional-blob-source-manifest.json > report-checksums.txt
+          sha256sum camellia-india-stock-audit.txt blob-coverage.json stock-file-list.tsv india-build-identity.txt india-audio-param-paths.txt india-regional-blob-source-manifest.json india-rsc-profile-audit.txt > report-checksums.txt
           df -h /
 
       - name: Upload audit reports only (no proprietary binaries)
@@ -209,4 +226,5 @@ jobs:
             ${{ runner.temp }}/camellia-stock/india-build-identity.txt
             ${{ runner.temp }}/camellia-stock/india-audio-param-paths.txt
             ${{ runner.temp }}/camellia-stock/india-regional-blob-source-manifest.json
+            ${{ runner.temp }}/camellia-stock/india-rsc-profile-audit.txt
           retention-days: 30
