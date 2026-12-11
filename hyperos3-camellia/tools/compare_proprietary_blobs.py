@@ -46,7 +46,7 @@ def main() -> int:
                 except OSError:
                     size = None
             else:
-                status, size = "missing"
+                status, size = "missing", None
         records.append({"partition": partition, "path": rel, "status": status, "size": size})
 
     counts = {}
