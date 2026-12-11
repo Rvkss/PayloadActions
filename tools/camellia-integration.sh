@@ -75,6 +75,10 @@ integrate_tree() {
   apply_shared_patch packages/apps/FMRadio fmradio_rds_lp64_struct.patch
   apply_shared_patch hardware/interfaces sensors_multihal_vendor_type.patch
 
+  for project in packages/modules/Bluetooth packages/modules/Wifi frameworks/av packages/apps/FMRadio hardware/interfaces; do
+    git -C "$TOP/$project" diff --check || die "Whitespace validation failed in $project"
+  done
+
   printf 'Deferred: bluetooth_mtk_sniff_subrating.patch (global feature disable); bluetooth_mtk_stray_command_response.patch (HCI assertion behavior); wifi_mtk_configurechip_quirk.patch (wrong shared layer); livedisplay_sysfs_se_value.patch (needs Soong config parameterization).\n'
   printf 'STOP: extract proprietary India blobs from exact M2103K19I stock firmware/device using device/xiaomi/camellia/extract-files.py.\n'
   printf 'STOP: confirm India HWC/SKU and exact stock fingerprints before identity changes/build.\n'
