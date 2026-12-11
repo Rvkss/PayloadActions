@@ -86,3 +86,14 @@ This is **source-path coverage**, not runtime approval. The eight India connecti
 The India stock vendor filesystem contains CN, Global, India and default RSC profile files. Its `camelliain/ro.prop` specifies RAT `N/Lf/Lt/W/G`, C2K disabled, MD1 support 22 and default network `32,32,32,32`. The device-tree India profile matches these values.
 
 However, the stock vendor `build.prop` and current target `vendor.prop` also contain CN-style baseline RAT/C2K/default-network properties. The device tree documents that MediaTek RSC selects a profile from `androidboot.rsc` (`ro.boot.rsc` at runtime); merely shipping `camelliain/ro.prop` does not prove it is selected. Do not rewrite the baseline radio properties based on the profile file alone. Confirm the actual handset's `ro.boot.rsc`, HWC/SKU and effective post-boot RAT/C2K properties, then test Jio IMS/VoLTE/5G before deciding any change.
+
+
+## India Wi-Fi/Bluetooth firmware hash overrides (2026-12-11)
+
+The complete audit found eight vendor firmware blobs whose bytes in the exact India stock archive differ from the Global-derived SHA-1 pins in upstream `proprietary-files.txt`. Their verified India SHA-1 values are recorded in `india-firmware-sha1-overrides.txt` as a reviewable override manifest. It is not a binary patch and does not modify the upstream device tree automatically. For an India-specific build, replace only the matching eight hash values after the `|` in the corresponding `vendor/firmware/` entries; retain the same paths and destination mapping.
+
+These are the BT RAM headers, MCU RAM headers, and Wi-Fi RAM code/header files listed in that manifest. They are regional firmware payloads, so use the exact India bytes and do not substitute Beryl donor files or Global hashes. The override manifest records source-file hashes only; runtime compatibility still requires Wi-Fi, Bluetooth, suspend/resume, hotspot and coexistence tests on M2103K19I.
+
+## RSC profile contents from the stock India image
+
+The full filesystem audit found four RSC profile directories: `camelliacn`, `camelliagl`, `camelliain`, and `default`. The India and Global `ro.prop` files currently have matching values: RAT `N/Lf/Lt/W/G`, MD1 support 22, C2K support 0, and default network `32,32,32,32`. The China profile differs (includes C2K and has a different default-network value). No RSC-related init/property reference was found by the stock text scan, so the actual selected profile on a running India handset is still not proven. Check runtime `ro.boot.rsc`, HWC/SKU and effective radio properties before changing any defaults.
