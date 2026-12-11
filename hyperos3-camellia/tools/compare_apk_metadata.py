@@ -80,7 +80,7 @@ def main() -> int:
     ap.add_argument("--out", type=pathlib.Path, default=pathlib.Path("apk-package-comparison.json"))
     args = ap.parse_args()
     report = summarize(args.target, args.donor)
-    args.out.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"target_packages": report["target_packages"],
                       "donor_packages": report["donor_packages"],
                       "target_apk_parse_errors": report["target_apk_parse_errors"],
