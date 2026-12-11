@@ -49,3 +49,24 @@ Track reusable, device-specific kernel and recovery source for Redmi Note 10T 5G
 - Kernel: https://github.com/cristidclxvi/android_kernel_xiaomi_camellia/tree/lineage-23.2
 - Recovery tree: https://github.com/rwxrx-rx/twrp-android-device-xiaomi-camellia/tree/12.1
 - Install/recovery warning: https://github.com/cristidclxvi/android_device_xiaomi_camellia/blob/lineage-23.2/docs/INSTALL.md
+
+
+## Deeper source inspection — recovery scripts and fstab (2026-12-11)
+
+Inspected files from the public camellia recovery tree branch `12.1`:
+
+- `recovery/root/system/bin/runatboot.sh`: identifies an NVT touchscreen wake issue specific to recovery boot. It toggles `/sys/class/graphics/fb*/blank` to trigger the framebuffer notifier and return the NVT driver from wake-gesture to normal touch reporting. The file in this branch contains the initial cold-boot toggle; inspect the full script/history before relying on any claim that a continuous retry loop exists.
+- This is concrete evidence that at least one supported camellia touchscreen path uses NVT and that a recovery-only wake-state issue was encountered. It does **not** prove the user's replacement panel is NVT; identify the active touchscreen driver/controller from the exact handset's stock kernel/device properties before enabling the script.
+- `recovery/root/first_stage_ramdisk/fstab.mt6833` describes dynamic ext4 logical partitions, slot-selected boot and vbmeta partitions, metadata, F2FS userdata with metadata encryption, and MediaTek firmware/NVRAM partitions. Treat it as a candidate reference only; verify every block name and flag against the India stock image and running device.
+- `recovery/root/system/etc/recovery.fstab` adds OrangeFox/TWRP UI entries for boot, dtbo, persist, microSD and USB OTG. In particular, backup/flash UI entries must be audited against actual A/B by-name symlinks and slot behavior before inclusion.
+- `inject_selinux.sh` writes a Magisk service script into `/data/adb/service.d` and forces SELinux enforcing after boot. This is an invasive recovery-side modification; do not include it in our ROM or recovery unless a specific, reproducible use case requires it. The ROM must boot enforcing by default without Magisk.
+- `local_manifest.xml` references device-tree branch `fox_12.1`, while the inspected repository branch was `12.1`; the exact ref relationship must be resolved before reproducing that build.
+- The recovery CI clones kernel repository `rwxrx-rx/android_kernel_xiaomi_camellia`, while our Android 16 ROM manifest pins `cristidclxvi/android_kernel_xiaomi_camellia`. These are not interchangeable by name. Compare commit ancestry, defconfig, patches, DTB and build outputs before choosing a single kernel source.
+- The inspected recovery tree's first-stage fstab contains AVB key paths and slotselect options that may not match the final custom ROM signing/partition metadata. Generate recovery fstab from the final device configuration rather than copying it blindly.
+
+## Recovery build blockers before artifact creation
+- Resolve branch names and pin exact commits for the recovery tree and its kernel.
+- Verify whether `camellia_defconfig` or `camellia_user_defconfig` exists in the selected kernel revision; fail CI if the selected config is absent.
+- Compare all fstab entries against the exact M2103K19I partition map; do not expose write/format actions for firmware, NVRAM, protect, seccfg, efuse or other sensitive partitions.
+- Detect the touchscreen controller on the user's actual panel before applying the NVT framebuffer wake workaround. Keep a generic volume/power navigation path regardless.
+- Build as a separate artifact, archive build logs and image metadata, and do not auto-flash or include in the ROM installer.
