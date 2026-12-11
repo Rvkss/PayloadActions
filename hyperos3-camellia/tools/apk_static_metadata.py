@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract conservative APK metadata using aapt dump badging/permissions.
+"""Extract conservative APK metadata; preserve useful output from imperfect aapt dumps.
 
 This is static triage only. It does not inspect signing certificates, prove
 framework compatibility, or authorize installation as a privileged app.
@@ -12,12 +12,11 @@ import re
 import subprocess
 
 
-def run_aapt(aapt: str, apk: pathlib.Path, mode: str) -> str:
+def run_aapt(aapt: str, apk: pathlib.Path, mode: str) -> tuple[str, int]:
     proc = subprocess.run([aapt, "dump", mode, str(apk)], text=True,
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8', errors='replace')
-    if proc.returncode:
-        raise RuntimeError(f"aapt dump {mode} failed for {apk}: {proc.stdout[-2000:]}")
-    return proc.stdout
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          encoding="utf-8", errors="replace")
+    return proc.stdout, proc.returncode
 
 
 def parse_badging(text: str) -> dict:
@@ -33,7 +32,7 @@ def parse_badging(text: str) -> dict:
             out["min_sdk"] = line.split(":", 1)[1].strip().strip("'")
         elif line.startswith("targetSdkVersion:"):
             out["target_sdk"] = line.split(":", 1)[1].strip().strip("'")
-        elif line.startswith("uses-permission:") or line.startswith("uses-permission-sdk-23:"):
+        elif line.startswith(("uses-permission:", "uses-permission-sdk-")):
             m = re.search(r"name='([^']+)'", line)
             if m: out["requested_permissions"].append(m.group(1))
         elif line.startswith("uses-library:"):
@@ -41,6 +40,8 @@ def parse_badging(text: str) -> dict:
             if m: out["shared_libraries"].append(m.group(1))
         elif line.startswith("native-code:"):
             out["native_code"].extend(re.findall(r"'([^']+)'", line))
+    for key in ("requested_permissions", "shared_libraries", "native_code"):
+        out[key] = sorted(set(out[key]))
     return out
 
 
@@ -49,10 +50,26 @@ def parse_permissions(text: str) -> list[str]:
 
 
 def inspect(apk: pathlib.Path, aapt: str) -> dict:
-    badging = run_aapt(aapt, apk, "badging")
-    permissions = run_aapt(aapt, apk, "permissions")
+    badging, badging_rc = run_aapt(aapt, apk, "badging")
+    permissions, permissions_rc = run_aapt(aapt, apk, "permissions")
     meta = parse_badging(badging)
+    if not meta.get("package_name"):
+        detail = (badging + "\n" + permissions)[-3000:]
+        raise RuntimeError(f"no package identity could be recovered from {apk}; aapt rc={badging_rc}/{permissions_rc}: {detail}")
+    # Keep permission lines even when aapt exits non-zero after printing useful
+    # manifest metadata. This commonly happens with vendor resource tables.
+    merged_permissions = set(meta.get("requested_permissions", []))
+    merged_permissions.update(parse_permissions(badging))
+    merged_permissions.update(parse_permissions(permissions))
+    meta["requested_permissions"] = sorted(merged_permissions)
     meta["requested_permissions_from_dump"] = parse_permissions(permissions)
+    meta["aapt_exit_codes"] = {"badging": badging_rc, "permissions": permissions_rc}
+    meta["aapt_errors"] = []
+    if badging_rc:
+        meta["aapt_errors"].append("badging returned non-zero; partial output retained")
+    if permissions_rc:
+        meta["aapt_errors"].append("permissions returned non-zero; partial output retained")
+    meta["metadata_partial"] = bool(meta["aapt_errors"])
     meta["path"] = apk.as_posix()
     meta["static_review_only"] = True
     meta["not_proven"] = ["signing_certificate", "shared_uid", "privileged_permission_allowlist",
@@ -72,14 +89,17 @@ def main() -> int:
     for apk in sorted(args.root.rglob("*.apk")):
         try: results.append(inspect(apk, args.aapt))
         except Exception as exc: errors.append({"path": apk.as_posix(), "error": str(exc)})
+    partial = sum(1 for item in results if item.get("metadata_partial"))
     report = {"mode": "static_apk_triage_not_compatibility_approval",
-              "root": str(args.root), "apk_count": len(results),
-              "error_count": len(errors), "complete": not errors, "apks": results, "errors": errors}
+              "root": str(args.root), "apk_paths_seen": len(results) + len(errors),
+              "apk_count": len(results), "error_count": len(errors),
+              "partial_metadata_count": partial,
+              "complete": not errors and partial == 0,
+              "apks": results, "errors": errors}
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"apk_count": len(results), "error_count": len(errors),
-                      "output": str(args.out)}, indent=2))
-    # Preserve partial findings and allow the workflow to publish the error list.
-    # A non-zero exit here previously discarded the entire ROM inventory artifact.
+    print(json.dumps({"apk_paths_seen": report["apk_paths_seen"],
+                      "apk_count": len(results), "hard_errors": len(errors),
+                      "partial_metadata_count": partial, "output": str(args.out)}, indent=2))
     if errors:
         print("Sample APK inspection errors:", json.dumps(errors[:5], indent=2))
     return 0
