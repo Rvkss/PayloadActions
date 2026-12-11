@@ -87,3 +87,12 @@ The stock build.prop scan did not expose a selected RSC profile. The completed v
 
 
 Coverage note: the initial 1,277/1,277 India path result covered vendor/product/odm only. The complete pinned proprietary list has 1,280 entries, including one `system/` and two `system_ext/` sources. The audit has been expanded to include those partitions; see `INDIA_STOCK_BLOB_AUDIT_FINDINGS.md` for the scope correction and pending rerun result.
+
+
+## Full proprietary-source audit update (2026-12-11)
+
+The expanded India stock audit has now resolved all 1,280 entries in the pinned proprietary list (100.00% source-path coverage): 1,268 direct unpinned files, 4 regional/extraction-layout aliases and 8 India-specific connectivity firmware hash differences; no missing entries remain. This resolves the earlier pending system/system_ext source-path check, but does not prove runtime compatibility.
+
+## Radio-region runtime check still required
+
+The stock India `camelliain/ro.prop` and device-tree profile agree, but the stock vendor build.prop and target vendor.prop carry CN-style baseline RAT/C2K/default-network values. The device tree says MediaTek RSC selection is driven by `androidboot.rsc`. Confirm `ro.boot.rsc`, `ro.boot.hwc`, `ro.boot.product.hardware.sku` and effective RAT/C2K properties on the actual handset before altering radio defaults. Jio VoLTE/5G remains a device test gate.
