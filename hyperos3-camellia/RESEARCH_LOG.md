@@ -3,36 +3,73 @@
 Updated: 2026-12-11
 
 ## Goal
-Build a flashable HyperOS 3-inspired custom ROM for Redmi Note 10T 5G India (M2103K19I, camellia), using an Android 16 base and retaining camellia-specific kernel, vendor, modem, firmware, HALs, device tree, and proprietary blobs. This is not a cross-device full ROM transplant.
+Build a reproducible, flashable HyperOS 3 custom ROM for Redmi Note 10T 5G India (M2103K19I, camellia). Preserve the camellia-specific kernel, vendor, modem, firmware, HALs, device tree and proprietary blobs. This is a carefully integrated system build, not a cross-device full-ROM transplant.
 
-## Research findings
+## Key decision
+**Primary build target: Android 16 / LineageOS 23.2 base + Android 16 HyperOS 3 donor.**
+This keeps the platform/API generation aligned and uses the more mature Android 16 camellia tree. Keep Android 17 as a parallel research track only; do not mix Android 16 donor framework into Android 17 system blindly.
 
-### Device-specific Android 16 foundation
-- Public device tree: https://github.com/cristidclxvi/android_device_xiaomi_camellia (branch lineage-23.2).
-- The tree explicitly lists M2103K19I as Redmi Note 10T 5G / camellia, but says India SKU has not been tested by its maintainer.
-- Published Android 16 status claims boot, telephony, 5G, mobile data, SMS, VoLTE, Wi-Fi, Bluetooth, GPS, FM, cameras, audio, sensors, fingerprint, IR, 90 Hz, touch and hotspot working. These are upstream maintainer claims, not validation on this project's handset.
-- The tree's kernel and connectivity modules are separate repositories and must be pinned to known revisions.
-- MediaTek IMS is a required dependency for VoLTE on this MTK configuration; upstream manifest pins its source revision.
-- Proprietary blobs are not included in the device tree; the upstream build instructions extract them from MIUI 14 V14.0.6.0. Our device's known build is V14.0.6.0.TKSINXM, so exact regional compatibility must be audited rather than assumed.
-- Upstream build instructions require applying the tree's patches and use lunch target lineage_camellia-bp4a-userdebug.
+## Device research — camellia
+- Device tree: https://github.com/cristidclxvi/android_device_xiaomi_camellia
+  - Android 16 branch: `lineage-23.2`
+  - Android 17 branch: `lineage-24.0`
+- The tree explicitly lists M2103K19I as Redmi Note 10T 5G / camellia, but maintainer says India SKU has not been personally tested. Do not equate device-tree model inclusion with proven India-SKU validation.
+- Android 16 tree status claims boot, telephony, 5G, mobile data, SMS, VoLTE, Wi-Fi 2.4/5 GHz, Bluetooth, GPS, FM, cameras, audio, sensors, fingerprint, IR, 90 Hz, touch, hotspot and 32-bit app support. These are upstream maintainer claims; validate on this exact M2103K19I and Jio SIM.
+- Related kernel repository: https://github.com/cristidclxvi/android_kernel_xiaomi_camellia (branch `lineage-23.2`, kernel 4.14.357-openela).
+- Related connectivity modules: https://github.com/cristidclxvi/android_kernel_modules_xiaomi_camellia (branch `lineage-23.2`). Wi-Fi, Bluetooth, GPS, FM and WMT/FEM modules are built from source.
+- MediaTek IMS is required for VoLTE. Device-tree manifest pins `cristidclxvi/android_vendor_mediatek_ims` at `32a265afc6a297b20e8c8a4c870133de0e188884`; do not float this prebuilt APK/signature dependency.
+- Device-tree build instructions require vendor blobs extracted from MIUI 14 V14.0.6.0, application of the tree patches, then `lunch lineage_camellia-bp4a-userdebug` and `mka bacon`.
+- User's current known stock build is `V14.0.6.0.TKSINXM`; upstream blob extraction instructions name V14.0.6.0 without proving regional SKU equivalence. Compare blob lists and hashes against the user's India firmware before selecting blobs.
+- The LineageOS 23.2 install guide says no separate recovery partition: recovery is in boot.img. It explicitly warns against TWRP/OrangeFox on this build. This matters because the user's prior OrangeFox/PBRP touch problems do not make those recoveries suitable for this ROM.
+- Never relock bootloader on test-key build. Prepare stock fastboot restore and recovery path before any device flash.
 
-### HyperOS donor
-- Current workflow was configured for Redmi Note 14 5G / POCO M7 Pro 5G India (beryl), OS3.0.302.0.WOQINXM, Android 16.
-- Research found a newer India build: OS3.0.303.0.WOQINXM (Android 16), with a Fastboot package listed as 7.8 GB and a Recovery package listed as 5.9 GB. Before changing the download workflow, obtain the complete checksum and exact official CDN filename/URL; do not accept truncated hashes.
-- Donor chipset and device hardware differ from camellia. Do not transplant boot, vendor, odm, product firmware, modem, dtbo, kernel, or hardware HAL partitions from beryl.
-- Candidate donor material is limited to framework/apps/resources/configuration only after dependency, SDK, ABI, signature, permission, SELinux, overlay, and service checks.
+## New Android 17 finding — keep as alternate, not current base
+- A newer LineageOS 24.0 Android 17 release for camellia was published 2026-12-10: https://github.com/cristidclxvi/android_device_xiaomi_camellia/releases
+- Release tag: `24.0-20261210`; device tree commit `7c14673`, kernel commit `6c9a9f966a08`, connectivity modules commit `edb6d7d`; kernel 4.14.357.
+- Release notes say this replaces the 20261208 test build and has had an update and clean-install test, but the maintainer's actual test handset is M2103K19C, not M2103K19I.
+- It carries Android 17 adaptations, including a Linux 5.10 BPF subsystem backport on top of 4.14. The earlier test release documented a fresh-install modem certificate-folder issue and untested areas (headphone jack, FM, IR, fast charge, GPS, DRM, long idle drain, dual SIM, and Note 10T variant).
+- The 24.0 manifest/build script are not yet published in the release notes. Thus Android 17 is not yet the best reproducible primary base.
+- Revisit Android 17 only after locating an Android 17 HyperOS donor or proving a clean framework adaptation path and obtaining a reproducible source manifest.
 
-### Important target-base decision
-- Android 16 LineageOS 23.2 is the conservative target because the selected HyperOS donor is Android 16.
-- A newer Android 17 LineageOS 24.0 release exists for camellia, but it is a different platform version from this donor. Do not switch bases without a separate Android 17 HyperOS donor and a full compatibility review.
+## HyperOS donor research
+- Selected donor family: Redmi Note 14 5G / POCO M7 Pro 5G India, codename `beryl`. It is different hardware/SoC from camellia.
+- Previously configured donor: `OS3.0.302.0.WOQINXM`, Android 16, fastboot archive MD5 `b5254451312583db4d80a560c3272c59`.
+- Newer verified India donor found: `OS3.0.303.0.WOQINXM`, Android 16.
+  - Fastboot filename: `beryl_in_global_images_OS3.0.303.0.WOQINXM_20261020.0000.00_16.0_in_d01576a00f.tgz`
+  - Size: 7.8 GB
+  - MD5: `d01576a00fce56df137f5bb6e24a164f`
+  - Recovery filename: `beryl_in_global-ota_full-OS3.0.303.0.WOQINXM-user-16.0-ec2e1f86e6.zip`
+  - Size: 5.9 GB
+  - MD5: `ec2e1f86e6513e25a040d09e48f88f8f`
+  - Source metadata: https://xmfirmwareupdater.com/hyperos/beryl/stable/OS3.0.303.0.WOQINXM/
+- Finish/record the currently running 3.0.302 extraction attempt, then switch the next donor acquisition to 3.0.303 and verify its complete MD5 before using it as the primary donor. Retain .302 only if a comparison is useful; don't waste runner storage keeping both archives after inventory/analysis.
+- Donor hardware partitions are prohibited for transplant: boot, vendor, odm, vendor_boot, dtbo, modem, firmware, kernel, device-specific HALs, radio and camera stacks. Use beryl only as a source of candidate HyperOS framework/apps/resources/configs after compatibility analysis.
+- Candidate partitions to inspect, not automatically copy: system, system_ext, product, and relevant odm/system overlays only where dependencies resolve. Compare package manifests, SDK level, ABI, shared libraries, priv-app allowlists, permissions, signatures, overlays, init services, VINTF, SELinux domains, property dependencies and framework APIs.
 
-## Required research streams (not limited to the two ROM archives)
-1. camellia device tree, kernel, kernel modules, MediaTek IMS, vendor blobs, firmware and installation requirements.
-2. Other camellia ROMs and forks (LineageOS, crDroid and earlier community trees) for fixes, regressions, overlays, sepolicy and hardware support.
-3. HyperOS 3 donor package metadata and partition layout; extract system/product/system_ext/vendor only for analysis, never blindly transplant hardware partitions.
-4. HyperOS 3 APK/framework dependencies, privileged permissions, signatures, shared libraries, VINTF/HAL references, SELinux domains, overlays and boot-time services.
-5. Android 16 compatibility, dynamic partitions, AVB/vbmeta, payload/fastboot packaging, recovery installation and rollback/recovery plan.
-6. Device-specific validation plan: boot, SIM/network, 5G, Jio VoLTE/IMS, calls/SMS, camera/photo/video, Wi-Fi 2.4/5 GHz/hotspot, Bluetooth audio, GPS, fingerprint, sensors, charging/thermal, idle drain, encryption, OTA and recovery.
+## Research beyond the two ROMs
+1. Audit earlier camellia trees and ROM forks (including dm700-devs, crDroid and prior Lineage trees) for stable fixes, sepolicy, power HAL, init scripts, overlays, firmware choices and regression history.
+2. Pin exact revisions for device tree, kernel, connectivity modules, IMS and required build tools; do not use moving branch heads in a release build.
+3. Inspect official beryl package metadata and partition layout. Extract only for analysis; never run donor flash scripts.
+4. Compare HyperOS apps/resources with AOSP/Lineage equivalents. Prefer modular integration (system app / product app / overlay) over replacing core framework jars or system_server.
+5. For every candidate component, create a dependency record: source partition/path, package name/version, target SDK, ABI, required shared libraries, signature/privilege requirements, framework API references, services, permissions, SELinux needs, overlay targets, and test result.
+6. Prefer HyperOS visual/resource features first (wallpapers, icons, fonts, sounds, boot animation, compatible launcher/system apps and overlays); treat framework services, Settings, SystemUI, Control Center and security/power stacks as high-risk integration requiring source/API-level proof.
+7. Preserve AOSP/Lineage core services and camellia HAL/vendor stack unless a specific proven compatibility patch requires otherwise.
+8. Build validation: zip integrity, image filesystem checks, dynamic partition sizes, AVB/vbmeta metadata, recovery updater behavior, boot image layout, file contexts, sepolicy compilation, privileged permission allowlists, dex/oat handling, signing, OTA payload and rollback.
+
+## Device test matrix — M2103K19I + Jio
+- First boot, setup wizard, encryption/decryption, reboot and recovery entry.
+- SIM detection, network registration, 2G/3G/4G/5G, carrier aggregation, Jio VoLTE IMS registration, incoming/outgoing calls, SMS, mobile data, dual SIM.
+- Main/front camera, photo/video, flash, focus, camera switching, microphone and video audio.
+- Wi-Fi 2.4/5 GHz, reconnect, hotspot and tethered DNS; Bluetooth pairing, calls and AAC audio.
+- Fingerprint, proximity/light/accelerometer/gyroscope/compass, GPS, IR, FM, display 90 Hz, touch, auto-brightness.
+- Charging, thermal throttling, battery idle drain, memory pressure (4 GB RAM), zRAM/LMKD, app compatibility, DRM, Widevine, banking apps/root state, SELinux enforcing, OTA and restore to stock.
+- Mark every item PASS / FAIL / NOT TESTED with logs. Never claim untested items work.
+
+## Build strategy and storage reality
+- Use GitHub Actions/cloud runner for staged ROM extraction, static analysis, repacking and reproducible build jobs; save only essential artifacts between jobs.
+- 90 GB free / 15 GB RAM / 4 vCPU can support staged image-level work, but is not a comfortable full AOSP source sync + clean compile budget. Do not promise a from-source full build until disk and RAM requirements are measured.
+- Keep immutable source archives/checksums and final scripts; delete temporary extracted trees only after required analysis outputs and backup archives are safely uploaded.
+- A build script is not itself proof of a bootable ROM. Require a successful build, image validation and real-device testing.
 
 ## Release gates
 - No donor hardware firmware/kernel/vendor/HAL replacement.
