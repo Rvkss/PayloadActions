@@ -23,5 +23,7 @@ jobs:
         run: python -m py_compile hyperos3-camellia/tools/rom_inventory.py
       - name: Compile comparison tool
         run: python -m py_compile hyperos3-camellia/tools/compare_inventories.py
+      - name: Compile proprietary blob coverage tool
+        run: python -m py_compile hyperos3-camellia/tools/compare_proprietary_blobs.py
       - name: Run unit tests
         run: python -m unittest discover -s hyperos3-camellia/tests -v
