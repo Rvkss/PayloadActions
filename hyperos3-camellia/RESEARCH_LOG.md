@@ -23,6 +23,13 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - The LineageOS 23.2 install guide says no separate recovery partition: recovery is in boot.img. It explicitly warns against TWRP/OrangeFox on this build. This matters because the user's prior OrangeFox/PBRP touch problems do not make those recoveries suitable for this ROM.
 - Never relock bootloader on test-key build. Prepare stock fastboot restore and recovery path before any device flash.
 
+### Partition and boot-layout facts from the Android 16 BoardConfig
+- The camellia BoardConfig defines an A/B layout for boot, product, system, system_ext, vbmeta, vbmeta_system, vbmeta_vendor and vendor.
+- Declared boot partition size: 67,108,864 bytes (64 MiB); dtbo: 8,388,608 bytes (8 MiB).
+- Declared super partition size: 9,126,805,504 bytes; dynamic partitions are system, system_ext, vendor and product.
+- The device tree says recovery is inside boot.img; there is no separate recovery partition. Do not build an installer that assumes one.
+- These are source-tree build declarations and must be cross-checked against the exact stock partition table / fastboot getvar output before any flash. The user's currently reported active slot suffix is _b; installer logic must correctly support A/B slot switching.
+
 ## New Android 17 finding — keep as alternate, not current base
 - A newer LineageOS 24.0 Android 17 release for camellia was published 2026-12-10: https://github.com/cristidclxvi/android_device_xiaomi_camellia/releases
 - Release tag: `24.0-20261210`; device tree commit `7c14673`, kernel commit `6c9a9f966a08`, connectivity modules commit `edb6d7d`; kernel 4.14.357.
