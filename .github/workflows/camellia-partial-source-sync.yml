@@ -1,0 +1,77 @@
+name: Camellia partial Android 16 source sync
+
+on:
+  push:
+    branches:
+      - hyperos3-camellia-integration-workbench
+    paths:
+      - '.github/workflows/camellia-partial-source-sync.yml'
+      - 'hyperos3-camellia/local_manifests/camellia.xml'
+      - 'hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  partial-device-source-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout integration workbench
+        uses: actions/checkout@v4
+      - name: Install repo tool
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Initialize LineageOS Android 16 manifest
+        run: |
+          mkdir -p "$RUNNER_TEMP/camellia-android16"
+          cd "$RUNNER_TEMP/camellia-android16"
+          repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs
+          mkdir -p .repo/local_manifests
+          cp "$GITHUB_WORKSPACE/hyperos3-camellia/local_manifests/camellia.xml" .repo/local_manifests/camellia.xml
+      - name: Sync device-specific source projects in parallel
+        run: |
+          cd "$RUNNER_TEMP/camellia-android16"
+          repo sync -c --no-clone-bundle --no-tags -j8 \
+            device/xiaomi/camellia \
+            kernel/xiaomi/camellia \
+            kernel/xiaomi/vendor \
+            device/mediatek/sepolicy_vndr \
+            hardware/mediatek \
+            hardware/xiaomi \
+            vendor/mediatek/ims \
+            prebuilts/clang/host/linux-x86-r383902
+      - name: Apply and verify the 4GB Dalvik patch in the synced source tree
+        run: |
+          cd "$RUNNER_TEMP/camellia-android16"
+          git apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+          git apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+          grep -q 'phone-xhdpi-4096-dalvik-heap.mk' device/xiaomi/camellia/device.mk
+      - name: Capture source identity and device build configuration
+        run: |
+          cd "$RUNNER_TEMP/camellia-android16"
+          {
+            echo '# Partial source sync result'
+            echo
+            echo '## Device product identity'
+            grep -nE 'PRODUCT_(MODEL|NAME|DEVICE)|BUILD_FINGERPRINT|BUILD_DESCRIPTION' device/xiaomi/camellia/lineage_camellia.mk || true
+            echo
+            echo '## Device architecture and memory settings'
+            grep -nE 'TARGET_ARCH|TARGET_CPU|ZYGOTE|BOARD_KERNEL|BOARD_BOOT|BOARD_VENDOR' device/xiaomi/camellia/BoardConfig.mk | head -100 || true
+            echo
+            echo '## Applied 4GB profile'
+            grep -n 'phone-xhdpi-4096-dalvik-heap.mk' device/xiaomi/camellia/device.mk
+            echo
+            echo '## Pinned project revisions'
+            repo manifest -r
+          } > "$RUNNER_TEMP/camellia-partial-source-review.md"
+      - name: Upload partial source review
+        uses: actions/upload-artifact@v4
+        with:
+          name: camellia-partial-source-review
+          path: ${{ runner.temp }}/camellia-partial-source-review.md
+          retention-days: 14
