@@ -193,3 +193,13 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - Preliminary decision: do not transplant any donor boot/kernel/vendor/odm/firmware/modem/HAL, framework JAR, telephony or IMS stack. Prioritize non-executable visual assets; app/overlay candidates require complete metadata, signatures, dependency closure, policy and runtime validation.
 - Follow-up engineering: fix overlay classification; run Android 16-capable aapt2 or an independent APK manifest parser; preserve partial metadata; inspect donor mi_ext APK entries; then create a dependency-closed candidate shortlist.
 - No Android source build, ROM modification, flash or device test has occurred.
+
+## 2026-12-11 — Run 24 findings translated into parser and inventory fixes
+- Added `RUN24_FIRST_INVENTORY_FINDINGS.md` with exact counts, limitations and conservative porting decisions. Report commit: `9fe6eaf1effbb3745b72d5ac8e8d3491a204fb3f`.
+- The APK parser now retains package identity, SDK and permission lines when `aapt` returns a non-zero exit after emitting partial output. It records per-command exit codes and marks records as partial rather than silently treating them as complete. APKs with no recoverable package identity remain hard errors. This avoids discarding useful metadata from aapt's resource-table/manifest errors.
+- Added a unit test for partial badging/permission output. Comparator now reports partial metadata counts as well as hard parse errors.
+- Corrected inventory category precedence so overlay APKs are identified as overlays rather than being swallowed by the generic APK extension test. APK parsing still scans all `.apk` files independently.
+- Workflow now triggers when audit tools change, not only when the workflow YAML changes.
+- Code commits: parser `982108b4ab3a5f9596c6f873256519b0066bdb4d`; test `273dc6b374819fc3372381b0658cdf53858d10e7`; comparator `446d1d8bc723e3129db37774ef691327aa668750`; workflow/classifier `c32ad38b6671660fa1b92ed35717d4246b2911a3`.
+- Run 25 was triggered from the workflow update: https://github.com/Rvkss/PayloadActions/actions/runs/48773579071. At this log update it is in progress, downloading the target Android 16 package. Its later stages will validate the parser changes and corrected overlay counts.
+- The current workflow still uses Ubuntu's `aapt`; partial-output preservation is an improvement, not a replacement for a current Android 16-capable `aapt2` scan. Add a current aapt2/independent manifest parser after the Run 25 result is reviewed.
