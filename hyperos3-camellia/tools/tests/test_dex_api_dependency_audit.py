@@ -1,9 +1,11 @@
 import sys
 import unittest
+import tempfile
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from dex_api_dependency_audit import dex_tables, uleb128, summarize_providers
+from dex_api_dependency_audit import dex_tables, uleb128, summarize_providers, scan_archive
 
 def make_dex():
     # Tiny valid DEX header with two strings, two type IDs and one class definition.
@@ -50,6 +52,33 @@ class DexApiDependencyAuditTests(unittest.TestCase):
         self.assertEqual(result[0]["jar"], "system_ext/framework/miui-framework.jar")
         self.assertEqual(result[0]["missing_class_count"], 2)
         self.assertEqual(result[1]["missing_class_count"], 1)
+
+    def test_reads_jvm_class_entries_from_framework_jar(self):
+        with tempfile.TemporaryDirectory() as td:
+            jar = Path(td) / "vendor.xiaomi.hardware.test.jar"
+            with zipfile.ZipFile(jar, "w") as zf:
+                zf.writestr("com/xiaomi/NetworkBoost/BoostManager.class", b"not-parsed-class-bytes")
+            refs, defined, errors = scan_archive(jar)
+            self.assertEqual(refs, set())
+            self.assertEqual(defined, {"Lcom/xiaomi/NetworkBoost/BoostManager;"})
+            self.assertEqual(errors, [])
+
+    def test_resource_only_apk_is_not_a_dex_parse_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            apk = Path(td) / "overlay.apk"
+            with zipfile.ZipFile(apk, "w") as zf:
+                zf.writestr("res/values/strings.xml", "<resources/>")
+            refs, defined, errors = scan_archive(apk)
+            self.assertEqual(refs, set())
+            self.assertEqual(defined, set())
+            self.assertEqual(errors, [])
+
+    def test_corrupt_archive_is_reported(self):
+        with tempfile.TemporaryDirectory() as td:
+            apk = Path(td) / "broken.apk"
+            apk.write_bytes(b"not-a-zip")
+            _, _, errors = scan_archive(apk)
+            self.assertTrue(errors)
 
     def test_uleb128(self):
         self.assertEqual(uleb128(bytes([0xAC,0x02]),0),(300,2))
