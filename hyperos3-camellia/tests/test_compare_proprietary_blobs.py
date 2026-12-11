@@ -15,8 +15,8 @@ class BlobCoverageTests(unittest.TestCase):
             listing = root / "proprietary-files.txt"
             listing.write_text("vendor/lib64/libfoo.so\nodm/etc/camera.xml;FIX_SONAME\n# comment\n")
             self.assertEqual(list(MODULE.expected_entries(listing)), [
-                ("vendor", "lib64/libfoo.so"),
-                ("odm", "etc/camera.xml"),
+                ("vendor", "lib64/libfoo.so", None),
+                ("odm", "etc/camera.xml", None),
             ])
 
 if __name__ == "__main__":
