@@ -16,10 +16,10 @@ This work area is for a **selective feature port**, not a cross-device full-ROM 
 ## HyperOS donor
 
 - Donor device: Redmi Note 14 5G India (beryl).
-- Donor build: `OS3.0.302.0.WOQINXM`, Android 16.
-- Fastboot package: `beryl_in_global_images_OS3.0.302.0.WOQINXM_20260828.0000.00_16.0_in_b525445131.tgz`
-- Expected MD5: `b5254451312583db4d80a560c3272c59`
-- Package information: https://xmfirmwareupdater.com/hyperos/beryl/stable/OS3.0.302.0.WOQINXM/
+- Donor build: `OS3.0.303.0.WOQINXM`, Android 16.
+- Fastboot package: `beryl_in_global_images_OS3.0.303.0.WOQINXM_20261020.0000.00_16.0_in_d01576a00f.tgz`
+- Expected MD5: `d01576a00fce56df137f5bb6e24a164f`
+- Package information: https://xmfirmwareupdater.com/hyperos/beryl/stable/OS3.0.303.0.WOQINXM/
 - Official Xiaomi CDN is the intended download source; use the checksum before analysis.
 
 ## Non-negotiable compatibility rules
