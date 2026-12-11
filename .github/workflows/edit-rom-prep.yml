@@ -71,7 +71,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
+          echo "=== PAYLOAD PARTITION MANIFEST ==="
+          ./payload-dumper-go -l payload.bin | tee payload-partitions.txt
           ./payload-dumper-go -o out payload.bin
+          echo "=== EXTRACTED IMAGE CHECKSUMS ==="
+          find out -maxdepth 1 -type f -name '*.img' -print0 | sort -z | xargs -0 -r sha256sum | tee image-sha256.txt
           echo "=== EXTRACTED IMAGES ==="
           find out -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
           echo "=== FILESYSTEM TYPES ==="
@@ -93,10 +97,10 @@ jobs:
         with:
           name: camellia-lineage-23.2-android16-inspection
           path: |
-            rom.zip
             rom-file-list.txt
-            payload.bin
+            payload-partitions.txt
             out/
+            image-sha256.txt
             filesystem-report.txt
             partition-report.txt
           if-no-files-found: error
