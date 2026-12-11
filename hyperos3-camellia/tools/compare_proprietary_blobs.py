@@ -87,7 +87,7 @@ def compare(proprietary_list, roots):
         "resolved_entries":len(regional_manifest),
         "unresolved_entries":unresolved,
         "india_source_path_coverage_percent":round(100.0*len(regional_manifest)/len(records),2) if records else 0.0,
-        "regional_source_manifest":regional_manifest,
+        "regional_source_manifest":regional_manifest,\n        "regional_source_manifest_entries":len(regional_manifest),
         "entries":records,
         "automatic_copy_allowed":False,
         "warning":"The manifest pins bytes from the verified India stock archive. It does not prove runtime compatibility or authorize donor binary integration.",
