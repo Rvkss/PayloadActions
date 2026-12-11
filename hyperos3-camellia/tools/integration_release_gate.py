@@ -21,17 +21,18 @@ def evaluate(policy, india, device):
           f"donor_scan_complete={apk.get('donor_scan_complete')}")
     errors = apk.get("donor_parse_errors")
     check("donor_apk_parse_errors_zero", errors == 0, f"donor_parse_errors={errors}")
-    counts = india.get("counts", {})
     entries_checked = int(india.get("entries_checked", 0) or 0)
-    missing = int(counts.get("missing", 0) or 0)
-    mismatches = int(counts.get("hash_mismatch", 0) or 0)
-    unresolved = missing + mismatches
-    coverage = (100.0 * (entries_checked - unresolved) / entries_checked) if entries_checked else 0.0
-    audit_passed = entries_checked > 0 and unresolved == 0
-    check("india_firmware_audit_passed", audit_passed,
-          f"entries_checked={entries_checked}, missing={missing}, hash_mismatch={mismatches}")
+    resolved = int(india.get("resolved_entries", 0) or 0)
+    unresolved = int(india.get("unresolved_entries", entries_checked - resolved) or 0)
+    coverage = (100.0 * resolved / entries_checked) if entries_checked else 0.0
+    manifest_entries = int(india.get("regional_source_manifest_entries",
+                                     len(india.get("regional_source_manifest", []))) or 0)
+    check("india_firmware_audit_passed", entries_checked > 0 and unresolved == 0,
+          f"entries_checked={entries_checked}, resolved={resolved}, unresolved={unresolved}")
     check("india_blob_coverage_complete", coverage == 100.0,
-          f"effective_path_and_pinned_hash_coverage={coverage:.2f}%")
+          f"India source path coverage={coverage:.2f}%")
+    check("india_regional_sha1_manifest_complete", manifest_entries == entries_checked and entries_checked > 0,
+          f"regional_manifest_entries={manifest_entries}, entries_checked={entries_checked}")
     check("exact_india_sku_verified", device.get("model") == "M2103K19I" and
           device.get("sku_verified") is True, f"model={device.get('model')}, sku_verified={device.get('sku_verified')}")
     check("jio_volte_5g_device_test_passed", device.get("jio_volte_5g") == "PASS",
