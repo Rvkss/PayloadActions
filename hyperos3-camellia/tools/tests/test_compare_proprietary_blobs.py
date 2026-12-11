@@ -64,6 +64,25 @@ class CompareProprietaryBlobsTests(unittest.TestCase):
             self.assertEqual(report["counts"], {"missing": 1})
             self.assertEqual(report["unresolved_entries"], 1)
 
+    def test_system_as_root_path_is_resolved(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            system = root / "system"
+            nested = system / "system" / "lib64"
+            nested.mkdir(parents=True)
+            blob = nested / "libstagefright_bufferqueue_helper.so"
+            blob.write_bytes(b"system-as-root-library")
+            listing = root / "proprietary-files.txt"
+            listing.write_text(
+                "system/lib64/libstagefright_bufferqueue_helper.so:vendor/lib64/libstagefright_bufferqueue_helper-v33.so;FIX_SONAME\\n",
+                encoding="utf-8",
+            )
+            report = compare(listing, {"system": system})
+            self.assertEqual(report["counts"], {"present_at_regional_alias": 1})
+            self.assertEqual(report["regional_source_manifest"][0]["resolved_india_path"],
+                             "system/lib64/libstagefright_bufferqueue_helper.so")
+            self.assertEqual(report["unresolved_entries"], 0)
+
     def test_unpinned_file_gets_local_sha1(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
