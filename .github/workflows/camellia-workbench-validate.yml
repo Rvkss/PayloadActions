@@ -36,7 +36,9 @@ jobs:
         uses: actions/checkout@v4
       - name: Checkout exact Android 16 camellia device tree
         run: |
-          git clone --depth=1 --branch lineage-23.2 https://github.com/cristidclxvi/android_device_xiaomi_camellia.git "$RUNNER_TEMP/camellia-device"
+          git clone https://github.com/cristidclxvi/android_device_xiaomi_camellia.git "$RUNNER_TEMP/camellia-device"
+          git -C "$RUNNER_TEMP/camellia-device" fetch --depth=1 origin b66891910372565684035903164a1aadb916cd69
+          git -C "$RUNNER_TEMP/camellia-device" checkout --detach b66891910372565684035903164a1aadb916cd69
       - name: Verify 4GB Dalvik patch applies cleanly
         run: |
           cd "$RUNNER_TEMP/camellia-device"
@@ -45,6 +47,9 @@ jobs:
         run: |
           grep -q 'lineage_camellia-bp4a-userdebug' "$RUNNER_TEMP/camellia-device/AndroidProducts.mk"
           grep -q 'phone-xhdpi-6144-dalvik-heap.mk' "$RUNNER_TEMP/camellia-device/device.mk"
+      - name: Verify AOSP 4GB heap profile exists
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/LineageOS/android_frameworks_native/lineage-23.2/build/phone-xhdpi-4096-dalvik-heap.mk | grep -q '4GB phone'
 
   pinned-source-revisions:
     runs-on: ubuntu-latest
