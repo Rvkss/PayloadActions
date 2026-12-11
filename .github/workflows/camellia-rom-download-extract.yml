@@ -117,7 +117,7 @@ jobs:
           cd "$RUNNER_TEMP/rom-work"
           sudo apt-get update
           sudo apt-get install -y erofs-utils e2fsprogs android-sdk-libsparse-utils file golang-go aapt
-          go install github.com/ssut/payload-dumper-go@v2.1.0
+          go install github.com/ssut/payload-dumper-go@2.1.0
           export PATH="$(go env GOPATH)/bin:$PATH"
           curl -fL --retry 4 -o lucky-arch https://github.com/soe1hom-arch/lucky-arch/releases/download/v1.1.0/lucky-arch-linux-amd64
           echo "35da6128318daee9f45a6264d3d237c2c2572d359a07f3e80cfb20146f31d192  lucky-arch" | sha256sum -c -
