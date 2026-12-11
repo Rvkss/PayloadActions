@@ -1,0 +1,62 @@
+# India SKU build identity and kernel configuration audit
+
+Date: 2026-12-11
+Target handset: Redmi Note 10T 5G India, M2103K19I / camellia
+Installed stock: MIUI 14 Android 13, V14.0.6.0.TKSINXM
+
+## Confirmed source-tree facts
+
+Pinned Android 16 target tree: cristidclxvi/android_device_xiaomi_camellia, branch `lineage-23.2`.
+
+The product makefile currently sets:
+- PRODUCT_DEVICE := camellia
+- PRODUCT_MODEL := M2103K19C
+- BuildDesc to MIUI Global V14.0.6.0.TKSMIXM
+- BuildFingerprint to Redmi/camellia/camellia:13/.../V14.0.6.0.TKSMIXM:user/release-keys
+
+The BoardConfig currently declares:
+- TARGET_KERNEL_CONFIG := camellian_gl_defconfig
+- VENDOR_SECURITY_PATCH := 2023-09-01, explicitly tied in comments to Global-derived MIUI 14.0.6.0.TKSMIXM blobs.
+
+The device tree's product comments indicate the product list includes multiple camellia-family SKUs and runtime SKU-based selection is used for several hardware variants. This is useful, but it does not prove that the India M2103K19I build identity, kernel config, firmware, or vendor blobs are correct.
+
+## India-stock evidence already collected
+
+Exact India archive:
+`camellia_in_global_images_V14.0.6.0.TKSINXM_20230922.0000.00_13.0_in_940393ef3c.tgz`
+MD5: `940393ef3cb6e722b8953ad14247dc16`
+
+Read-only proprietary path audit:
+- 1,277 listed paths checked
+- 1,266 present
+- 11 absent by exact path
+- The audit checked path coverage, not byte-equivalence, runtime use, or bootability.
+
+The 11 path misses must be investigated against the extracted India partition contents and the exact source-list revision. Do not remove them or treat them as harmless until the path/renaming/partition mapping is understood.
+
+## Required resolution before an M2103K19I build
+
+1. Extract stock India build properties from system, system_ext, product, vendor, odm and mi_ext; record ro.product.* and ro.build.fingerprint values separately by partition.
+2. Compare India and Global stock images by partition and file hash: vendor, odm, mi_ext, firmware/modem and boot-chain assets. Never substitute beryl donor hardware images.
+3. Inspect `camellian_gl_defconfig` and available India/CN SKU configs; determine whether the selected config has actual board-specific differences relevant to M2103K19I. Config filename alone is not proof of mismatch.
+4. Inspect device-tree SKU detection and runtime panel, touch, fingerprint, camera, NFC and connectivity selection for M2103K19I.
+5. Set PRODUCT_MODEL, BuildDesc, fingerprint and OTA asserts from verified India stock and supported SKU policy. Do not invent a fingerprint or spoof a different SKU; evaluate CTS/Play Integrity consequences separately.
+6. Set VENDOR_SECURITY_PATCH to the actual security patch level of the vendor blobs shipped in the build, not the Android 16 platform patch level.
+7. Build and run static VINTF/SELinux/AVB checks; then validate on an expendable test device before any daily-device flash.
+
+## Current decision
+
+**BLOCKED for user-device flash.** The Android 16 tree remains an analysis base only until the India SKU identity and blob/config differences are resolved. No device-specific identity values have been changed based on guesswork.
+
+## Source files reviewed
+
+- `lineage_camellia.mk`
+- `BoardConfig.mk`
+- `device.mk`
+- `proprietary-files.txt`
+
+## Related project reports
+
+- `COMPATIBILITY_MATRIX.md`
+- `EXPANDED_RESEARCH_BLOATWARE_POLICY.md`
+- `IMS_RADIO_DEPENDENCY_AUDIT.md`
