@@ -134,6 +134,22 @@ jobs:
             --product-root filesystem/product \
             --out blob-coverage.json
 
+      - name: Export India regional blob source manifest
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-stock"
+          python3 - <<'PY'
+          import json, pathlib
+          report=json.loads(pathlib.Path("blob-coverage.json").read_text())
+          manifest={"schema":"camellia-india-stock-blob-source-v1",
+                    "source_firmware":"V14.0.6.0.TKSINXM",
+                    "entries":report["regional_source_manifest"],
+                    "automatic_copy_allowed":False}
+          pathlib.Path("india-regional-blob-source-manifest.json").write_text(
+              json.dumps(manifest,indent=2,ensure_ascii=False)+"\\n",encoding="utf-8")
+          print("India source manifest entries:",len(manifest["entries"]))
+          PY
+
       - name: Extract India build identity and audio parameter path inventory
         shell: bash
         run: |
@@ -187,4 +203,5 @@ jobs:
             ${{ runner.temp }}/camellia-stock/report-checksums.txt
             ${{ runner.temp }}/camellia-stock/india-build-identity.txt
             ${{ runner.temp }}/camellia-stock/india-audio-param-paths.txt
+            ${{ runner.temp }}/camellia-stock/india-regional-blob-source-manifest.json
           retention-days: 30
