@@ -11,7 +11,7 @@ class ReleaseGateTests(unittest.TestCase):
         r=evaluate(p,{}, {})
         self.assertEqual(r["result"],"BLOCKED")
         self.assertFalse(r["flashable_zip_authorized"])
-    def test_india_blob_missing_or_hash_mismatch_blocks_release(self):
+    def test_unresolved_india_blob_paths_block_release(self):
         p={"apk_scan":{"target_scan_complete":True,"donor_scan_complete":True,"donor_parse_errors":0},
            "release_gate":{"automatic_merge_allowed":False}}
         i={"entries_checked":1277,"resolved_entries":1274,"unresolved_entries":3,"regional_source_manifest_entries":1274,"india_source_path_coverage_percent":99.76,"counts":{"present_unhashed":1266,"missing":3,"regional_hash_difference":8}}
