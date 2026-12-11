@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Camellia HyperOS 3 Integration <rom-build@local.invalid>
+Date: Fri, 11 Dec 2026 00:00:00 +0000
+Subject: [PATCH] camellia: use 4GB Dalvik heap profile for M2103K19I build
+
+The Redmi Note 10T 5G target handset used for this build has 4GB RAM.
+The inherited 6144 profile is explicitly intended for 6GB phones and sets
+a larger heap growth limit and utilization target. Use the AOSP 4096
+profile intended for 4GB phones instead.
+
+This changes only managed-runtime heap defaults. It does not change kernel
+memory, zRAM, LMK, vendor blobs, or hardware configuration. Validate
+zygote stability, app launch/reload behavior, memory pressure and
+background process retention on the exact M2103K19I before release.
+
+---
+ device/xiaomi/camellia/device.mk | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/device/xiaomi/camellia/device.mk b/device/xiaomi/camellia/device.mk
+index 0000000..0000000 100644
+--- a/device/xiaomi/camellia/device.mk
++++ b/device/xiaomi/camellia/device.mk
+@@ -7,7 +7,7 @@
+ 
+ # Setup dalvik vm configs
+-$(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
++$(call inherit-product, frameworks/native/build/phone-xhdpi-4096-dalvik-heap.mk)
+ 
+ # Project ID Quota
+ $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
+-- 
+2.43.0
