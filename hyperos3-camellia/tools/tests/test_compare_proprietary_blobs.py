@@ -78,5 +78,36 @@ class CompareProprietaryBlobsTests(unittest.TestCase):
             self.assertEqual(report["regional_source_manifest"][0]["sha1"],
                              hashlib.sha1(blob.read_bytes()).hexdigest())
 
+    def test_system_and_system_ext_source_entries_are_audited(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            system = root / "system"
+            system_ext = root / "system_ext"
+            (system / "lib64").mkdir(parents=True)
+            (system_ext / "etc" / "permissions").mkdir(parents=True)
+            lib = system / "lib64" / "libstagefright_bufferqueue_helper.so"
+            perm = system_ext / "etc" / "permissions" / "com.android.hotwordenrollment.common.util.xml"
+            lib.write_bytes(b"system-side-library")
+            perm.write_bytes(b"<permissions/>")
+            listing = root / "proprietary-files.txt"
+            listing.write_text(
+                "system/lib64/libstagefright_bufferqueue_helper.so:vendor/lib64/libstagefright_bufferqueue_helper-v33.so;FIX_SONAME\\n"
+                "system_ext/etc/permissions/com.android.hotwordenrollment.common.util.xml\\n",
+                encoding="utf-8",
+            )
+            parsed = list(expected_entries(listing))
+            self.assertEqual(parsed, [
+                ("system", "lib64/libstagefright_bufferqueue_helper.so", None),
+                ("system_ext", "etc/permissions/com.android.hotwordenrollment.common.util.xml", None),
+            ])
+            report = compare(listing, {
+                "vendor": None, "odm": None, "product": None,
+                "system": system, "system_ext": system_ext,
+            })
+            self.assertEqual(report["entries_checked"], 2)
+            self.assertEqual(report["resolved_entries"], 2)
+            self.assertEqual(report["unresolved_entries"], 0)
+            self.assertEqual(report["counts"], {"present_unhashed": 2})
+
 if __name__ == "__main__":
     unittest.main()
