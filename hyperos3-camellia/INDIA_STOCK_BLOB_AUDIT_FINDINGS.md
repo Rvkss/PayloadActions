@@ -67,3 +67,22 @@ A follow-up review of the complete `device-tree-proprietary-files.txt` found 1,2
 - `system_ext/framework/com.android.hotwordenrollment.common.util.jar`
 
 The earlier 100.0% figure is therefore **100% of the 1,277 audited vendor/product/odm entries**, not yet 100% of the full proprietary list. The comparison tool and India stock workflow have now been expanded to inspect `system` and `system_ext` as well, preferring the complete slot-A logical image for reproducible source auditing. A fresh run must verify these three entries before full-list coverage can be claimed. Until then, India blob source coverage is complete for the original 1,277-entry subset and pending for the remaining three entries.
+
+
+## Full 1,280-entry audit result (2026-12-11)
+
+The expanded workflow now completed successfully against the exact India archive and all source partitions. The full pinned list resolves **1,280/1,280 entries (100.00%)**:
+- 1,268 present at the listed path without an upstream SHA-1 pin.
+- 4 present through an explicit regional/extraction-layout alias.
+- 8 present with India SHA-1 values that differ from Global-derived upstream pins.
+- 0 missing, 0 read errors, 0 unextracted partitions.
+
+The four aliases comprise the three India audio XML files under `vendor/etc/audio_param/` and the system-as-root source `system/lib64/libstagefright_bufferqueue_helper.so`, found at `filesystem/system/system/lib64/libstagefright_bufferqueue_helper.so`. The two `system_ext/` sources resolve at their direct partition paths. The comparison tool now understands this system-as-root layout and has a regression test for it.
+
+This is **source-path coverage**, not runtime approval. The eight India connectivity firmware hash differences remain pinned to their exact India bytes. No proprietary binary was uploaded or copied into the ROM.
+
+## RSC selection remains a separate radio gate
+
+The India stock vendor filesystem contains CN, Global, India and default RSC profile files. Its `camelliain/ro.prop` specifies RAT `N/Lf/Lt/W/G`, C2K disabled, MD1 support 22 and default network `32,32,32,32`. The device-tree India profile matches these values.
+
+However, the stock vendor `build.prop` and current target `vendor.prop` also contain CN-style baseline RAT/C2K/default-network properties. The device tree documents that MediaTek RSC selects a profile from `androidboot.rsc` (`ro.boot.rsc` at runtime); merely shipping `camelliain/ro.prop` does not prove it is selected. Do not rewrite the baseline radio properties based on the profile file alone. Confirm the actual handset's `ro.boot.rsc`, HWC/SKU and effective post-boot RAT/C2K properties, then test Jio IMS/VoLTE/5G before deciding any change.
