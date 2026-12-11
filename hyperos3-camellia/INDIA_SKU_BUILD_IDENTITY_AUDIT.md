@@ -96,3 +96,10 @@ The expanded India stock audit has now resolved all 1,280 entries in the pinned 
 ## Radio-region runtime check still required
 
 The stock India `camelliain/ro.prop` and device-tree profile agree, but the stock vendor build.prop and target vendor.prop carry CN-style baseline RAT/C2K/default-network values. The device tree says MediaTek RSC selection is driven by `androidboot.rsc`. Confirm `ro.boot.rsc`, `ro.boot.hwc`, `ro.boot.product.hardware.sku` and effective RAT/C2K properties on the actual handset before altering radio defaults. Jio VoLTE/5G remains a device test gate.
+
+
+## 4 GB RAM profile audit (2026-12-11)
+
+The user's M2103K19I has 4 GB RAM. The current upstream `device.mk` unconditionally inherits `phone-xhdpi-6144-dalvik-heap.mk`, whose AOSP definition is explicitly the 6 GB phone profile (heap start 16 MB, growth limit 256 MB, max heap 512 MB, target utilization 0.5, min-free 8 MB, max-free 32 MB). AOSP also provides a 4 GB `phone-xhdpi-4096-dalvik-heap.mk` profile (8 MB, 192 MB, 512 MB, 0.6, 8 MB, 16 MB respectively).
+
+The same camellia tree's zRAM comments and configuration are separately tuned around approximately 3.6 GiB physical RAM, 100% zRAM capacity and writeback. This is not a reason to alter zRAM blindly. The 6 GB Dalvik include is a build-time mismatch worth resolving for a dedicated 4 GB India build, but the profile should not be changed until the exact India MIUI 14 heap properties and memory-pressure behavior are compared. Prefer a SKU/RAM-specific product override if the device tree must continue supporting 6 GB variants. HyperOS donor services/apps must also pass memory-pressure, app-reload, idle-drain and thermal tests on the 4 GB handset.
