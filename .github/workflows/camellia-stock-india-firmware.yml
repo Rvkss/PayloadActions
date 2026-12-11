@@ -136,12 +136,13 @@ jobs:
               echo "Unsupported filesystem type for $part; no extraction attempted."
             fi
           }
-          mkdir -p filesystem/system filesystem/system_ext
+          mkdir -p filesystem/system filesystem/system_ext filesystem/cust
           extract_partition system filesystem/system
           extract_partition system_ext filesystem/system_ext
           extract_partition vendor filesystem/vendor
           extract_partition odm filesystem/odm
           extract_partition product filesystem/product
+          extract_partition cust filesystem/cust
 
           curl -fL --retry 4 -o camellia-proprietary-files.txt https://raw.githubusercontent.com/cristidclxvi/android_device_xiaomi_camellia/b66891910372565684035903164a1aadb916cd69/proprietary-files.txt
           python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/compare_proprietary_blobs.py" \
@@ -197,7 +198,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/camellia-stock"
           {
-            for root in filesystem/system/etc/rsc filesystem/vendor/etc/rsc; do
+            for root in filesystem/system/etc/rsc filesystem/system_ext/etc/rsc filesystem/product/etc/rsc filesystem/vendor/etc/rsc filesystem/odm/etc/rsc filesystem/cust/etc/rsc; do
               [ -d "$root" ] || continue
               find "$root" -maxdepth 3 -type f -print | sort | while IFS= read -r f; do
                 echo "=== $f ==="
