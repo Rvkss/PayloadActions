@@ -39,6 +39,7 @@ Latest completed static DEX scan (run 48790898883):
 - Missing donor framework classes in the target framework JAR set: Theme Manager 23, WallpaperOS3 19, Gallery 37, File Explorer 20, Sound Recorder 9.
 - Examples: Sound Recorder references `MiuiAudioPlaybackRecorder`, `FeatureParser` and Xiaomi backup/account classes; Theme Manager references theme resource/customization and preloaded-app APIs; File Explorer references Xiaomi mirror and theme/account APIs; Gallery references MiShare binder interfaces; WallpaperOS3 references MiMotion binder interfaces and theme/backup APIs.
 - The provider-JAR map attributes many missing classes to donor `miui-framework.jar`, `miui-services.jar`, `xiaomi-framework.jar` and `miuix.jar`. These JARs are coupled to services, binder APIs, permissions and SELinux policy; no wholesale transplant is approved.
+- A dedicated static framework/service map now covers Settings (90 missing classes), SystemUI (80), launcher (53), plugin (37), Camera (126), Security Center (97), and five first-wave apps. It also identifies donor Joyose, MiAONServiceV, MiShare and MiSight service APKs and their requested privileged permissions. Exact service registration, signer and SELinux validation remain outstanding; none is approved for installation.
 - SystemUI, telephony, camera, Settings, Security Center and launcher remain blocked pending much broader framework/service compatibility work.
 - No donor APK or framework JAR is approved for direct copying.
 
