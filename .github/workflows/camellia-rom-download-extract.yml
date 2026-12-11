@@ -17,6 +17,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
+      - name: Checkout ROM audit scripts
+        uses: actions/checkout@v4
+        with:
+          ref: hyperos3-camellia-port
+
       - name: Install download and archive tools
         run: |
           sudo apt-get update
@@ -210,6 +215,8 @@ jobs:
           pathlib.Path('apk-metadata.json').write_text(json.dumps(report,indent=2))
           print('APK metadata:', {k:len(v) for k,v in report.items()})
           PY
+          python3 hyperos3-camellia/tools/apk_static_metadata.py target-fs --out target-apk-static-metadata.json
+          python3 hyperos3-camellia/tools/apk_static_metadata.py donor-fs --out donor-apk-static-metadata.json
           python3 - <<'PY'
           import json, pathlib
           d=json.loads(pathlib.Path('component-inventory.json').read_text())
@@ -250,6 +257,8 @@ jobs:
             ${{ runner.temp }}/rom-work/component-inventory.json
             ${{ runner.temp }}/rom-work/component-diff-triage.json
             ${{ runner.temp }}/rom-work/apk-metadata.json
+            ${{ runner.temp }}/rom-work/target-apk-static-metadata.json
+            ${{ runner.temp }}/rom-work/donor-apk-static-metadata.json
             ${{ runner.temp }}/rom-work/donor-super-layout.txt
             ${{ runner.temp }}/rom-work/target-zip-layout.txt
           retention-days: 14
