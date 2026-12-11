@@ -126,3 +126,5 @@ jobs:
           name: camellia-rom-extraction-inventory
           path: ${{ runner.temp }}/rom-work/rom-source-inventory.txt
           retention-days: 14
+
+# Trigger cloud extraction workflow run.
