@@ -122,6 +122,9 @@ jobs:
               echo "Unsupported filesystem type for $part; no extraction attempted."
             fi
           }
+          mkdir -p filesystem/system filesystem/system_ext
+          extract_partition system filesystem/system
+          extract_partition system_ext filesystem/system_ext
           extract_partition vendor filesystem/vendor
           extract_partition odm filesystem/odm
           extract_partition product filesystem/product
