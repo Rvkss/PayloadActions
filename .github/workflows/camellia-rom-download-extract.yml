@@ -120,7 +120,7 @@ jobs:
           echo "bbbb53a71955c69272afdef7bc7e83a1bb1770f453d0c21dcaf61a3ba0463c11  payload-dumper-go.tar.gz" | sha256sum -c -
           mkdir -p payload-dumper-bin
           tar -xzf payload-dumper-go.tar.gz -C payload-dumper-bin
-          PAYLOAD_DUMPER="$(find payload-dumper-bin -type f \\( -name 'payload-dumper-go' -o -name 'payload-dumper' \\) -print -quit)"
+          PAYLOAD_DUMPER="$(find payload-dumper-bin -type f \( -name 'payload-dumper-go' -o -name 'payload-dumper' \) -print -quit)"
           test -n "$PAYLOAD_DUMPER"
           chmod +x "$PAYLOAD_DUMPER"
           ln -sf "$PWD/$PAYLOAD_DUMPER" /usr/local/bin/payload-dumper-go
@@ -142,7 +142,7 @@ jobs:
           elif [ -n "$DONOR_PAYLOAD" ]; then
             echo "Recovery OTA payload found: $DONOR_PAYLOAD"
             payload-dumper-go -o donor-logical "$DONOR_PAYLOAD"
-            find donor-logical -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort | tee donor-super-layout.txt
+            find donor-logical -maxdepth 1 -type f -printf '%f %s bytes\n' | sort | tee donor-super-layout.txt
           else
             echo "No donor super.img or payload.bin found" >&2
             exit 1
