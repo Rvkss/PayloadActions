@@ -71,3 +71,34 @@ Project direction: Android 16 camellia target base + carefully selected HyperOS 
 
 ## Status labels
 All new findings in this file are research leads or maintainer claims. None of the new IMS candidate, HyperOSP hooks, OneOS debloat labels or generic UAD package decisions have been integrated into the camellia ROM. They require exact-build static analysis and device validation.
+
+
+## Exact India stock firmware audit result (2026-12-11)
+
+GitHub Actions run: https://github.com/Rvkss/PayloadActions/actions/runs/48760939667
+Artifact: `camellia-india-stock-firmware-audit`
+Source archive: `camellia_in_global_images_V14.0.6.0.TKSINXM_20230922.0000.00_13.0_in_940393ef3c.tgz`
+Verified archive MD5: `940393ef3cb6e722b8953ad14247dc16`
+
+The read-only audit completed successfully:
+- 1,277 entries in the camellia proprietary-files list checked against the extracted stock vendor/ODM filesystems.
+- 1,266 paths present; 11 entries reported absent by exact path coverage.
+- The stock `super.img` logical partition listing includes `product_a`, `system_a`, `system_b`, `system_ext_a`, `vendor_a`, and `mi_ext_a`.
+- The archive contains target-specific `boot.img`, `dtbo.img`, `md1img.img`, `lk.img`, `tee.img`, `scp.img`, `sspm.img`, `gz.img`, and other MTK firmware components. These remain hardware-reference assets only and are not donor-port material.
+
+The 11 path-coverage misses are:
+- `vendor/etc/audio_param_global/VoWEngineFeature_AudioParam.xml`
+- `vendor/etc/audio_param_global/VoWEngineFeature_ParamUnitDesc.xml`
+- `vendor/etc/audio_param_global/VoWVoiceCommand_AudioParam.xml`
+- `vendor/firmware/soc2_2_ram_bt_1_1_hdr.bin`
+- `vendor/firmware/soc2_2_ram_bt_1a_1_hdr.bin`
+- `vendor/firmware/soc2_2_ram_mcu_1_1_hdr.bin`
+- `vendor/firmware/soc2_2_ram_mcu_1a_1_hdr.bin`
+- `vendor/firmware/WIFI_RAM_CODE_soc2_2_1_1.bin`
+- `vendor/firmware/WIFI_RAM_CODE_soc2_2_1a_1.bin`
+- `vendor/firmware/soc2_2_ram_wifi_1_1_hdr.bin`
+- `vendor/firmware/soc2_2_ram_wifi_1a_1_hdr.bin`
+
+Interpretation: this is a path-presence audit, not a content-equivalence or bootability test. The missing connectivity entries are especially important because the camellia tree history documents a matched Bluetooth/MCU/Wi-Fi firmware "gold" set. Trace the exact proprietary-files revision and firmware provenance before deciding whether the stock India archive is the right source for these files. Do not silently substitute arbitrary versions; maintain a single matched set and compare SHA-1/SHA-256 against the tree's expected pins. The three audio parameter files also need provenance review before classifying as optional or unnecessary.
+
+The audit's ext4 extraction emitted non-fatal ownership/permission warnings for files under `product/usr/srec`, but the workflow continued, generated the report and uploaded it successfully. Treat file ownership metadata as incomplete for those paths; file path coverage is still useful but not a full filesystem fidelity proof.
