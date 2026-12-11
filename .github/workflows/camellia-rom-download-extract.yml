@@ -215,7 +215,7 @@ jobs:
           pathlib.Path('apk-metadata.json').write_text(json.dumps(report,indent=2))
           print('APK metadata:', {k:len(v) for k,v in report.items()})
           PY
-          python3 hyperos3-camellia/tools/apk_static_metadata.py target-fs --out target-apk-static-metadata.json
+          python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/apk_static_metadata.py" target-fs --out target-apk-static-metadata.json
           python3 hyperos3-camellia/tools/apk_static_metadata.py donor-fs --out donor-apk-static-metadata.json
           python3 - <<'PY'
           import json, pathlib
