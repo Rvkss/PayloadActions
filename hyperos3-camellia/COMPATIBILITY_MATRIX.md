@@ -13,7 +13,7 @@ A newer LineageOS 24.0 / Android 17 camellia build appeared on 2026-12-10. It is
 
 - Device tree covers M2103K19I (Redmi Note 10T 5G India), but the maintainer marks this SKU untested. The maintainer's test handset is M2103K19C.
 - The Android 16 tree reports telephony, 5G, VoLTE, cameras and other core functions working on its tested device. This is not proof for M2103K19I or Jio.
-- Target firmware prerequisite: MIUI 14 Android 13 V14.0.x. The tree's proprietary blobs are sourced from V14.0.6.0.TKSMIXM. User's stock build V14.0.6.0.TKSINXM is the India branch; verify all firmware partitions and SKU-specific differences before any build/flash.
+- Target firmware prerequisite: MIUI 14 Android 13 V14.0.x. The tree's proprietary blobs are Global-derived from V14.0.6.0.TKSMIXM. The exact India V14.0.6.0.TKSINXM stock archive was audited: all 1,280 source paths resolve, but eight connectivity firmware hashes differ from Global-derived pins. Keep those India bytes; do not substitute Global or Beryl files.
 - The beryl donor package is a different device. It is a source for selected apps/resources only, never a source for camellia hardware partitions or vendor stack.
 
 ## Component decision matrix
@@ -28,6 +28,16 @@ A newer LineageOS 24.0 / Android 17 camellia build appeared on 2026-12-10. It is
 | Xiaomi framework jars / services | Blocked pending proof | Cross-device service APIs, binder interfaces, permissions and native dependencies may not match. |
 | Camera, audio, radio, IMS, fingerprint HALs | Do not take from donor | Keep camellia device stack and MIUI 14-derived blobs. |
 | Kernel, boot, vendor, vendor_boot, odm, modem, dtbo, vbmeta, firmware | Prohibited from donor | Device-specific hardware and boot chain; donor images can brick or disable connectivity. |
+
+## Latest static compatibility evidence (extraction run 82)
+
+- Target/donor Android 16 logical partitions were extracted read-only; donor and target package metadata scans completed with zero APK metadata parse errors.
+- Donor framework inventory: 146 JARs; target: 45. 133 donor APKs reference Xiaomi/MIUI-specific types.
+- Five user-facing first-wave apps remain review-only: Sound Recorder (9 missing target framework classes), Theme Manager (23), File Explorer (20), Gallery (37), WallpaperOS3 (19). Each requires missing framework APIs/services plus permission, signer/shared-UID, overlay and SELinux review. None is approved for installation.
+- Native scan includes APK-embedded libraries. It reports 900 donor library records with unresolved target dependencies and 114 machine-mismatch records. APEX, linker namespace, VNDK and symbol-version resolution are still incomplete.
+- The Gallery donor APK has unresolved libmialgo_utils.so and libxmi_slow_motion_mein.so dependencies. Differently named files in another donor APK are not interchangeable providers. Camera/AI native dependencies remain device/hardware blocked.
+- For the user's 4 GB M2103K19I, a build-specific patch is prepared to switch the device tree from its 6 GB Dalvik profile to AOSP's 4 GB profile. It is not yet applied to a full synced tree or runtime-tested.
+- Full Android source build remains blocked by host capacity: the measured Actions runner has 15 GiB RAM and 86 GiB free disk; the project build gate is 64 GiB RAM and 400 GiB free disk.
 
 ## Release gates
 
