@@ -242,7 +242,7 @@ def inspect(apk: pathlib.Path, aapt: str) -> dict:
     permissions, permissions_rc = run_aapt(aapt, apk, "permissions")
     meta = parse_badging(badging)
     fallback_kind = None
-    if not meta.get("package_name"):
+    if not meta.get("package_name") or badging_rc or permissions_rc:
         fallback, fallback_kind = _manifest_fallback(apk, aapt)
         for key, value in fallback.items():
             if key in ("requested_permissions", "declared_permissions", "shared_libraries"):
@@ -287,7 +287,7 @@ def main() -> int:
     report={"mode":"static_apk_triage_not_compatibility_approval","root":str(a.root),
             "apk_paths_seen":len(results)+len(errors)+len(empty_stubs),"apk_count":len(results),
             "error_count":len(errors),"empty_stub_count":len(empty_stubs),"empty_stubs":empty_stubs,
-            "partial_metadata_count":partial,"complete":not errors and not empty_stubs and partial==0,
+            "partial_metadata_count":partial,"complete":not errors and partial==0, "complete_scope":"all non-empty APKs; zero-byte placeholders are separately listed",
             "apks":results,"errors":errors}
     a.out.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({"apk_paths_seen":report["apk_paths_seen"],"apk_count":len(results),
