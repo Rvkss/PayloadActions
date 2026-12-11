@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from dex_api_dependency_audit import dex_tables, uleb128
+from dex_api_dependency_audit import dex_tables, uleb128, summarize_providers
 
 def make_dex():
     # Tiny valid DEX header with two strings, two type IDs and one class definition.
@@ -39,6 +39,17 @@ class DexApiDependencyAuditTests(unittest.TestCase):
         self.assertIn("Lcom/miui/Test;",refs)
         self.assertIn("Ljava/lang/Object;",refs)
         self.assertEqual(defined,{"Lcom/miui/Test;"})
+
+    def test_missing_classes_are_grouped_by_donor_provider_jar(self):
+        owners = {
+            "Lmiui/os/Build;":["system_ext/framework/miui-framework.jar"],
+            "Lmiui/content/res/ThemeResources;":["system_ext/framework/miui-framework.jar"],
+            "Lcom/xiaomi/mirror/MirrorManager;":["system_ext/framework/xiaomi-framework.jar"],
+        }
+        result = summarize_providers(set(owners), owners)
+        self.assertEqual(result[0]["jar"], "system_ext/framework/miui-framework.jar")
+        self.assertEqual(result[0]["missing_class_count"], 2)
+        self.assertEqual(result[1]["missing_class_count"], 1)
 
     def test_uleb128(self):
         self.assertEqual(uleb128(bytes([0xAC,0x02]),0),(300,2))
