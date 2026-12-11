@@ -135,3 +135,12 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - Ran the parser's two unit tests locally in the available execution environment: both passed. This validates the parser's tested text parsing only; it does not validate aapt against the actual ROM APKs or the remote GitHub workflow.
 - Workflow commits: `d1080904d6e58455587ef5fd0d5659d52faae619` (validation, tests and path corrections), `e3b705fbd6b3577abed595a97abcbee0f8fdb12c` (explicit EROFS extraction destination).
 - GitHub returned no Actions run for the latest commit. Extraction of the real target/donor archives therefore remains unverified; no ROM build or flashable package is claimed.
+
+
+## 2026-12-11 — APK package-level comparison
+- Added `tools/compare_apk_metadata.py` to compare extracted target and donor APK reports by package name. It records target-only/donor-only packages, matched version and SDK fields, permission additions/removals, shared-library declarations, native ABI declarations, and duplicate package-name variants.
+- Integrated the report into the extraction workflow as `apk-package-comparison.json` and included it in the uploaded artifact.
+- Added tests for donor-only package detection, permission deltas, version differences, and duplicate package variants.
+- Ran the combined APK metadata parser/comparator test suite locally: 4 tests passed. These are unit tests on synthetic metadata; actual ROM APKs have not yet been extracted or scanned.
+- Commits: `443b2ab033f76b00fbff08f807e3b16515b76cb2` (comparison tool), `eee8deb1adcdfc1dfe04e75c0ba43ae08a10d39f` (tests), `165d7c5785daa5619956a333ac40a557ddd8dd65` (workflow integration).
+- The report is deliberately a triage aid only. Package-name matches and metadata deltas do not prove that an APK can be installed on camellia; signatures, framework dependencies, privileged permissions, SELinux, native linkage and runtime behavior remain separate gates.
