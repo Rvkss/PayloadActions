@@ -199,10 +199,14 @@ jobs:
           cd "$RUNNER_TEMP/camellia-stock"
           {
             for root in filesystem/system/etc/rsc filesystem/system/system/etc/rsc filesystem/system_ext/etc/rsc filesystem/product/etc/rsc filesystem/vendor/etc/rsc filesystem/odm/etc/rsc filesystem/cust/etc/rsc; do
-              [ -d "$root" ] || continue
-              find "$root" -maxdepth 3 -type f -print | sort | while IFS= read -r f; do
-                echo "=== $f ==="
-                cat "$f"
+              [ -d "$root" ] || [ -L "$root" ] || continue
+              echo "=== RSC path metadata: $root ==="
+              ls -ld "$root" || true
+              find "$root" -maxdepth 3 \( -type f -o -type l \) -printf '%y %p -> %l (%s bytes)\\n' 2>/dev/null | sort | while IFS= read -r item; do
+                echo "$item"
+                f="${item#* }"
+                f="${f%% ->*}"
+                if [ -f "$f" ]; then cat "$f"; fi
               done
             done
             echo
