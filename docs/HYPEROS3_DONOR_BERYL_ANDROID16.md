@@ -46,5 +46,5 @@ APK package metadata is populated when `aapt` is installed. The report still lis
 
 ## Source record
 
-- Firmware index entry: https://rom.123wen.cn/en/firmware/redmi-note-14-5g-beryl/in/os3.0.302.0.woqinxm/
+- Firmware index entry: https://xmfirmwareupdater.com/hyperos/beryl/stable/OS3.0.303.0.WOQINXM/
 - The page states that the recovery and fastboot links point to Xiaomi CDN hosts; checksum listed above is MD5, not SHA-256.
