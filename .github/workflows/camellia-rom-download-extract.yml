@@ -38,34 +38,11 @@ jobs:
           test "$TARGET_URL" != "null"
           echo "target_url=$TARGET_URL" >> "$GITHUB_OUTPUT"
 
-          curl -fL --retry 5 --retry-delay 3 \
-            https://xmfirmwareupdater.com/hyperos/beryl/stable/OS3.0.302.0.WOQINXM/ \
-            -o donor-page.html
-          python3 - <<'PY' > donor-url.txt
-          from html.parser import HTMLParser
-          from urllib.parse import urljoin
-          class P(HTMLParser):
-              def __init__(self):
-                  super().__init__(); self.href=None; self.text=[]; self.links=[]
-              def handle_starttag(self, tag, attrs):
-                  if tag == "a":
-                      self.href=dict(attrs).get("href"); self.text=[]
-              def handle_data(self, data):
-                  if self.href is not None: self.text.append(data)
-              def handle_endtag(self, tag):
-                  if tag == "a" and self.href is not None:
-                      label=" ".join(" ".join(self.text).split()).lower()
-                      if "full rom mirror" in label:
-                          self.links.append(self.href)
-                      self.href=None
-          p=P(); p.feed(open("donor-page.html", encoding="utf-8").read())
-          links=[urljoin("https://xmfirmwareupdater.com", x) for x in p.links]
-          if not links: raise SystemExit("No full-ROM mirror links found in donor page")
-          print(links[0])
-          PY
-          DONOR_URL="$(cat donor-url.txt)"
+          DONOR_FILE="beryl_in_global_images_OS3.0.302.0.WOQINXM_20260828.0000.00_16.0_in_b525445131.tgz"
+          DONOR_URL="https://bigota.d.miui.com/OS3.0.302.0.WOQINXM/$DONOR_FILE"
           echo "donor_url=$DONOR_URL" >> "$GITHUB_OUTPUT"
-          echo "Resolved target asset and first donor full-ROM mirror."
+          curl -IL --connect-timeout 15 --max-time 60 "$DONOR_URL"
+          echo "Resolved donor via Xiaomi CDN."
 
       - name: Download target Android 16 ROM
         run: |
