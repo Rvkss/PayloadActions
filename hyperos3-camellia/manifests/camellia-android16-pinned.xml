@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <!-- Revisions recorded from upstream refs on 2026-12-11.
+       Re-run all compatibility tests before changing any pin. -->
+  <remote name="github" fetch="https://github.com/" />
+  <remote name="aosp" fetch="https://android.googlesource.com/" />
+
+  <project name="cristidclxvi/android_device_xiaomi_camellia"
+           path="device/xiaomi/camellia"
+           remote="github"
+           revision="b66891910372565684035903164a1aadb916cd69" />
+
+  <project name="cristidclxvi/android_kernel_xiaomi_camellia"
+           path="kernel/xiaomi/camellia"
+           remote="github"
+           revision="2c7bbf580bee5d0848cb8a9f29110ca629533d99" />
+
+  <project name="cristidclxvi/android_kernel_modules_xiaomi_camellia"
+           path="kernel/xiaomi/vendor"
+           remote="github"
+           revision="edb6d7d434f6ba43f669c1efedcc64d79312ecb9" />
+
+  <project name="cristidclxvi/android_vendor_mediatek_ims"
+           path="vendor/mediatek/ims"
+           remote="github"
+           revision="32a265afc6a297b20e8c8a4c870133de0e188884" />
+
+  <project name="LineageOS/android_device_mediatek_sepolicy_vndr"
+           path="device/mediatek/sepolicy_vndr"
+           remote="github" />
+  <project name="LineageOS/android_hardware_mediatek"
+           path="hardware/mediatek"
+           remote="github" />
+  <project name="LineageOS/android_hardware_xiaomi"
+           path="hardware/xiaomi"
+           remote="github" />
+
+  <project name="platform/prebuilts/clang/host/linux-x86"
+           path="prebuilts/clang/host/linux-x86-r383902"
+           remote="aosp"
+           revision="refs/tags/android-12.1.0_r27"
+           clone-depth="1" />
+</manifest>
