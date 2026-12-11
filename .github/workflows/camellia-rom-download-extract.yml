@@ -28,13 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/rom-work"
-          cd "$RUNNER_TEMP/rom-work"
-          curl -fL --retry 5 --retry-delay 3 \
-            https://api.github.com/repos/cristidclxvi/android_device_xiaomi_camellia/releases/tags/23.2-20261208 \
-            -o target-release.json
-          TARGET_URL="$(jq -r '.assets[] | select(.name=="lineage-23.2-20261208-UNOFFICIAL-camellia.zip") | .browser_download_url' target-release.json)"
-          test -n "$TARGET_URL"
-          test "$TARGET_URL" != "null"
+          TARGET_URL="https://github.com/cristidclxvi/android_device_xiaomi_camellia/releases/download/23.2-20261208/lineage-23.2-20261208-UNOFFICIAL-camellia.zip"
           echo "target_url=$TARGET_URL" >> "$GITHUB_OUTPUT"
 
       - name: Download target Android 16 ROM
