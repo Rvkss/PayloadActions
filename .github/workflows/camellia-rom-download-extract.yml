@@ -7,6 +7,7 @@ on:
       - hyperos3-camellia-port
     paths:
       - ".github/workflows/camellia-rom-download-extract.yml"
+      - "hyperos3-camellia/tools/**"
 
 permissions:
   contents: read
@@ -203,7 +204,7 @@ jobs:
                   for p in sorted(root.rglob('*')):
                       if not p.is_file(): continue
                       low=p.as_posix().lower()
-                      cat=('apk' if low.endswith('.apk') else 'framework_jar' if low.endswith('.jar') else 'overlay' if '/overlay/' in low or '/overlays/' in low else 'permission_xml' if 'permissions' in low and low.endswith('.xml') else 'native_library' if low.endswith('.so') else 'init_config' if low.endswith('.rc') else 'other')
+                      cat=('overlay' if '/overlay/' in low or '/overlays/' in low else 'apk' if low.endswith('.apk') else 'framework_jar' if low.endswith('.jar') else 'permission_xml' if 'permissions' in low and low.endswith('.xml') else 'native_library' if low.endswith('.so') else 'init_config' if low.endswith('.rc') else 'other')
                       size=p.stat().st_size
                       sha=hashlib.sha256(p.read_bytes()).hexdigest() if size <= 67108864 else 'skipped_gt_64MiB'
                       entries.append({'path':p.as_posix(),'category':cat,'size':size,'sha256':sha})
