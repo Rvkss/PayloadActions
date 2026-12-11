@@ -24,6 +24,7 @@ def build_report(components, apk_compare, donor_apks):
     for item in donor_only:
         cat = item.get("category", "other")
         path = item.get("path", "")
+        meta = {}
         if cat == "apk":
             meta = apk_by_path.get(path, {})
             decision = "HOLD_APK_DEPENDENCY_SIGNATURE_AND_API_REVIEW"
