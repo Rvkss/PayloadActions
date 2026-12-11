@@ -1,0 +1,23 @@
+name: ROM audit tooling checks
+
+on:
+  push:
+    branches: [hyperos3-camellia-port]
+    paths:
+      - "hyperos3-camellia/**"
+  pull_request:
+    paths:
+      - "hyperos3-camellia/**"
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile audit tool
+        run: python -m py_compile hyperos3-camellia/tools/audit_rom_inputs.py
+      - name: Run unit tests
+        run: python -m unittest discover -s hyperos3-camellia/tests -v
