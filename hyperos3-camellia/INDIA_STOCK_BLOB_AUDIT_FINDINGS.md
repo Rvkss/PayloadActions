@@ -45,3 +45,13 @@ The differing India files exist and their actual India SHA-1 values are recorded
 ## Decision
 
 **India source path coverage is now measured at 100% (1,277/1,277), but device release remains BLOCKED.** The source manifest pins local India bytes; it is not proof of runtime compatibility, Jio IMS operation or bootability. No flashable ROM is authorized by this audit.
+
+
+## Coverage scope correction (2026-12-11)
+
+A follow-up review of the complete `device-tree-proprietary-files.txt` found 1,280 non-comment source entries, not 1,277. The first regional audit covered 1,277 entries under vendor/product/odm, but the list also contains three source entries outside those roots:
+- `system/lib64/libstagefright_bufferqueue_helper.so` (renamed into vendor at build time)
+- `system_ext/etc/permissions/com.android.hotwordenrollment.common.util.xml`
+- `system_ext/framework/com.android.hotwordenrollment.common.util.jar`
+
+The earlier 100.0% figure is therefore **100% of the 1,277 audited vendor/product/odm entries**, not yet 100% of the full proprietary list. The comparison tool and India stock workflow have now been expanded to inspect `system` and `system_ext` as well, preferring the complete slot-A logical image for reproducible source auditing. A fresh run must verify these three entries before full-list coverage can be claimed. Until then, India blob source coverage is complete for the original 1,277-entry subset and pending for the remaining three entries.
