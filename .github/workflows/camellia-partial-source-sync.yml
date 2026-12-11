@@ -67,8 +67,18 @@ jobs:
             echo '## Applied 4GB profile'
             grep -n 'phone-xhdpi-4096-dalvik-heap.mk' device/xiaomi/camellia/device.mk
             echo
-            echo '## Pinned project revisions'
-            repo manifest -r
+            echo '## Synced project revisions'
+            for path in \
+              device/xiaomi/camellia \
+              kernel/xiaomi/camellia \
+              kernel/xiaomi/vendor \
+              device/mediatek/sepolicy_vndr \
+              hardware/mediatek \
+              hardware/xiaomi \
+              vendor/mediatek/ims \
+              prebuilts/clang/host/linux-x86-r383902; do
+              printf '%s %s\\n' "$path" "$(git -C "$path" rev-parse HEAD)"
+            done
           } > "$RUNNER_TEMP/camellia-partial-source-review.md"
       - name: Upload partial source review
         uses: actions/upload-artifact@v4
