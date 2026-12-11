@@ -27,7 +27,7 @@ Exact India archive:
 MD5: `940393ef3cb6e722b8953ad14247dc16`
 
 Read-only proprietary path and pinned-hash audit (workflow run 8):
-- 1,277 listed entries checked against the extracted India stock filesystems
+- 1,277 vendor/product/odm entries checked against the extracted India stock filesystems in the first audit; a later full-list review found 3 additional system/system_ext source entries
 - 1,266 present without a source-list SHA-1 pin
 - 3 audio parameter XML files were initially absent by exact path but are present under the India-specific `vendor/etc/audio_param/` directory alias.
 - 8 present connectivity firmware files differ from Global-derived upstream SHA-1 pins.
@@ -84,3 +84,6 @@ The stock build.prop scan did not expose a selected RSC profile. A separate audi
 - `COMPATIBILITY_MATRIX.md`
 - `EXPANDED_RESEARCH_BLOATWARE_POLICY.md`
 - `IMS_RADIO_DEPENDENCY_AUDIT.md`
+
+
+Coverage note: the initial 1,277/1,277 India path result covered vendor/product/odm only. The complete pinned proprietary list has 1,280 entries, including one `system/` and two `system_ext/` sources. The audit has been expanded to include those partitions; see `INDIA_STOCK_BLOB_AUDIT_FINDINGS.md` for the scope correction and pending rerun result.
