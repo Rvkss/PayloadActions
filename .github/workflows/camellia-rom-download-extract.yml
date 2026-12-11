@@ -187,6 +187,7 @@ jobs:
           set -euo pipefail
           python3 -m unittest discover -s "$GITHUB_WORKSPACE/hyperos3-camellia/tools/tests" -p 'test_*.py' -v
 
+      # Re-run after the UTF-8-safe APK parser fix.
       - name: Create component inventory and comparison reports
         shell: bash
         run: |
