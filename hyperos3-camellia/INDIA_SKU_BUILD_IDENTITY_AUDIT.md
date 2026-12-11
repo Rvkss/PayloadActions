@@ -29,11 +29,11 @@ MD5: `940393ef3cb6e722b8953ad14247dc16`
 Read-only proprietary path and pinned-hash audit (workflow run 8):
 - 1,277 listed entries checked against the extracted India stock filesystems
 - 1,266 present without a source-list SHA-1 pin
-- 3 exact paths missing
-- 8 present files whose SHA-1 differs from the upstream device-tree pin
-- All 8 hash mismatches are MediaTek Bluetooth, MCU and Wi-Fi firmware files.
+- 3 audio parameter XML files were initially absent by exact path but are present under the India-specific `vendor/etc/audio_param/` directory alias.
+- 8 present connectivity firmware files differ from Global-derived upstream SHA-1 pins.
+- All 8 regional hash differences are MediaTek Bluetooth, MCU and Wi-Fi firmware files.
 
-The three missing audio parameter XML paths and eight connectivity firmware hash mismatches are detailed in `INDIA_STOCK_BLOB_AUDIT_FINDINGS.md`. These are not 11 absent files: the eight firmware files exist but differ byte-for-byte from the upstream pin. Do not remove them or treat them as harmless until the regional source mapping is resolved.
+The pipeline now resolves the three India audio directory aliases and emits a SHA-1-pinned India source manifest. The eight India firmware files are recorded with their actual local hashes; they must not be replaced with Beryl or Global blobs. See `INDIA_STOCK_BLOB_AUDIT_FINDINGS.md`.
 
 ## Required resolution before an M2103K19I build
 
