@@ -34,5 +34,12 @@ class PortCandidatePolicyTests(unittest.TestCase):
             {}, {"apks": []})
         self.assertEqual(report["review_queue"], [])
 
+    def test_different_partitions_remain_distinct(self):
+        report = build_report(
+            {"target": [{"path": "target-fs/system/app/A/A.apk", "category": "apk"}],
+             "donor": [{"path": "donor-fs/product/app/A/A.apk", "category": "apk"}]},
+            {}, {"apks": []})
+        self.assertEqual(len(report["review_queue"]), 1)
+
 if __name__ == "__main__":
     unittest.main()
