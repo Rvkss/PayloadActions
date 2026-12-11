@@ -202,7 +202,7 @@ jobs:
               [ -d "$root" ] || [ -L "$root" ] || continue
               echo "=== RSC path metadata: $root ==="
               ls -ld "$root" || true
-              find "$root" -maxdepth 3 \( -type f -o -type l \) -printf '%y %p -> %l (%s bytes)\\n' 2>/dev/null | sort | while IFS= read -r item; do
+              find -H "$root" -maxdepth 3 \( -type f -o -type l \) -printf '%y %p -> %l (%s bytes)\n' 2>/dev/null | sort | while IFS= read -r item; do
                 echo "$item"
                 f="${item#* }"
                 f="${f%% ->*}"
