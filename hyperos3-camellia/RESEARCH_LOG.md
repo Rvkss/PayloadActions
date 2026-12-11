@@ -125,3 +125,13 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - Updated the extraction workflow to checkout the audit scripts and emit separate target/donor APK metadata JSON files alongside the original raw aapt output. The script path is explicitly rooted at `GITHUB_WORKSPACE` because the analysis step changes directory into the temporary ROM work directory.
 - Commits: `3f5ba54` (parser), `6478f5e` (tests), `4479509` (test import path), `3c61f50` and `adcc2ac` (workflow integration/path correction).
 - This is static metadata only. It does not validate signatures, Xiaomi framework APIs, privileged permission allowlists, SELinux, native linker dependencies or runtime compatibility. No APK is approved for copying or installation by this report.
+
+
+## 2026-12-11 — extraction command validation
+- Rechecked the EROFS extraction syntax against the current erofs-utils manual: the workflow now passes the destination explicitly as `fsck.erofs --extract="$dest" "$raw"`, rather than relying on implicit current-directory behavior. Reference: https://manpages.ubuntu.com/manpages/noble/man1/fsck.erofs.1.html
+- Rechecked lucky-arch v1.1.0 usage against its upstream README. The configured `-l "$SUPER"` listing and `-v -o donor-logical "$SUPER"` extraction forms match the documented CLI. Reference: https://github.com/soe1hom-arch/lucky-arch
+- Added hard failure for unsupported filesystem images and checks that both target and donor extracted trees contain files before inventory generation. This prevents an empty/partial tree from being presented as a valid comparison.
+- Added the APK parser unit-test discovery step to the workflow and corrected both target and donor parser invocations to use the checked-out script's absolute workspace path.
+- Ran the parser's two unit tests locally in the available execution environment: both passed. This validates the parser's tested text parsing only; it does not validate aapt against the actual ROM APKs or the remote GitHub workflow.
+- Workflow commits: `d1080904d6e58455587ef5fd0d5659d52faae619` (validation, tests and path corrections), `e3b705fbd6b3577abed595a97abcbee0f8fdb12c` (explicit EROFS extraction destination).
+- GitHub returned no Actions run for the latest commit. Extraction of the real target/donor archives therefore remains unverified; no ROM build or flashable package is claimed.
