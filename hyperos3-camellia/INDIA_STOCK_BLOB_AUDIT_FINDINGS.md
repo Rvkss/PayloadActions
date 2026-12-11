@@ -1,10 +1,9 @@
-# India MIUI 14 blob audit — measured result
+# India MIUI 14 blob audit — measured regional result
 
 Date: 2026-12-11
 Device target: Redmi Note 10T 5G India, M2103K19I / camellia
 Source firmware: V14.0.6.0.TKSINXM
-Workflow run: https://github.com/Rvkss/PayloadActions/actions/runs/48779107205
-Artifact: camellia-india-stock-firmware-audit (run 8)
+Evidence: workflow run 10 and extracted report artifacts.
 
 ## Verified source
 
@@ -12,43 +11,37 @@ The exact India fastboot archive was downloaded and MD5-verified:
 `camellia_in_global_images_V14.0.6.0.TKSINXM_20230922.0000.00_13.0_in_940393ef3c.tgz`
 MD5: `940393ef3cb6e722b8953ad14247dc16`
 
-The vendor, ODM and product filesystems were inspected read-only. The proprietary-files list pinned from the camellia Android 16 device tree was compared against the extracted files. No proprietary binaries were uploaded to the artifact.
+The vendor, ODM and product filesystems were inspected read-only. No proprietary binaries were uploaded.
 
-## Measured coverage
+## Regional path and hash findings
 
-| Result | Count |
-|---|---:|
-| Proprietary-list entries checked | 1,277 |
-| Present, no expected SHA-1 pin in source list | 1,266 |
-| Missing exact path | 3 |
-| Present but SHA-1 differs from upstream pin | 8 |
+The original comparison found 1,277 entries in the upstream camellia proprietary list:
+- 1,266 exact-path files were present without an upstream SHA-1 pin.
+- 8 firmware files were present but did not match Global-derived upstream SHA-1 pins.
+- 3 audio XML files were initially reported missing by exact path.
 
-The three missing entries are:
-- `vendor/etc/audio_param_global/VoWEngineFeature_AudioParam.xml`
-- `vendor/etc/audio_param_global/VoWEngineFeature_ParamUnitDesc.xml`
-- `vendor/etc/audio_param_global/VoWVoiceCommand_AudioParam.xml`
+The follow-up search of the extracted India vendor filesystem found all three audio XML files under `vendor/etc/audio_param/`, rather than the upstream list's `vendor/etc/audio_param_global/`:
+- `VoWEngineFeature_AudioParam.xml`
+- `VoWEngineFeature_ParamUnitDesc.xml`
+- `VoWVoiceCommand_AudioParam.xml`
 
-The eight SHA-1 mismatches are all in the MediaTek connectivity firmware group:
+These are regional directory aliases, not absent files. The audit pipeline now resolves this explicit alias and emits a separate SHA-1-pinned India source manifest. It records the exact resolved India path, file size and SHA-1 for every matched entry. It does not copy or publish proprietary binaries.
+
+The eight upstream-pin differences are all MediaTek connectivity firmware:
 - Bluetooth: `soc2_2_ram_bt_1_1_hdr.bin`, `soc2_2_ram_bt_1a_1_hdr.bin`
 - MCU: `soc2_2_ram_mcu_1_1_hdr.bin`, `soc2_2_ram_mcu_1a_1_hdr.bin`
 - Wi-Fi: `WIFI_RAM_CODE_soc2_2_1_1.bin`, `WIFI_RAM_CODE_soc2_2_1a_1.bin`, `soc2_2_ram_wifi_1_1_hdr.bin`, `soc2_2_ram_wifi_1a_1_hdr.bin`
 
-The artifact `blob-coverage.json` records the expected and actual SHA-1 for each mismatch.
+The differing India files exist and their actual India SHA-1 values are recorded in `india-regional-blob-source-manifest.json`. The upstream pins are from a Global-derived source list; their mismatch does not mean the India firmware files are corrupt. It means the build must use the India files and must not substitute Beryl or blindly use Global versions.
 
-## Interpretation
+## Interpretation and next steps
 
-This is strong evidence that the upstream proprietary-list SHA-1 pins are not an exact byte match for all firmware in the user's India build. It does **not** by itself prove the eight files are unusable: the pinned list is from the community device tree and may represent another regional stock build. The three audio XML paths may be absent, renamed or sourced differently in this India build; their absence must be resolved rather than silently ignored.
-
-Do not replace these eight India firmware files with donor Beryl files. Do not blindly overwrite the India files with Global-pinned versions. Preserve the exact verified India firmware blobs and investigate the device-tree source-list revision, SKU selection and runtime consumers.
-
-## Required next actions
-
-1. Diff the upstream Global-derived proprietary list against the India stock paths and identify whether the three audio XML files have renamed equivalents.
-2. Record exact India SHA-1 values for the eight differing connectivity firmware files and retain them as India-source inputs.
-3. Check init scripts, firmware loader configuration and vendor manifest references to determine which firmware variants are selected at runtime.
-4. Update the camellia extraction/build configuration to use the user's verified India stock source, not a guessed Global source.
-5. Keep Jio VoLTE/5G, Wi-Fi, Bluetooth, audio and camera device tests as release gates.
+1. Use the India-specific manifest as the source-of-truth for blob extraction from the verified `V14.0.6.0.TKSINXM` archive.
+2. Apply the three explicit audio path aliases when resolving source-list entries.
+3. Keep the eight connectivity firmware files from India stock; inspect their init/config consumers and validate Wi-Fi/Bluetooth on the device.
+4. Check IMS, modem and Jio VoLTE/5G against the India vendor stack. This audit alone does not validate radio behavior.
+5. Resolve remaining India SKU build identity, kernel config, VINTF, SELinux and runtime test evidence before flash.
 
 ## Decision
 
-**India source is now measured, but the M2103K19I release gate remains BLOCKED.** Path-only presence is not proof of functionality, the 3 missing entries are unresolved, and the 8 hash differences require regional source reconciliation. No flashable ROM is authorized by this audit.
+**India source path coverage is expected to be fully resolvable with the regional aliases, but device release remains BLOCKED.** The source manifest pins local India bytes; it is not proof of runtime compatibility, Jio IMS operation or bootability. No flashable ROM is authorized by this audit.
