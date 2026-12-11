@@ -72,7 +72,7 @@ def parse_binary_manifest(data: bytes) -> dict:
     if total_size > len(data) or total_size < 8:
         raise ValueError("invalid binary XML size")
     strings = []
-    out = {"requested_permissions": [], "declared_permissions": [], "shared_libraries": []}
+    out = {"requested_permissions": [], "declared_permissions": [], "shared_libraries": [], "components": []}
     offset = 8
     while offset + 8 <= total_size:
         chunk_type = _u16(data, offset)
@@ -134,6 +134,8 @@ def parse_binary_manifest(data: bytes) -> dict:
                     value = strings[value_data]
                 elif value_type in (0x10, 0x11):
                     value = str(value_data)
+                elif value_type == 0x12:
+                    value = "true" if value_data else "false"
                 else:
                     value = None
                 attrs[attr_name] = value
@@ -151,6 +153,18 @@ def parse_binary_manifest(data: bytes) -> dict:
                 if attrs.get("name"): out["declared_permissions"].append(attrs["name"])
             elif element in ("uses-library", "uses-native-library"):
                 if attrs.get("name"): out["shared_libraries"].append(attrs["name"])
+            elif element in ("activity", "activity-alias", "service", "receiver", "provider"):
+                component = {"type": element}
+                for source, target in (
+                    ("name", "name"), ("exported", "exported"),
+                    ("permission", "permission"), ("process", "process"),
+                    ("enabled", "enabled"), ("directBootAware", "direct_boot_aware"),
+                    ("authorities", "authorities"), ("targetActivity", "target_activity"),
+                ):
+                    if attrs.get(source) is not None:
+                        component[target] = attrs[source]
+                if component.get("name"):
+                    out["components"].append(component)
         offset += chunk_size
     if not out.get("package_name"):
         raise ValueError("binary manifest has no package attribute")
@@ -213,6 +227,21 @@ def _manifest_fallback(apk: pathlib.Path, aapt: str) -> tuple[dict, str]:
             ns = "{http://schemas.android.com/apk/res/android}"
             result = {"package_name":root.attrib.get("package"),
                       "requested_permissions":[],"declared_permissions":[],"shared_libraries":[]}
+            app = next((child for child in root if child.tag.split("}")[-1] == "application"), None)
+            if app is not None:
+                for child in app:
+                    tag = child.tag.split("}")[-1]
+                    if tag in ("activity", "activity-alias", "service", "receiver", "provider"):
+                        component = {"type": tag}
+                        for source, target in (
+                            ("name", "name"), ("exported", "exported"),
+                            ("permission", "permission"), ("process", "process"),
+                            ("enabled", "enabled"), ("directBootAware", "direct_boot_aware"),
+                            ("authorities", "authorities"), ("targetActivity", "target_activity"),
+                        ):
+                            value = child.attrib.get(ns + source)
+                            if value is not None: component[target] = value
+                        if component.get("name"): result["components"].append(component)
             for child in root:
                 tag = child.tag.split("}")[-1]
                 if tag.startswith("uses-permission"):
@@ -261,6 +290,16 @@ def inspect(apk: pathlib.Path, aapt: str) -> dict:
     if badging_rc: meta["aapt_errors"].append("badging returned non-zero; manifest fallback used where possible")
     if permissions_rc: meta["aapt_errors"].append("permissions returned non-zero; partial output retained")
     meta["native_code"] = sorted(set(meta.get("native_code", [])) | set(archive_native_abis(apk)))
+    # Component declarations are needed for service-provider and exported-component review.
+    # Parse the binary manifest even when aapt succeeded, since badging omits component details.
+    try:
+        with zipfile.ZipFile(apk) as zf:
+            raw_manifest = zf.read("AndroidManifest.xml")
+        component_meta = parse_binary_manifest(raw_manifest)
+        meta["components"] = component_meta.get("components", [])
+    except Exception as exc:
+        meta.setdefault("components", [])
+        meta["manifest_component_scan_error"] = str(exc)
     meta["metadata_partial"] = bool(meta["aapt_errors"]) and not fallback_kind
     meta["path"] = apk.as_posix()
     meta["static_review_only"] = True
