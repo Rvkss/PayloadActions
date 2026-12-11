@@ -36,6 +36,13 @@ def resolve_path(partition: str, rel: str, root: pathlib.Path):
     direct = root / rel
     if direct.is_file() or direct.is_symlink():
         return direct, rel, False
+    # Android system-as-root images can expose partition files below /system.
+    # The extracted stock system image used here has build.prop at system/build.prop.
+    if partition == "system":
+        sar_rel = "system/" + rel
+        sar_candidate = root / sar_rel
+        if sar_candidate.is_file() or sar_candidate.is_symlink():
+            return sar_candidate, sar_rel, True
     for (alias_partition, prefix), replacement in ALIASES.items():
         if partition == alias_partition and rel.startswith(prefix):
             alternate_rel = replacement + rel[len(prefix):]
