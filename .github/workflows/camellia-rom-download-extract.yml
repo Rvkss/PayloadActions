@@ -89,6 +89,82 @@ jobs:
           echo "=== Disk after extraction ==="
           df -h /
 
+      - name: Extract target payload and donor logical partitions for read-only analysis
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/rom-work"
+          sudo apt-get update
+          sudo apt-get install -y erofs-utils android-sdk-libsparse-utils file golang-go
+          go install github.com/ssut/payload-dumper-go@v2.1.0
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          curl -fL --retry 4 -o lucky-arch https://github.com/soe1hom-arch/lucky-arch/releases/download/v1.1.0/lucky-arch-linux-amd64
+          echo "35da6128318daee9f45a6264d3d237c2c2572d359a07f3e80cfb20146f31d192  lucky-arch" | sha256sum -c -
+          chmod +x lucky-arch
+          mkdir -p target-images donor-logical target-fs donor-fs
+          if unzip -Z1 lineage-23.2-20261208-UNOFFICIAL-camellia.zip | grep -qx 'payload.bin'; then
+            payload-dumper-go -o target-images lineage-23.2-20261208-UNOFFICIAL-camellia.zip
+          else
+            unzip -Z1 lineage-23.2-20261208-UNOFFICIAL-camellia.zip > target-zip-layout.txt
+          fi
+          SUPER="$(find extracted/donor-hyperos3 -type f -name super.img -print -quit)"
+          test -n "$SUPER"
+          ./lucky-arch -l "$SUPER" | tee donor-super-layout.txt
+          ./lucky-arch -v -o donor-logical "$SUPER"
+          extract_fs() {
+            local name="$1" img="$2" dest="$3" raw="$2" kind
+            if file "$img" | grep -qi 'Android sparse image'; then
+              raw="$RUNNER_TEMP/rom-work/$name.raw.img"
+              simg2img "$img" "$raw"
+            fi
+            kind="$(file -b "$raw")"
+            echo "$name: $kind"
+            if echo "$kind" | grep -qi 'EROFS'; then
+              mkdir -p "$dest"
+              ( cd "$dest" && fsck.erofs --extract "$raw" )
+            fi
+          }
+          for part in system system_ext product vendor odm; do
+            img="$(find target-images -maxdepth 1 -type f -name "$part*.img" -print -quit)"
+            [ -z "$img" ] || extract_fs "target-$part" "$img" "target-fs/$part"
+            img="$(find donor-logical -maxdepth 1 -type f -name "$part*.img" -print -quit)"
+            [ -z "$img" ] || extract_fs "donor-$part" "$img" "donor-fs/$part"
+          done
+          df -h /
+
+      - name: Create component inventory and comparison reports
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/rom-work"
+          python3 - <<'PY'
+          import json, pathlib, hashlib
+          roots = {'target': pathlib.Path('target-fs'), 'donor': pathlib.Path('donor-fs')}
+          report = {}
+          for label, root in roots.items():
+              entries = []
+              if root.exists():
+                  for p in sorted(root.rglob('*')):
+                      if not p.is_file(): continue
+                      low=p.as_posix().lower()
+                      cat=('apk' if low.endswith('.apk') else 'framework_jar' if low.endswith('.jar') else 'overlay' if '/overlay/' in low or '/overlays/' in low else 'permission_xml' if 'permissions' in low and low.endswith('.xml') else 'native_library' if low.endswith('.so') else 'init_config' if low.endswith('.rc') else 'other')
+                      size=p.stat().st_size
+                      sha=hashlib.sha256(p.read_bytes()).hexdigest() if size <= 67108864 else 'skipped_gt_64MiB'
+                      entries.append({'path':p.as_posix(),'category':cat,'size':size,'sha256':sha})
+              report[label]=entries
+          pathlib.Path('component-inventory.json').write_text(json.dumps(report,indent=2))
+          for k,v in report.items(): print(k, 'files=',len(v))
+          PY
+          python3 - <<'PY'
+          import json, pathlib
+          d=json.loads(pathlib.Path('component-inventory.json').read_text())
+          out={}
+          for cat in ('apk','framework_jar','overlay','permission_xml','native_library','init_config'):
+              a={x['path'].split('/',2)[-1]:x for x in d['target'] if x['category']==cat}
+              b={x['path'].split('/',2)[-1]:x for x in d['donor'] if x['category']==cat}
+              out[cat]={'target_count':len(a),'donor_count':len(b),'donor_only_paths':sorted(set(b)-set(a)),'same_path_different_hash':[p for p in sorted(set(a)&set(b)) if a[p]['sha256']!=b[p]['sha256']]}
+          pathlib.Path('component-diff-triage.json').write_text(json.dumps(out,indent=2))
+          PY
       - name: Create source archive inventory
         run: |
           set -euo pipefail
@@ -108,5 +184,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: camellia-rom-extraction-inventory
-          path: ${{ runner.temp }}/rom-work/rom-source-inventory.txt
+          path: |
+            ${{ runner.temp }}/rom-work/rom-source-inventory.txt
+            ${{ runner.temp }}/rom-work/component-inventory.json
+            ${{ runner.temp }}/rom-work/component-diff-triage.json
+            ${{ runner.temp }}/rom-work/donor-super-layout.txt
+            ${{ runner.temp }}/rom-work/target-zip-layout.txt
           retention-days: 14
