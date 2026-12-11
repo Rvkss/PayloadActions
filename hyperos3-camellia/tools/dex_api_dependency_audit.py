@@ -77,17 +77,32 @@ def archive_dex(path: Path):
 
 def scan_archive(path: Path) -> tuple[set[str], set[str], list[str]]:
     refs, defined, errors = set(), set(), []
-    found = False
-    for name, data in archive_dex(path):
-        found = True
-        try:
-            r, d = dex_tables(data)
-            refs.update(r)
-            defined.update(d)
-        except Exception as exc:
-            errors.append(f"{name}: {exc}")
-    if not found:
-        errors.append("no classes*.dex entry")
+    try:
+        with zipfile.ZipFile(path) as zf:
+            names = zf.namelist()
+            # Some Android framework JARs contain ordinary JVM .class files
+            # instead of DEX. Their entry paths are sufficient to recover
+            # class definitions for provider mapping (not method references).
+            for name in names:
+                if not name.endswith(".class") or name.startswith("META-INF/versions/"):
+                    continue
+                class_name = name[:-6]
+                if class_name in ("module-info", "package-info") or class_name.endswith("/package-info"):
+                    continue
+                defined.add("L" + class_name + ";")
+            dex_names = [n for n in names if n == "classes.dex" or
+                         (n.startswith("classes") and n.endswith(".dex") and n[7:-4].isdigit())]
+            for name in dex_names:
+                try:
+                    r, d = dex_tables(zf.read(name))
+                    refs.update(r)
+                    defined.update(d)
+                except Exception as exc:
+                    errors.append(f"{name}: {exc}")
+    except (zipfile.BadZipFile, OSError) as exc:
+        errors.append(f"archive: {exc}")
+    # APK overlays and metadata stubs commonly contain resources only. A
+    # valid archive without DEX or .class code is not a parser failure.
     return refs, defined, errors
 
 def scan_tree(root: Path, suffixes: tuple[str, ...]):
