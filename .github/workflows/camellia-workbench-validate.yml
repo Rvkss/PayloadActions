@@ -20,6 +20,7 @@ jobs:
       - name: Validate shell syntax
         run: bash -n tools/camellia-integration.sh
           bash -n tools/capture-camellia-india-identity.sh
+          sh -n tools/capture-camellia-india-identity-termux.sh
       - name: Validate pinned local manifest XML
         run: python3 -c 'import xml.etree.ElementTree as E; E.parse("hyperos3-camellia/local_manifests/camellia.xml")'
       - name: Validate patch format
