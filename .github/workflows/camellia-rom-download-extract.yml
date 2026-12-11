@@ -218,13 +218,13 @@ jobs:
               items=[]
               for apk in sorted(root.rglob('*.apk')) if root.exists() else []:
                   def run(args):
-                      p=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+                      p=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace')
                       return p.stdout[:30000]
                   badging=run(['aapt','dump','badging',str(apk)])
                   perms=run(['aapt','dump','permissions',str(apk)])
                   items.append({'path':apk.as_posix(),'badging':badging,'permissions':perms})
               report[side]=items
-          pathlib.Path('apk-metadata.json').write_text(json.dumps(report,indent=2))
+          pathlib.Path('apk-metadata.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
           print('APK metadata:', {k:len(v) for k,v in report.items()})
           PY
           python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/apk_static_metadata.py" target-fs --out target-apk-static-metadata.json
