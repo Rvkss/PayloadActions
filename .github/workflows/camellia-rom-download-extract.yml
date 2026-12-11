@@ -234,6 +234,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/compare_apk_metadata.py" target-apk-static-metadata.json donor-apk-static-metadata.json --out apk-package-comparison.json
           python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/port_candidate_policy.py" --components component-inventory.json --apk-comparison apk-package-comparison.json --donor-apks donor-apk-static-metadata.json --out port-candidate-policy.json
           python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/rank_apk_port_candidates.py" --donor-apks donor-apk-static-metadata.json --apk-comparison apk-package-comparison.json --out apk-port-review-priority.json
+          python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/dex_api_dependency_audit.py" --target-root target-fs --donor-root donor-fs --donor-apks donor-apk-static-metadata.json --out miui-api-dependency-audit.json
           python3 - <<'PY'
           import json, pathlib
           d=json.loads(pathlib.Path('component-inventory.json').read_text())
@@ -279,6 +280,7 @@ jobs:
             ${{ runner.temp }}/rom-work/apk-package-comparison.json
             ${{ runner.temp }}/rom-work/port-candidate-policy.json
             ${{ runner.temp }}/rom-work/apk-port-review-priority.json
+            ${{ runner.temp }}/rom-work/miui-api-dependency-audit.json
             ${{ runner.temp }}/rom-work/donor-super-layout.txt
             ${{ runner.temp }}/rom-work/target-zip-layout.txt
           retention-days: 14
