@@ -84,3 +84,19 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - No "working" claim for M2103K19I/Jio until tested on that exact phone and SIM.
 - Keep original stock firmware, target base, donor archives, checksums and build scripts until final ROM passes validation.
 - Produce a reproducible build script, source manifest with pinned revisions, audit reports, flashable ZIP, SHA-256, install/rollback instructions and test report.
+
+
+## 2026-12-11 — deeper archive / partition analysis pipeline
+- The current target download is the verified LineageOS 23.2 Android 16 camellia ZIP (expected SHA-256 recorded above). The donor selected for the active pipeline is the India HyperOS 3 beryl OS3.0.303.0.WOQINXM fastboot archive (expected MD5 recorded above).
+- Important distinction: downloading and extracting the outer ZIP/TGZ is only archive extraction. It is not yet the same as extracting the Android filesystems inside `payload.bin` or `super.img`.
+- Added a second analysis stage to `.github/workflows/camellia-rom-download-extract.yml`:
+  1. verify/download `lucky-arch`;
+  2. extract target OTA payload partition images using `payload-dumper-go` when the target ZIP contains `payload.bin`;
+  3. list and extract donor logical partitions from `super.img`;
+  4. extract EROFS filesystems read-only for `system`, `system_ext`, `product`, `vendor`, and `odm` where present;
+  5. inventory APK, JAR, overlay, permission XML, native library and init RC paths, sizes and bounded SHA-256 hashes;
+  6. produce donor-only paths and same-path hash-difference triage reports. These are leads for manual dependency analysis, not automatic compatibility approvals.
+- Workflow commit: `daebfd6d5b1383527a709d34e14c0dd2d8d9a1aa`; run: https://github.com/Rvkss/PayloadActions/actions/runs/48761314063
+- At the time of this note, that deeper extraction run has started but has not completed. No filesystem inventory report is available yet.
+- Tooling references: payload-dumper-go supports OTA ZIP/payload extraction and hash verification (https://github.com/ssut/payload-dumper-go); AOSP dynamic partition documentation explains logical partitions grouped in `super.img` (https://source.android.com/docs/core/ota/dynamic_partitions/implement).
+- Donor partition extraction is for inspection only. No donor flash script is run, and no beryl boot/vendor/odm/modem/firmware/HAL image is eligible for camellia flashing.
