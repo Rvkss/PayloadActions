@@ -43,7 +43,7 @@ Keep these device-specific components from the camellia Android 16 base unless a
 - fstab, init, VINTF, SELinux device policy and partition metadata;
 - camera, fingerprint, audio, display, touch and sensor HAL integration.
 
-Treat HyperOS 3 as a donor for framework/UI and selected system applications only. Do not transplant another phone's boot, vendor, modem, firmware, dtbo, or device overlays wholesale.
+Treat HyperOS 3 as a donor for framework/UI and selected system applications only. The selected beryl donor uses Dimensity 7025-Ultra, unlike camellia's MT6833 / Dimensity 700; this is a framework/app donor, not a compatible hardware base. Do not transplant another phone's boot, vendor, modem, firmware, dtbo, display/camera overlays, or device configuration wholesale.
 
 ## Integration order
 
