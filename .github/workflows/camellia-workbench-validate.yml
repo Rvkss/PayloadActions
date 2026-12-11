@@ -1,0 +1,29 @@
+name: Camellia integration workbench validation
+
+on:
+  push:
+    branches:
+      - hyperos3-camellia-integration-workbench
+  pull_request:
+    branches:
+      - hyperos3-camellia-integration-workbench
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell syntax
+        run: bash -n tools/camellia-integration.sh
+      - name: Validate pinned local manifest XML
+        run: python3 -c 'import xml.etree.ElementTree as E; E.parse("hyperos3-camellia/local_manifests/camellia.xml")'
+      - name: Validate patch format
+        run: git apply --numstat hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
+      - name: Verify safety gates remain explicit
+        run: |
+          grep -q 'Never import Beryl boot/vendor' hyperos3-camellia/INTEGRATION_WORKBENCH.md
+          grep -q 'No flashable package' hyperos3-camellia/INTEGRATION_WORKBENCH.md
