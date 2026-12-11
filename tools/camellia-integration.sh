@@ -38,21 +38,46 @@ sync_tree() {
   mkdir -p "$TOP/.repo/local_manifests"
   install -m 0644 "$MANIFEST" "$TOP/.repo/local_manifests/camellia.xml"
   repo sync -c --no-clone-bundle --no-tags -j8
-  mkdir -p "$TOP/prebuilts/clang/host/linux-x86-r383902"
-  touch "$TOP/prebuilts/clang/host/linux-x86-r383902/.find-ignore"
   printf 'SOURCE SYNC COMPLETE. No proprietary blobs or donor binaries were inserted.\n'
 }
 
 integrate_tree() {
   [[ -d "$TOP/.repo" ]] || die "Source tree not found; run sync first."
-  [[ -d "$TOP/device/xiaomi/camellia/.git" || -d "$TOP/device/xiaomi/camellia" ]] || die "Camellia device tree missing."
   local target="$TOP/device/xiaomi/camellia"
-  git -C "$target" apply --check "$HEAP_PATCH" || die "4GB heap patch does not match this pinned device tree; no patch applied."
-  git -C "$target" apply "$HEAP_PATCH"
-  printf 'Applied only the reviewed 4GB Dalvik heap patch.\n'
-  printf 'STOP: shared Wi-Fi/Bluetooth/LiveDisplay/sensors/codec2/FMRadio patches still require per-project git apply --check and maintainer review.\n'
-  printf 'STOP: extract proprietary India blobs from the exact M2103K19I stock firmware/device using device/xiaomi/camellia/extract-files.py.\n'
-  printf 'STOP: resolve SKU/model/fingerprint/RSC identity before build.\n'
+  [[ -d "$target" ]] || die "Camellia device tree missing."
+
+  if ! grep -q 'phone-xhdpi-4096-dalvik-heap.mk' "$target/device.mk"; then
+    (cd "$TOP" && git apply --check "$HEAP_PATCH") || die "4GB heap patch does not match this pinned device tree; no patch applied."
+    (cd "$TOP" && git apply "$HEAP_PATCH")
+    printf 'Applied 4GB Dalvik heap profile.\n'
+  else
+    printf '4GB Dalvik heap profile already present; skipping.\n'
+  fi
+
+  apply_shared_patch() {
+    local project="$1" patch_name="$2" patch_file="$target/patches/$patch_name"
+    [[ -d "$TOP/$project" ]] || die "Shared project missing: $project"
+    [[ -f "$patch_file" ]] || die "Required device patch missing: $patch_file"
+    if git -C "$TOP/$project" apply --reverse --check -p1 "$patch_file" >/dev/null 2>&1; then
+      printf 'Already applied: %s\n' "$patch_name"
+      return
+    fi
+    git -C "$TOP/$project" apply --check -p1 "$patch_file" || die "Patch context conflict: $patch_name in $project"
+    git -C "$TOP/$project" apply -p1 "$patch_file"
+    printf 'Applied: %s -> %s\n' "$patch_name" "$project"
+  }
+
+  # Six patches with clean apply-check results, applied in disposable CI first.
+  apply_shared_patch packages/modules/Bluetooth bluetooth_a2dp_reconnect_after_profile_drop.patch
+  apply_shared_patch packages/modules/Wifi wifi_countrycode_chip_fallback.patch
+  apply_shared_patch packages/modules/Wifi wifi_softap_share_sta_channel.patch
+  apply_shared_patch frameworks/av codec2_mtk_dequeue_fence_leak.patch
+  apply_shared_patch packages/apps/FMRadio fmradio_rds_lp64_struct.patch
+  apply_shared_patch hardware/interfaces sensors_multihal_vendor_type.patch
+
+  printf 'Deferred: bluetooth_mtk_sniff_subrating.patch (global feature disable); bluetooth_mtk_stray_command_response.patch (HCI assertion behavior); wifi_mtk_configurechip_quirk.patch (wrong shared layer); livedisplay_sysfs_se_value.patch (needs Soong config parameterization).\n'
+  printf 'STOP: extract proprietary India blobs from exact M2103K19I stock firmware/device using device/xiaomi/camellia/extract-files.py.\n'
+  printf 'STOP: confirm India HWC/SKU and exact stock fingerprints before identity changes/build.\n'
 }
 
 build_tree() {
