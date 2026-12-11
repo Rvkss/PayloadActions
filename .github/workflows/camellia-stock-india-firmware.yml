@@ -198,13 +198,22 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/camellia-stock"
           {
-            for root in filesystem/system/etc/rsc filesystem/system_ext/etc/rsc filesystem/product/etc/rsc filesystem/vendor/etc/rsc filesystem/odm/etc/rsc filesystem/cust/etc/rsc; do
+            for root in filesystem/system/etc/rsc filesystem/system/system/etc/rsc filesystem/system_ext/etc/rsc filesystem/product/etc/rsc filesystem/vendor/etc/rsc filesystem/odm/etc/rsc filesystem/cust/etc/rsc; do
               [ -d "$root" ] || continue
               find "$root" -maxdepth 3 -type f -print | sort | while IFS= read -r f; do
                 echo "=== $f ==="
                 cat "$f"
               done
             done
+            echo
+            echo "RSC-related init/property references:"
+            for root in filesystem/system/etc/init filesystem/system/system/etc/init filesystem/system_ext/etc/init filesystem/vendor/etc/init filesystem/product/etc/init filesystem/odm/etc/init filesystem/cust/etc/init; do
+              [ -d "$root" ] || continue
+              grep -RInE 'ro\\.boot\\.rsc|current_rsc_path|medIATEK\\.rsc_name|/etc/rsc/' "$root" 2>/dev/null || true
+            done
+            echo
+            echo "RSC-named files:"
+            find filesystem -type f -iname '*rsc*' -print | sort || true
           } > india-rsc-profile-audit.txt
           echo "RSC profile files captured:"
           grep -c '^===' india-rsc-profile-audit.txt || true
