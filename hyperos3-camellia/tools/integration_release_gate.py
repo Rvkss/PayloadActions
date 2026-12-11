@@ -60,7 +60,7 @@ def main():
     ap.add_argument("--out", required=True)
     a=ap.parse_args()
     result=evaluate(load(a.policy),load(a.india_audit),load(a.device_tests))
-    Path(a.out).write_text(json.dumps(result,indent=2)+"\\n",encoding="utf-8")
+    Path(a.out).write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({"result":result["result"],"checks_passed":result["checks_passed"],
                       "checks_total":result["checks_total"],"flashable_zip_authorized":result["flashable_zip_authorized"]}))
     if not result["flashable_zip_authorized"]:
