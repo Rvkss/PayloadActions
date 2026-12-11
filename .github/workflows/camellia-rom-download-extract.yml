@@ -47,28 +47,45 @@ jobs:
             "${{ steps.urls.outputs.target_url }}"
           echo "01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af  lineage-23.2-20261208-UNOFFICIAL-camellia.zip" | sha256sum -c -
 
-      - name: Download HyperOS 3 donor from alternate Xiaomi mirrors
+      - name: Download HyperOS 3 donor (fastboot archive, recovery OTA fallback)
         shell: bash
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/rom-work"
-          FILE="beryl_in_global_images_OS3.0.303.0.WOQINXM_20261020.0000.00_16.0_in_d01576a00f.tgz"
-          PATH_PART="OS3.0.303.0.WOQINXM/$FILE"
+          FASTBOOT="beryl_in_global_images_OS3.0.303.0.WOQINXM_20261020.0000.00_16.0_in_d01576a00f.tgz"
+          OTA="beryl_in_global-ota_full-OS3.0.303.0.WOQINXM-user-16.0-ec2e1f86e6.zip"
           DOWNLOADED=0
           for HOST in cdnorg.d.miui.com bn.d.miui.com bigota.d.miui.com; do
-            URL="https://$HOST/$PATH_PART"
-            echo "Trying $HOST"
-            rm -f "$FILE"
-            if aria2c -x 4 -s 4 -k 1M --file-allocation=none --continue=false \
-              --connect-timeout=20 --timeout=60 --max-tries=2 --retry-wait=5 \
-              -o "$FILE" "$URL"; then
-              if echo "d01576a00fce56df137f5bb6e24a164f  $FILE" | md5sum -c -; then
+            URL="https://$HOST/OS3.0.303.0.WOQINXM/$FASTBOOT"
+            echo "Trying fastboot archive at $HOST (bounded attempt)"
+            rm -f "$FASTBOOT"
+            if timeout 18m aria2c -x 8 -s 8 -k 1M --file-allocation=none --continue=false \
+              --connect-timeout=15 --timeout=30 --max-tries=2 --retry-wait=5 \
+              -o "$FASTBOOT" "$URL"; then
+              if echo "d01576a00fce56df137f5bb6e24a164f  $FASTBOOT" | md5sum -c -; then
                 DOWNLOADED=1
-                echo "Donor verified from $HOST"
+                echo "DONOR_TYPE=fastboot" >> "$GITHUB_ENV"
                 break
               fi
             fi
           done
+          if [ "$DOWNLOADED" -ne 1 ]; then
+            echo "Fastboot archive unavailable/slow; falling back to Android 16 recovery OTA payload."
+            for HOST in cdnorg.d.miui.com bn.d.miui.com bigota.d.miui.com hugeota.d.miui.com; do
+              URL="https://$HOST/OS3.0.303.0.WOQINXM/$OTA"
+              echo "Trying recovery OTA at $HOST"
+              rm -f "$OTA"
+              if timeout 25m aria2c -x 8 -s 8 -k 1M --file-allocation=none --continue=false \
+                --connect-timeout=15 --timeout=30 --max-tries=2 --retry-wait=5 \
+                -o "$OTA" "$URL"; then
+                if echo "ec2e1f86e6513e25a040d09e48f88f8f  $OTA" | md5sum -c -; then
+                  DOWNLOADED=1
+                  echo "DONOR_TYPE=recovery" >> "$GITHUB_ENV"
+                  break
+                fi
+              fi
+            done
+          fi
           test "$DOWNLOADED" -eq 1
 
       - name: Extract both ROM archives
@@ -77,7 +94,11 @@ jobs:
           cd "$RUNNER_TEMP/rom-work"
           mkdir -p extracted/target-lineage extracted/donor-hyperos3
           unzip -q lineage-23.2-20261208-UNOFFICIAL-camellia.zip -d extracted/target-lineage
-          tar -xzf beryl_in_global_images_OS3.0.303.0.WOQINXM_20261020.0000.00_16.0_in_d01576a00f.tgz -C extracted/donor-hyperos3
+          if [ "$DONOR_TYPE" = "fastboot" ]; then
+            tar -xzf beryl_in_global_images_OS3.0.303.0.WOQINXM_20261020.0000.00_16.0_in_d01576a00f.tgz -C extracted/donor-hyperos3
+          else
+            unzip -q beryl_in_global-ota_full-OS3.0.303.0.WOQINXM-user-16.0-ec2e1f86e6.zip -d extracted/donor-hyperos3
+          fi
           echo "=== TARGET extracted file count ==="
           find extracted/target-lineage -type f | wc -l
           echo "=== DONOR extracted file count ==="
@@ -108,9 +129,18 @@ jobs:
             unzip -Z1 lineage-23.2-20261208-UNOFFICIAL-camellia.zip > target-zip-layout.txt
           fi
           SUPER="$(find extracted/donor-hyperos3 -type f -name super.img -print -quit)"
-          test -n "$SUPER"
-          ./lucky-arch -l "$SUPER" | tee donor-super-layout.txt
-          ./lucky-arch -v -o donor-logical "$SUPER"
+          DONOR_PAYLOAD="$(find extracted/donor-hyperos3 -type f -name payload.bin -print -quit)"
+          if [ -n "$SUPER" ]; then
+            ./lucky-arch -l "$SUPER" | tee donor-super-layout.txt
+            ./lucky-arch -v -o donor-logical "$SUPER"
+          elif [ -n "$DONOR_PAYLOAD" ]; then
+            echo "Recovery OTA payload found: $DONOR_PAYLOAD"
+            payload-dumper-go -o donor-logical "$DONOR_PAYLOAD"
+            find donor-logical -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort | tee donor-super-layout.txt
+          else
+            echo "No donor super.img or payload.bin found" >&2
+            exit 1
+          fi
           extract_fs() {
             local name="$1" img="$2" dest="$3" raw="$2" kind
             if file "$img" | grep -qi 'Android sparse image'; then
@@ -193,8 +223,14 @@ jobs:
           {
             echo "Target archive SHA256:"
             sha256sum lineage-23.2-20261208-UNOFFICIAL-camellia.zip
-            echo "Donor archive MD5:"
-            md5sum beryl_in_global_images_OS3.0.303.0.WOQINXM_20261020.0000.00_16.0_in_d01576a00f.tgz
+            echo "Donor type: $DONOR_TYPE"
+            if [ "$DONOR_TYPE" = "fastboot" ]; then
+              echo "Donor archive MD5:"
+              md5sum beryl_in_global_images_OS3.0.303.0.WOQINXM_20261020.0000.00_16.0_in_d01576a00f.tgz
+            else
+              echo "Donor recovery OTA MD5:"
+              md5sum beryl_in_global-ota_full-OS3.0.303.0.WOQINXM-user-16.0-ec2e1f86e6.zip
+            fi
             echo "Target extracted files:"
             find extracted/target-lineage -type f | sort
             echo "Donor extracted files:"
