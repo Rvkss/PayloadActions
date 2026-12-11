@@ -85,6 +85,7 @@ jobs:
           cat "$RUNNER_TEMP/camellia-applied-patches.txt"
       - name: Capture source identity, applied patches and deferred decisions
         run: |
+          set -euo pipefail
           cd "$RUNNER_TEMP/camellia-android16"
           {
             echo '# Partial source sync and integration result'
