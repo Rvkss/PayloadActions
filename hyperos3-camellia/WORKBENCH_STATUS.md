@@ -12,4 +12,6 @@ Updated: 2026-12-11
 - No full source sync, proprietary India blob extraction, actual framework/app merge, ROM compilation, boot test or hardware test has been completed.
 - The current Actions runner and this execution environment are undersized for a full Android build. Full build still needs a qualified x86_64 Linux host with at least 64 GiB RAM and about 400 GiB free fast storage.
 - GitHub integration exposes repository read/write, branch and file operations but no repository-creation operation. This is an isolated branch inside `Rvkss/PayloadActions`, not a separate standalone repository.
-- The orchestration script intentionally stops rather than attempting source sync/build on an undersized host. It also requires proprietary blobs from the exact India M2103K19I stock firmware/device.
+- A read-only ADB helper now captures India model/SKU, stock build, vendor fingerprint, hardware/RSC and boot-state properties without collecting serial numbers or changing partitions: `tools/capture-camellia-india-identity.sh`.
+- A separate GitHub Actions job is syncing the eight device-specific source projects in parallel; it will apply the 4GB patch in the partial tree and upload a source-identity review artifact if sync succeeds. Run: https://github.com/Rvkss/PayloadActions/actions/runs/48819410699.
+- The orchestration script intentionally stops rather than attempting a full source sync/build on an undersized host. It also requires proprietary blobs from the exact India M2103K19I stock firmware/device.
