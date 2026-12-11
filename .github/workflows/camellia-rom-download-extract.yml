@@ -22,14 +22,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y aria2 p7zip-full unzip jq python3
 
-      - name: Resolve exact source URLs
+      - name: Resolve target release
         id: urls
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/rom-work"
           cd "$RUNNER_TEMP/rom-work"
-
           curl -fL --retry 5 --retry-delay 3 \
             https://api.github.com/repos/cristidclxvi/android_device_xiaomi_camellia/releases/tags/23.2-20261208 \
             -o target-release.json
@@ -37,12 +36,6 @@ jobs:
           test -n "$TARGET_URL"
           test "$TARGET_URL" != "null"
           echo "target_url=$TARGET_URL" >> "$GITHUB_OUTPUT"
-
-          DONOR_FILE="beryl_in_global_images_OS3.0.302.0.WOQINXM_20260828.0000.00_16.0_in_b525445131.tgz"
-          DONOR_URL="https://bigota.d.miui.com/OS3.0.302.0.WOQINXM/$DONOR_FILE"
-          echo "donor_url=$DONOR_URL" >> "$GITHUB_OUTPUT"
-          curl -IL --connect-timeout 15 --max-time 60 "$DONOR_URL"
-          echo "Resolved donor via Xiaomi CDN."
 
       - name: Download target Android 16 ROM
         run: |
@@ -54,15 +47,29 @@ jobs:
             "${{ steps.urls.outputs.target_url }}"
           echo "01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af  lineage-23.2-20261208-UNOFFICIAL-camellia.zip" | sha256sum -c -
 
-      - name: Download HyperOS 3 donor fastboot ROM
+      - name: Download HyperOS 3 donor from alternate Xiaomi mirrors
+        shell: bash
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/rom-work"
-          aria2c -x 8 -s 8 -k 1M --file-allocation=none --continue=true \
-            --max-tries=8 --retry-wait=10 \
-            -o beryl_in_global_images_OS3.0.302.0.WOQINXM_20260828.0000.00_16.0_in_b525445131.tgz \
-            "${{ steps.urls.outputs.donor_url }}"
-          echo "b5254451312583db4d80a560c3272c59  beryl_in_global_images_OS3.0.302.0.WOQINXM_20260828.0000.00_16.0_in_b525445131.tgz" | md5sum -c -
+          FILE="beryl_in_global_images_OS3.0.302.0.WOQINXM_20260828.0000.00_16.0_in_b525445131.tgz"
+          PATH_PART="OS3.0.302.0.WOQINXM/$FILE"
+          DOWNLOADED=0
+          for HOST in cdnorg.d.miui.com bn.d.miui.com bigota.d.miui.com; do
+            URL="https://$HOST/$PATH_PART"
+            echo "Trying $HOST"
+            rm -f "$FILE"
+            if aria2c -x 4 -s 4 -k 1M --file-allocation=none --continue=false \
+              --connect-timeout=20 --timeout=60 --max-tries=2 --retry-wait=5 \
+              -o "$FILE" "$URL"; then
+              if echo "b5254451312583db4d80a560c3272c59  $FILE" | md5sum -c -; then
+                DOWNLOADED=1
+                echo "Donor verified from $HOST"
+                break
+              fi
+            fi
+          done
+          test "$DOWNLOADED" -eq 1
 
       - name: Extract both ROM archives
         run: |
@@ -103,7 +110,3 @@ jobs:
           name: camellia-rom-extraction-inventory
           path: ${{ runner.temp }}/rom-work/rom-source-inventory.txt
           retention-days: 14
-
-# Trigger cloud extraction workflow run.
-
-# Retry with Xiaomi CDN URL.
