@@ -95,7 +95,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/rom-work"
           sudo apt-get update
-          sudo apt-get install -y erofs-utils android-sdk-libsparse-utils file golang-go aapt
+          sudo apt-get install -y erofs-utils e2fsprogs android-sdk-libsparse-utils file golang-go aapt
           go install github.com/ssut/payload-dumper-go@v2.1.0
           export PATH="$(go env GOPATH)/bin:$PATH"
           curl -fL --retry 4 -o lucky-arch https://github.com/soe1hom-arch/lucky-arch/releases/download/v1.1.0/lucky-arch-linux-amd64
@@ -119,9 +119,13 @@ jobs:
             fi
             kind="$(file -b "$raw")"
             echo "$name: $kind"
+            mkdir -p "$dest"
             if echo "$kind" | grep -qi 'EROFS'; then
-              mkdir -p "$dest"
               ( cd "$dest" && fsck.erofs --extract "$raw" )
+            elif echo "$kind" | grep -Eqi 'ext[234] filesystem'; then
+              debugfs -R "rdump / $dest" "$raw" >/dev/null
+            else
+              echo "Unsupported filesystem for $name; image retained without extraction"
             fi
           }
           for part in system system_ext product vendor odm; do
