@@ -102,3 +102,18 @@ The 11 path-coverage misses are:
 Interpretation: this is a path-presence audit, not a content-equivalence or bootability test. The missing connectivity entries are especially important because the camellia tree history documents a matched Bluetooth/MCU/Wi-Fi firmware "gold" set. Trace the exact proprietary-files revision and firmware provenance before deciding whether the stock India archive is the right source for these files. Do not silently substitute arbitrary versions; maintain a single matched set and compare SHA-1/SHA-256 against the tree's expected pins. The three audio parameter files also need provenance review before classifying as optional or unnecessary.
 
 The audit's ext4 extraction emitted non-fatal ownership/permission warnings for files under `product/usr/srec`, but the workflow continued, generated the report and uploaded it successfully. Treat file ownership metadata as incomplete for those paths; file path coverage is still useful but not a full filesystem fidelity proof.
+
+
+## ROM source archive verification (2026-12-11)
+
+Earlier download/extraction workflow run: https://github.com/Rvkss/PayloadActions/actions/runs/48758135211
+Artifact: https://github.com/Rvkss/PayloadActions/actions/runs/48758135211/artifacts/16511715794
+
+The workflow verified:
+- Target LineageOS 23.2 ZIP SHA-256: `01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af`; its ZIP contains `payload.bin`.
+- HyperOS 3 donor fastboot archive MD5: `d01576a00fce56df137f5bb6e24a164f`; archive is `beryl_in_global_images_OS3.0.303.0.WOQINXM_20261020.0000.00_16.0_in_d01576a00f.tgz`.
+- Donor archive inventory contains `super.img`, `boot.img`, `vendor_boot.img`, `dtbo.img`, `md1img.img`, `tee.img`, `scp.img`, `sspm.img`, `lk.img`, and other board-specific images. These are inventory observations only; all donor board-specific images remain prohibited for camellia flashing/transplant.
+- This earlier workflow extracted the source archives and generated a file inventory; it did not yet extract the target payload partitions or donor super logical filesystems.
+
+Enhanced deep extraction run: https://github.com/Rvkss/PayloadActions/actions/runs/48761314063
+At the latest poll, the target ZIP download and tool installation had succeeded, while the HyperOS donor download was still running. The subsequent payload/super extraction, filesystem extraction, component inventory and compatibility comparison steps had not started. Do not claim that the ROM filesystems or APKs have been extracted until this run completes and artifacts are inspected.
