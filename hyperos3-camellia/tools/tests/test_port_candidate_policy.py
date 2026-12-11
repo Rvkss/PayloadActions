@@ -1,4 +1,7 @@
+import sys
 import unittest
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from port_candidate_policy import build_report
 
 class PortCandidatePolicyTests(unittest.TestCase):
