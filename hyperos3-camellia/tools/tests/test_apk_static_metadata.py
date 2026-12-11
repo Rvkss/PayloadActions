@@ -121,17 +121,22 @@ uses-permission-sdk-23: name='android.permission.CAMERA'
             self.assertEqual(archive_native_abis(apk),["arm64-v8a"])
 
     @patch("apk_static_metadata.subprocess.run")
-    def test_inspect_preserves_partial_output_on_nonzero_aapt_exit(self, run):
+    def test_binary_manifest_fallback_completes_partial_aapt_metadata(self, run):
         run.side_effect = [
             Mock(stdout="package: name='com.example.partial' versionCode='7'\nsdkVersion:'36'\nuses-permission: name='android.permission.CAMERA'\nERROR: resource table warning", returncode=1),
             Mock(stdout="uses-permission: name='android.permission.INTERNET'\n", returncode=1),
         ]
-        got = inspect(pathlib.Path("partial.apk"), "aapt")
+        with tempfile.TemporaryDirectory() as td:
+            apk=pathlib.Path(td)/"partial.apk"
+            with zipfile.ZipFile(apk,"w") as zf:
+                zf.writestr("AndroidManifest.xml",make_axml())
+            got = inspect(apk, "aapt")
         self.assertEqual(got["package_name"], "com.example.partial")
         self.assertEqual(got["min_sdk"], "36")
         self.assertEqual(got["requested_permissions"], [
             "android.permission.CAMERA", "android.permission.INTERNET"])
-        self.assertTrue(got["metadata_partial"])
+        self.assertEqual(got["manifest_fallback"], "binary_axml")
+        self.assertFalse(got["metadata_partial"])
         self.assertEqual(got["aapt_exit_codes"], {"badging":1,"permissions":1,"xmltree":None})
 
 if __name__ == "__main__":
