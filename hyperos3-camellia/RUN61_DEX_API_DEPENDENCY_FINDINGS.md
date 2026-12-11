@@ -54,3 +54,29 @@ The donor Beryl hardware stack remains incompatible with camellia (MT6855/kernel
 The next compatibility pass maps every missing MIUI class back to the donor provider JAR, so we can see which API libraries form the smallest dependency sets. Even that provider map will be a review aid, not proof that donor framework JARs can be safely copied.
 
 Automatic merge remains disabled. Flashable ZIP remains unauthorized.
+
+
+## Refreshed parser and dependency audit (workflow run 76, 2026-12-11)
+
+This update supersedes the earlier APK/DEX counts above where they differ. The newer extraction used the improved parser that reads both DEX and ordinary JVM `.class` entries in framework JARs and treats resource-only APKs as normal rather than DEX failures.
+
+- Target: 159 APK paths, all 159 package identities parsed; 0 parse errors and 0 partial metadata.
+- Donor: 358 APK paths; 354 non-empty APKs parsed, 4 zero-byte stubs identified; 287 unique package identities; 0 metadata parse errors and 0 partial metadata.
+- Framework JARs: target 45, donor 146. Target framework class definitions: 61,039; donor framework class definitions: 29,196; donor Xiaomi/MIUI framework class definitions indexed: 7,215.
+- 133 donor APKs contain Xiaomi/MIUI DEX type references.
+- DEX dependency scan errors: 0 target archive errors, 0 framework JAR errors. The only four donor APK archive errors are the same four zero-byte stubs already explicitly identified by the APK metadata parser; they are not usable apps.
+
+The first-wave queue remains **review only**:
+| Candidate | Missing target MIUI/framework types | Requested permissions |
+|---|---:|---:|
+| Sound Recorder | 9 | 61 |
+| Theme Manager | 23 | 72 |
+| File Manager | 20 | 76 |
+| Gallery | 37 | 85 |
+| HyperOS Wallpaper | 19 | 53 |
+
+The largest provider buckets are `miui-framework.jar`, `miui-services.jar`, `xiaomi-framework.jar`, `mi-conscrypt.jar`, `NetworkBoost.jar`, `miui-cameraopt.jar` and `mi-okhttp.jar`. These are framework/service dependencies, not standalone app libraries. Adding them wholesale would introduce cross-device services, permissions, SELinux, native and binder dependencies that have not been reconciled.
+
+**Decision unchanged:** no donor APK, framework JAR, native library, overlay, init script or permission XML is approved for direct copying. The five candidates are not installation approvals; all have substantial permission surfaces and missing MIUI APIs. SystemUI, Settings, Camera, Gallery, Security, telephony and launcher remain blocked pending dependency and hardware review.
+
+Artifact: `camellia-rom-extraction-inventory`, workflow run 76, artifact ID `16524696106`. Static analysis only; no files were copied into a ROM.
