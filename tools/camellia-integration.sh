@@ -31,12 +31,13 @@ preflight() {
 sync_tree() {
   preflight
   mkdir -p "$TOP"
+  cd "$TOP"
   if [[ ! -d "$TOP/.repo" ]]; then
-    repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs -d "$TOP"
+    repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs
   fi
   mkdir -p "$TOP/.repo/local_manifests"
   install -m 0644 "$MANIFEST" "$TOP/.repo/local_manifests/camellia.xml"
-  repo -C "$TOP" sync -c --no-clone-bundle --no-tags -j8
+  repo sync -c --no-clone-bundle --no-tags -j8
   mkdir -p "$TOP/prebuilts/clang/host/linux-x86-r383902"
   touch "$TOP/prebuilts/clang/host/linux-x86-r383902/.find-ignore"
   printf 'SOURCE SYNC COMPLETE. No proprietary blobs or donor binaries were inserted.\n'
