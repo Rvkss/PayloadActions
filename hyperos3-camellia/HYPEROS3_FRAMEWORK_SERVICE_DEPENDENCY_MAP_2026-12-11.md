@@ -80,6 +80,21 @@ All 9 classes map to miui-framework.jar: MiuiAudioPlaybackRecorder, Xiaomi accou
 
 The audit lists both system/framework and system_ext/framework copies for several provider JARs. These copies have identical class counts in the summary and are not additive missing-class totals. Do not install duplicate JARs into both partitions just because the inventory lists both locations. A class being found in donor miui-framework.jar does not prove the entire JAR is self-contained; it may rely on miui-services.jar, native libraries, permissions, service registration and SELinux policy.
 
+## Donor-side service APK and privilege inventory
+
+The extracted component inventory confirms that several likely service providers are separate APKs, not merely framework JARs:
+
+| Component | Donor path | Manifest-level evidence | Integration status |
+|---|---|---|---|
+| Joyose | mi_ext/product/app/Joyose/Joyose.apk | Package com.xiaomi.joyose; declares vendor permissions miui.permission.JOYOSE and xiaomi.permission.joyose.*; requests WRITE_SECURE_SETTINGS, QUERY_ALL_PACKAGES, and PowerKeeper/Security Center permissions | Not approved; requires signer, exported component, service, permission owner and SELinux mapping |
+| MiAONServiceV | mi_ext/product/app/MiAONServiceV/MiAONServiceV.apk | Package com.xiaomi.aon; requests WAKE_LOCK and Xiaomi analytics permission | Not approved; AON APIs may require compatible sensor/always-on hardware and daemon |
+| MiShareGlobal | product/priv-app/MIShareGlobal/MIShareGlobal.apk | Package com.miui.mishare.connectivity; requests privileged Bluetooth, OVERRIDE_WIFI_CONFIG, STATUS_BAR, NETWORK_SETTINGS, TETHER_PRIVILEGED, READ_FRAME_BUFFER and custom MiShare/continuity permissions | Not approved; broad privileged surface and matching Bluetooth/Wi-Fi/mirror services required |
+| MiSightService | system/app/MiSightService/MiSightService.apk (duplicate also under system_ext) | Package com.miui.misightservice; boot receiver, network permissions, REBOOT, voice-trigger permission and custom BIND_SERVICE/diagnosis permissions | Not approved; daemon/init configuration and signature/SELinux rules not mapped |
+
+These are manifest strings from static metadata, not verified protection levels or successful grants. A requested permission may be signature/privileged and require the exact platform signer or an explicit platform permission definition and allowlist. A privileged APK placement alone does not satisfy signature permissions. Do not install these service APKs as a bundle.
+
+The component inventory also contains donor-side cameraopt configuration, init files, permission XMLs and native libraries (for example init.miui.cameraopt.rc, miui-cameraopt.xml, libcameraopt.so and libcameraopt_jni.so), plus MiSight init/config and native payloads. Their presence shows that framework references are part of a larger system integration package. It does not show that these files are compatible with camellia; cameraopt in particular must remain donor-only until MT6833 camera pipeline and target SELinux/VINTF mapping are established.
+
 ## Required service-level follow-up
 
 For every candidate API family, the next pass must establish:
