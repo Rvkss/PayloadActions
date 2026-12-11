@@ -117,3 +117,11 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - Added the donor `mi_ext` logical partition to the read-only extraction loop. This partition can contain Xiaomi-specific extensions and must be inventoried as a donor userspace source; it is not automatically approved for porting.
 - Workflow file commits: `0bf20a1655dd0f22ab453aa3575779f5f686278b` (absolute image paths) and `60e02023c91c9e4693f7aa05b81c1850478321a6` (tool lookup hardening and mi_ext coverage).
 - The GitHub connector did not expose a workflow-dispatch action, and no push-triggered run was returned for these commits. Therefore the corrected extraction has not yet been re-executed and no component inventory artifact is claimed. Next verification is to run the workflow and confirm non-empty target/donor filesystem trees before trusting any APK or framework comparison.
+
+
+## 2026-12-11 — APK dependency metadata tooling
+- Added `tools/apk_static_metadata.py` to turn `aapt dump badging` and `aapt dump permissions` output into structured per-APK records: package name, version, min/target SDK, requested permissions, shared-library declarations and native ABI declarations. Tool records explicitly mark signing certificate, shared UID, privileged allowlist, framework API compatibility, native dependency resolution and runtime behavior as unproven.
+- Added unit tests for package/SDK/permission/native ABI parsing and permission deduplication. Test import path was corrected so the test can be run from the tests directory or discovery runner.
+- Updated the extraction workflow to checkout the audit scripts and emit separate target/donor APK metadata JSON files alongside the original raw aapt output. The script path is explicitly rooted at `GITHUB_WORKSPACE` because the analysis step changes directory into the temporary ROM work directory.
+- Commits: `3f5ba54` (parser), `6478f5e` (tests), `4479509` (test import path), `3c61f50` and `adcc2ac` (workflow integration/path correction).
+- This is static metadata only. It does not validate signatures, Xiaomi framework APIs, privileged permission allowlists, SELinux, native linker dependencies or runtime compatibility. No APK is approved for copying or installation by this report.
