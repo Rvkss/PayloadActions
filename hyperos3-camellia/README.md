@@ -44,6 +44,10 @@ Run `python3 tools/audit_rom_inputs.py --donor /path/to/beryl_fastboot.tgz --tar
 
 The script is read-only: it checks the donor MD5, inventories both archives, flags protected donor partitions, and writes a JSON report. It does not extract, modify, flash, or build a ROM.
 
+After the ROM filesystems have been extracted in a suitable Linux workspace, inventory APKs, framework JARs, overlays, permission XMLs and native libraries with `python3 tools/rom_inventory.py /path/to/extracted/rom --out donor_inventory.json --hash`. Run it separately on donor and target trees, then compare the JSON reports. It does not modify the extracted trees.
+
+See `COMPATIBILITY_MATRIX.md` for the current component decisions and release gates.
+
 ## Target baseline notes
 
 The published camellia 23.2 tree reports boot, telephony, 5G, VoLTE, cameras, Wi-Fi, Bluetooth, fingerprint and sensors working on its tested M2103K19C device. The Redmi Note 10T India SKU M2103K19I is listed as untested. These results do not guarantee Jio 5G or VoLTE on the user's handset. Its installation guide requires MIUI 14 V14.0.x firmware; the proprietary blobs are from V14.0.6.0.TKSMIXM, so the user's India build V14.0.6.0.TKSINXM needs SKU/firmware comparison before any flash. This project therefore keeps the device-specific MIUI 14 firmware/vendor foundation.
