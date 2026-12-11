@@ -74,11 +74,15 @@ def main() -> int:
         except Exception as exc: errors.append({"path": apk.as_posix(), "error": str(exc)})
     report = {"mode": "static_apk_triage_not_compatibility_approval",
               "root": str(args.root), "apk_count": len(results),
-              "error_count": len(errors), "apks": results, "errors": errors}
+              "error_count": len(errors), "complete": not errors, "apks": results, "errors": errors}
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"apk_count": len(results), "error_count": len(errors),
                       "output": str(args.out)}, indent=2))
-    return 0 if not errors else 1
+    # Preserve partial findings and allow the workflow to publish the error list.
+    # A non-zero exit here previously discarded the entire ROM inventory artifact.
+    if errors:
+        print("Sample APK inspection errors:", json.dumps(errors[:5], indent=2))
+    return 0
 
 
 if __name__ == "__main__":
