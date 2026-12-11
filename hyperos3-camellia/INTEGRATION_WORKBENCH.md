@@ -10,7 +10,7 @@ Build an Android 16 LineageOS 23.2 base for Redmi Note 10T 5G India (`camellia`,
 - Static APK signer, DEX framework-reference, ELF dependency, permission and service dependency audits.
 - Device-tree local manifest and source-sync recipe.
 - India MIUI 14 V14.0.6.0.TKSINXM blob path audit; 8 connectivity firmware hashes differ from Global pins.
-- 4 GB Dalvik profile patch prepared but not applied to a synced tree.
+- 4 GB Dalvik profile patch applied successfully in the disposable Android 16 source tree during CI source-integration run 48820634112.
 
 See the reports under `hyperos3-camellia/` on the parent branch.
 
@@ -46,4 +46,4 @@ bash tools/camellia-integration.sh build
 The script requires explicit local India blob extraction and never downloads or inserts proprietary firmware from the donor. See `SOURCE_SYNC_AND_BUILD.md` for the pinned source and patch details.
 
 ## Honest current status
-The workbench and guarded orchestration are committed. No full source sync, source-tree patch application, framework merge, ROM compilation, boot test or device test has been completed in this environment. This branch is not a ROM release.
+The pinned LineageOS 23.2 partial source sync completed successfully in CI run 48820634112. The 4GB heap patch and six selected shared fixes applied cleanly in the disposable source tree; source identity and patch report artifact was uploaded. This is a partial source integration result, not a complete Android source sync/build or ROM release. No HyperOS framework merge, ROM compilation, boot test or device test has been completed.
