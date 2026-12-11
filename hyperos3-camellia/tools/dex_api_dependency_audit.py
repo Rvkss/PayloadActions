@@ -102,10 +102,36 @@ def scan_tree(root: Path, suffixes: tuple[str, ...]):
             errors.append({"path":path.as_posix(),"errors":errs})
     return all_defs, errors, count
 
+def scan_framework_owners(root: Path):
+    owners, errors, jar_count = {}, [], 0
+    for path in sorted(root.rglob("*.jar")):
+        if not path.is_file():
+            continue
+        jar_count += 1
+        _, defined, errs = scan_archive(path)
+        if errs:
+            errors.append({"path":path.as_posix(),"errors":errs})
+        for descriptor in defined:
+            if descriptor.startswith(VENDOR_PREFIXES):
+                owners.setdefault(descriptor, []).append(path.relative_to(root).as_posix())
+    return owners, errors, jar_count
+
+def summarize_providers(missing_classes: set[str], owners: dict[str, list[str]]) -> list[dict]:
+    counts = {}
+    samples = {}
+    for descriptor in missing_classes:
+        for jar in owners.get(descriptor, []):
+            counts[jar] = counts.get(jar, 0) + 1
+            samples.setdefault(jar, []).append(descriptor)
+    return [{"jar":jar,"missing_class_count":count,
+             "sample_classes":sorted(samples[jar])[:12]}
+            for jar,count in sorted(counts.items(),key=lambda x:(-x[1],x[0]))[:20]]
+
 def audit(target_root: Path, donor_root: Path, donor_apk_report: dict) -> dict:
     target_defs, target_errors, target_count = scan_tree(target_root, (".jar", ".apk"))
     target_fw, target_fw_errors, target_fw_count = scan_tree(target_root, (".jar",))
     donor_fw, donor_fw_errors, donor_fw_count = scan_tree(donor_root, (".jar",))
+    donor_fw_owners, donor_fw_owner_errors, _ = scan_framework_owners(donor_root)
     rows, apk_errors = [], []
     metadata = {x.get("path"):x for x in donor_apk_report.get("apks", [])}
     for apk in sorted(donor_root.rglob("*.apk")):
@@ -123,6 +149,7 @@ def audit(target_root: Path, donor_root: Path, donor_apk_report: dict) -> dict:
                 "vendor_type_refs":len(vendor_refs),
                 "donor_framework_vendor_refs":len(donor_fw_refs),
                 "missing_from_target_framework":sorted(missing_fw),
+                "missing_class_provider_jars":summarize_providers(missing_fw, donor_fw_owners),
                 "unresolved_vendor_refs_in_target_all":sorted(unresolved),
                 "dex_errors":errs,
                 "static_review_only":True,
@@ -140,6 +167,9 @@ def audit(target_root: Path, donor_root: Path, donor_apk_report: dict) -> dict:
         "target_scan_errors":target_errors,
         "target_framework_scan_errors":target_fw_errors,
         "donor_framework_scan_errors":donor_fw_errors,
+        "donor_framework_owner_scan_errors":donor_fw_owner_errors,
+        "donor_framework_vendor_class_count":len(donor_fw_owners),
+        "donor_framework_vendor_class_provider_summary":summarize_providers(set(donor_fw_owners), donor_fw_owners),
         "donor_apk_scan_errors":apk_errors,
         "apk_count_with_vendor_type_refs":len(rows),
         "limitations":[
