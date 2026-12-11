@@ -1,67 +1,103 @@
-name: LineageOS 23.2 Inspect & Prep
+name: LineageOS 23.2 (Android 16) Inspect & Prep
 
 on:
   workflow_dispatch:
     inputs:
       rom_url:
-        description: "Optional custom ROM zip URL (blank for latest)"
+        description: "Optional direct ROM ZIP URL (blank uses the pinned Android 16 release)"
         required: false
         default: ""
+
+permissions:
+  contents: read
 
 jobs:
   inspect:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y unzip jq file erofs-utils android-sdk-libsparse-utils
+          sudo apt-get install -y curl unzip jq file erofs-utils android-sdk-libsparse-utils
+
+      - name: Resolve pinned LineageOS 23.2 ROM
+        id: rom
+        env:
+          CUSTOM_ROM_URL: ${{ inputs.rom_url }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CUSTOM_ROM_URL" ]; then
+            ROM_URL="$CUSTOM_ROM_URL"
+          else
+            # Pin Android 16 explicitly. Do not use /releases/latest:
+            # the latest device release may be Android 17.
+            ROM_URL=$(curl -fsSL https://api.github.com/repos/cristidclxvi/android_device_xiaomi_camellia/releases/tags/23.2-20261208 \
+              | jq -er '.assets[] | select(.name | endswith(".zip")) | .browser_download_url' | head -n1)
+          fi
+          test -n "$ROM_URL"
+          echo "url=$ROM_URL" >> "$GITHUB_OUTPUT"
+          echo "Selected ROM URL: $ROM_URL"
+
+      - name: Download and verify ROM archive
+        env:
+          ROM_URL: ${{ steps.rom.outputs.url }}
+          CUSTOM_ROM_URL: ${{ inputs.rom_url }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --retry-all-errors "$ROM_URL" -o rom.zip
+          unzip -tq rom.zip
+          if [ -z "$CUSTOM_ROM_URL" ]; then
+            echo "01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af  rom.zip" | sha256sum -c -
+          fi
+          unzip -Z1 rom.zip | tee rom-file-list.txt
+          unzip -Z1 rom.zip | grep -qx 'payload.bin' || {
+            echo "ERROR: payload.bin missing; refusing to continue."
+            exit 1
+          }
+          unzip -o rom.zip payload.bin
 
       - name: Download payload-dumper-go
         run: |
-          URL=$(curl -s https://api.github.com/repos/ssut/payload-dumper-go/releases/latest \
-            | jq -r '.assets[] | select(.name | test("linux_amd64\\.tar\\.gz$")) | .browser_download_url' | head -n1)
-          curl -L "$URL" -o pd.tar.gz
+          set -euo pipefail
+          URL=$(curl -fsSL https://api.github.com/repos/ssut/payload-dumper-go/releases/latest \
+            | jq -er '.assets[] | select(.name | test("linux_amd64\\.tar\\.gz$")) | .browser_download_url' | head -n1)
+          test -n "$URL"
+          curl -fL --retry 3 "$URL" -o pd.tar.gz
           tar -xzf pd.tar.gz payload-dumper-go
           chmod +x payload-dumper-go
 
-      - name: Fetch LineageOS 23.2 ROM zip
+      - name: Extract all payload partitions
         run: |
-          ROM_URL="${{ github.event.inputs.rom_url }}"
-          if [ -z "$ROM_URL" ]; then
-            ROM_URL=$(curl -s https://api.github.com/repos/cristidclxvi/android_device_xiaomi_camellia/releases/latest \
-              | jq -r '.assets[] | select(.name | endswith(".zip")) | .browser_download_url' | head -n1)
-          fi
-          echo "Downloading: $ROM_URL"
-          curl -L "$ROM_URL" -o rom.zip
-          unzip -o rom.zip payload.bin
-
-      - name: Unpack payload.bin & Inspect
-        run: |
+          set -euo pipefail
           mkdir -p out
           ./payload-dumper-go -o out payload.bin
           echo "=== EXTRACTED IMAGES ==="
-          ls -lh out/
+          find out -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
           echo "=== FILESYSTEM TYPES ==="
-          file out/system.img out/product.img out/system_ext.img out/vendor.img || true
+          for image in out/*.img; do
+            [ -e "$image" ] || continue
+            file "$image"
+          done | tee filesystem-report.txt
+          echo "=== REQUIRED IMAGE PRESENCE ==="
+          for image in boot.img dtbo.img vbmeta.img system.img system_ext.img product.img vendor.img; do
+            if [ -f "out/$image" ]; then
+              echo "FOUND $image"
+            else
+              echo "NOT PRESENT: $image"
+            fi
+          done | tee partition-report.txt
 
-      - name: Fetch Fossify Gallery & Auxio APKs
-        run: |
-          mkdir -p apps
-          GAL_URL=$(curl -s https://api.github.com/repos/FossifyOrg/Gallery/releases/latest \
-            | jq -r '.assets[] | select(.name | test("arm64-v8a-release\\.apk$")) | .browser_download_url' | head -n1)
-          AUX_URL=$(curl -s https://api.github.com/repos/OxygenCobalt/Auxio/releases/latest \
-            | jq -r '.assets[] | select(.name | endswith(".apk")) | .browser_download_url' | head -n1)
-          curl -L "$GAL_URL" -o apps/FossifyGallery.apk
-          curl -L "$AUX_URL" -o apps/Auxio.apk
-          ls -lh apps/
-
-      - name: Upload APKs & Boot Images
+      - name: Upload ROM inspection bundle
         uses: actions/upload-artifact@v4
         with:
-          name: camellia-prep
+          name: camellia-lineage-23.2-android16-inspection
           path: |
-            apps/
-            out/boot.img
-            out/dtbo.img
-            out/vbmeta.img
+            rom.zip
+            rom-file-list.txt
+            payload.bin
+            out/
+            filesystem-report.txt
+            partition-report.txt
+          if-no-files-found: error
+          retention-days: 14
