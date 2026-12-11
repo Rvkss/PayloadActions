@@ -6,6 +6,7 @@ Status: donor candidate identified from a firmware index that points to Xiaomi C
 
 - Device: Redmi Note 14 5G / POCO M7 Pro 5G
 - Codename: `beryl`
+- SoC: MediaTek Dimensity 7025-Ultra (Xiaomi India specification)
 - Region: India / INXM
 - OS: HyperOS 3.0, Android 16
 - Build: `OS3.0.302.0.WOQINXM`
@@ -18,7 +19,7 @@ The firmware index describes this as an official Xiaomi CDN download, but it doe
 
 ## Why this donor
 
-It is a same-brand, same-India-region, Android 16 HyperOS 3 package on a MediaTek device. It is suitable for investigating portable Xiaomi framework resources and apps. It is **not** a hardware-compatible ROM base: beryl uses different hardware from camellia, so no beryl kernel, boot chain, vendor, modem, firmware, DTBO, fstab, init, HAL or device overlay should be copied to camellia.
+It is a same-brand, same-India-region, Android 16 HyperOS 3 package on a MediaTek device. Xiaomi specifies the donor as Dimensity 7025-Ultra, while camellia is MT6833 / Dimensity 700: these are different SoC platforms, not interchangeable device trees. It is suitable for investigating portable Xiaomi framework resources and apps only. It is **not** a hardware-compatible ROM base: no beryl kernel, boot chain, vendor, modem, firmware, DTBO, fstab, init, HAL, display/camera overlay or device configuration should be copied to camellia.
 
 ## Required inventory before port decisions
 
