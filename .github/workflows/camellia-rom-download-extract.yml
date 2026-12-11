@@ -7,7 +7,11 @@ on:
       - hyperos3-camellia-port
     paths:
       - ".github/workflows/camellia-rom-download-extract.yml"
-      - "hyperos3-camellia/tools/**"
+      - "hyperos3-camellia/tools/apk_static_metadata.py"
+      - "hyperos3-camellia/tools/compare_apk_metadata.py"
+      - "hyperos3-camellia/tools/port_candidate_policy.py"
+      - "hyperos3-camellia/tools/rank_apk_port_candidates.py"
+      - "hyperos3-camellia/tools/dex_api_dependency_audit.py"
 
 permissions:
   contents: read
