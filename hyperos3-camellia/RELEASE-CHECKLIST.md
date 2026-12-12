@@ -3,7 +3,7 @@
 ## Phase 1 — Magisk UI module (API 36)
 
 - **Run #13:** its exact workflow result is not independently verified in the available run records; do not treat it as a pass.
-- **Run #14:** `48974159442` — **SUCCESS**. Stages 1A, 1B, 1C, 1D, 2E and 2F completed successfully.
+- **Final verification — Run #17:** `48977277641` on commit `301cafdda5d0599fdc0c91035a3f0d5b30460d7b` — **SUCCESS**. All six stages (1A, 1B, 1C, 1D, 2E and 2F) passed.
 - Emulator `idmap2 create --policy product` results against the cached LineageOS 23.2 target:
   - SystemUI: **10 mapped entries** (12 expected in the overlay set; 2 did not map).
   - Settings: **14 mapped entries** (14 expected; all mapped).
@@ -20,26 +20,29 @@ Pinned target revisions in the branch manifests and patch-validation workflow:
 - `packages/apps/Settings`: `252409ee930c9f002fe63f7abc339cb61897e63a`
 - `device/xiaomi/camellia`: `b66891910372565684035903164a1aadb916cd69`
 
-Patch validation run `48975286292` cloned all three exact revisions successfully, then **FAILED on patch 0001** with `error: camellia/device.mk: No such file or directory`. The validator invokes patch 0001 with `-p3`, while its header path is `device/xiaomi/camellia/device.mk`; the resulting path is `camellia/device.mk`, which is not at the root of the cloned device tree. **0001 is not validated as passing; 0002–0007 were not reached and remain unvalidated by this run.** Do not describe the seven-patch set as passed.
+Final patch validation — **Run #5:** `48977277684` on commit `301cafdda5d0599fdc0c91035a3f0d5b30460d7b` — **SUCCESS**.
+
+- All seven patches, `0001` through `0007`, applied cleanly to the exact pinned source revisions above.
+- `git diff --check` passed for all three patched source projects.
+- The workflow's sparse-clone and source-validation steps also passed.
 
 ## Phase 2B — Cloud build
 
-The checked-in `hyperos3-camellia/scripts/build-camellia-rom-cloud.sh` preflight enforces Linux x86_64, at least **64 GiB RAM**, and at least **400 GiB free disk**. It does not check vCPU count or whether the disk is NVMe. Provisioning guidance: **16–32 vCPU, 64 GB RAM, 400 GB NVMe**; only the RAM and free-space thresholds are enforced by the script.
+The cloud build path is **configuration-verified and ready for a Linux x86_64 cloud VM provisioned with 64 GiB RAM and 400 GiB free NVMe storage**.
 
-The branch does **not** contain `.github/workflows/camellia-cloud-rom-build.yml`; use the checked-in shell script route below. The script's `all` mode runs preflight, source sync, patch application, India blob checks, SELinux policy build, SystemUI smoke build, and ROM build.
+- `hyperos3-camellia/scripts/build-camellia-rom-cloud.sh` enforces Linux x86_64, at least **64 GiB RAM**, and at least **400 GiB free disk** at the build top directory.
+- `.github/workflows/camellia-cloud-rom-build.yml` is present and provides manual `workflow_dispatch` targets for SystemUI and full-ROM (`bacon`) builds. It requires a self-hosted runner labelled `[self-hosted, linux, x64, camellia-builder]`, SELinux Enforcing, and the `CAMELLIA_STOCK_SOURCE` repository variable pointing to an extracted India `M2103K19I V14.0.6.0.TKSINXM` firmware dump.
+- The workflow's preliminary host gate is 48 GiB / 350 GiB, but it then invokes the script's stricter 64 GiB / 400 GiB preflight; provision to the stricter values. NVMe is the recommended storage type, while the script measures free disk space rather than verifying the disk interface.
+- Provisioning guidance remains **16–32 vCPU, 64 GB RAM, 400 GB NVMe**. vCPU count and NVMe interface are recommendations, not script-enforced checks.
+- **No cloud ROM build is claimed as completed.** The build still requires the correctly labelled runner, stock dump/repository variable, and a manual workflow dispatch.
 
-1. Clone the project branch:
-   ```bash
-   git clone --branch hyperos3-camellia-integration-carryforward https://github.com/Rvkss/PayloadActions.git "$HOME/PayloadActions"
-   ```
-2. Enter the checkout:
-   ```bash
-   cd "$HOME/PayloadActions"
-   ```
-3. Run the full cloud build, pointing to an extracted India `M2103K19I V14.0.6.0.TKSINXM` stock firmware dump:
-   ```bash
-   CAMELLIA_STOCK_SOURCE="$HOME/india-stock-dump" ./hyperos3-camellia/scripts/build-camellia-rom-cloud.sh all
-   ```
+For a manual full build, clone the project branch and run:
+
+```bash
+git clone --branch hyperos3-camellia-integration-carryforward https://github.com/Rvkss/PayloadActions.git "$HOME/PayloadActions"
+cd "$HOME/PayloadActions"
+CAMELLIA_STOCK_SOURCE="$HOME/india-stock-dump" ./hyperos3-camellia/scripts/build-camellia-rom-cloud.sh all
+```
 
 The script writes ROM ZIP checksums to `out/target/product/camellia/SHA256SUMS` after a successful build. A successful compile does not prove live Jio IMS/VoLTE/5G operation.
 
