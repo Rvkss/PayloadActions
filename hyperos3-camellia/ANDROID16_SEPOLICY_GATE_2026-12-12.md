@@ -15,10 +15,10 @@ Provide a fail-closed, non-destructive gate for the existing Android 16 target p
 From the root of a fully synced Android 16 source tree, after recording the resolved system policy SHA:
 
 ```bash
-SYSTEM_SEPOLICY_SHA="$(git -C system/sepolicy rev-parse HEAD)" bash tools/camellia-sepolicy-gate.sh
+bash tools/camellia-sepolicy-gate.sh
 ```
 
-For a genuinely reproducible run, copy the observed SHA into the controlled run record before executing; do not derive a new expected SHA silently on every run.
+The expected SHA is frozen in the local manifest and gate script; if upstream advances, update both deliberately in a reviewed commit and retain the prior build record.
 
 ## Gate behavior
 1. Verifies all required Git projects and exact pinned device/vendor policy revisions.
