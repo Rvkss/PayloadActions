@@ -1,4 +1,5 @@
 name: Camellia India ipsec_mon focused stock review
+# Narrow follow-up: captures only the exact stock ipsec_mon ELF/init evidence missing from Run 31's artifact.
 
 on:
   workflow_dispatch:
