@@ -1,0 +1,105 @@
+name: Camellia integration workbench validation
+
+on:
+  push:
+    branches:
+      - hyperos3-camellia-integrated
+  pull_request:
+    branches:
+      - hyperos3-camellia-integrated
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell syntax
+        run: |
+          bash -n tools/camellia-integration.sh
+          bash -n tools/capture-camellia-india-identity.sh
+          bash -n tools/capture-camellia-india-radio-state.sh
+          sh -n tools/capture-camellia-india-identity-termux.sh
+      - name: Validate pinned local manifest XML
+        run: python3 -c 'import xml.etree.ElementTree as E; E.parse("hyperos3-camellia/local_manifests/camellia.xml")'
+      - name: Validate patch format
+        run: |
+          git apply --numstat hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
+          git apply --numstat hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
+      - name: Verify safety gates remain explicit
+        run: |
+          grep -q 'Never import Beryl boot/vendor' hyperos3-camellia/INTEGRATION_WORKBENCH.md
+          grep -q 'No flashable package' hyperos3-camellia/INTEGRATION_WORKBENCH.md
+          grep -q 'No APK, JAR, library' hyperos3-camellia/FIRST_WAVE_DEEP_STATIC_GATES.md
+
+  device-patch-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout integration workbench
+        uses: actions/checkout@v4
+      - name: Checkout exact Android 16 camellia device tree
+        run: |
+          git clone https://github.com/cristidclxvi/android_device_xiaomi_camellia.git "$RUNNER_TEMP/camellia-device"
+          git -C "$RUNNER_TEMP/camellia-device" fetch --depth=1 origin b66891910372565684035903164a1aadb916cd69
+          git -C "$RUNNER_TEMP/camellia-device" checkout --detach b66891910372565684035903164a1aadb916cd69
+      - name: Verify 4GB Dalvik patch applies cleanly
+        run: |
+          cd "$RUNNER_TEMP/camellia-device"
+          git apply --check -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+          git apply -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+          git apply --check -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
+          git apply -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
+      - name: Verify exact product lunch target
+        run: |
+          grep -q 'lineage_camellia-bp4a-userdebug' "$RUNNER_TEMP/camellia-device/AndroidProducts.mk"
+          grep -q 'lineage_camellia_in-bp4a-userdebug' "$RUNNER_TEMP/camellia-device/AndroidProducts.mk"
+          grep -q 'PRODUCT_MODEL := M2103K19I' "$RUNNER_TEMP/camellia-device/lineage_camellia_in.mk"
+          grep -q 'ro.vendor.build.fingerprint=.*TKSINXM' "$RUNNER_TEMP/camellia-device/lineage_camellia_in.mk"
+          grep -q 'phone-xhdpi-6144-dalvik-heap.mk' "$RUNNER_TEMP/camellia-device/device.mk"
+      - name: Verify AOSP 4GB heap profile exists
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/LineageOS/android_frameworks_native/lineage-23.2/build/phone-xhdpi-4096-dalvik-heap.mk | grep -q '4GB phone'
+
+  pinned-source-revisions:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repo: cristidclxvi/android_device_xiaomi_camellia
+            sha: b66891910372565684035903164a1aadb916cd69
+          - repo: cristidclxvi/android_kernel_xiaomi_camellia
+            sha: 2c7bbf580bee5d0848cb8a9f29110ca629533d99
+          - repo: cristidclxvi/android_kernel_modules_xiaomi_camellia
+            sha: edb6d7d434f6ba43f669c1efedcc64d79312ecb9
+          - repo: LineageOS/android_device_mediatek_sepolicy_vndr
+            sha: b1c50f4903504168e7bd0e32b44c72d139d38d09
+          - repo: LineageOS/android_hardware_mediatek
+            sha: 68f9be72a32bca66e7c63d69e9739b18f13c8b48
+          - repo: LineageOS/android_hardware_xiaomi
+            sha: 942fd15e260a1fe75121038fe45c2f5bd0646be4
+          - repo: cristidclxvi/android_vendor_mediatek_ims
+            sha: 32a265afc6a297b20e8c8a4c870133de0e188884
+          - repo: LineageOS/android_packages_modules_Bluetooth
+            sha: 52cfc06f1464df726c11b47b7ad764ebc5b8f0bf
+          - repo: LineageOS/android_packages_modules_Wifi
+            sha: 6629ba6a3d04fa7c43e803b824ee5acdfd79867e
+          - repo: LineageOS/android_frameworks_av
+            sha: 132526da922d3a8c0163f8b840ce00006bb149d3
+          - repo: LineageOS/android_packages_apps_FMRadio
+            sha: 04898d4503ca755be7fa12022cc84a00968aee45
+          - repo: LineageOS/android_hardware_lineage_interfaces
+            sha: 805d25348106e8cc6f378c0b153789f3cf8da667
+          - repo: LineageOS/android_hardware_interfaces
+            sha: 82c9b52a80f1a7bd9cd6797d52d586334bfa6a0d
+    steps:
+      - name: Verify pinned commit exists
+        run: |
+          git init verify
+          cd verify
+          git remote add origin "https://github.com/${{ matrix.repo }}.git"
+          git fetch --depth=1 origin "${{ matrix.sha }}"
+          test "$(git rev-parse FETCH_HEAD)" = "${{ matrix.sha }}"
