@@ -1,33 +1,76 @@
 import sys
 import unittest
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from integration_release_gate import evaluate
 
+
 class ReleaseGateTests(unittest.TestCase):
+    def base_inputs(self):
+        policy = {
+            "apk_scan": {
+                "target_scan_complete": True,
+                "donor_scan_complete": True,
+                "donor_parse_errors": 0,
+            },
+            "release_gate": {"automatic_merge_allowed": False},
+        }
+        india = {
+            "entries_checked": 1280,
+            "resolved_entries": 1280,
+            "unresolved_entries": 0,
+            "regional_source_manifest_entries": 1280,
+        }
+        device = {
+            "model": "M2103K19I",
+            "sku_verified": True,
+            "jio_volte_5g": "PASS",
+            "required_tests": "ALL_PASS",
+        }
+        return policy, india, device
+
     def test_missing_evidence_blocks_release(self):
-        p={"apk_scan":{"target_scan_complete":False,"donor_scan_complete":False,"donor_parse_errors":62},
-           "release_gate":{"automatic_merge_allowed":False}}
-        r=evaluate(p,{}, {})
-        self.assertEqual(r["result"],"BLOCKED")
-        self.assertFalse(r["flashable_zip_authorized"])
+        policy, india, device = self.base_inputs()
+        policy["apk_scan"]["target_scan_complete"] = False
+        policy["apk_scan"]["donor_parse_errors"] = 62
+        result = evaluate(policy, india, device)
+        self.assertEqual(result["result"], "BLOCKED")
+        self.assertFalse(result["flashable_zip_authorized"])
+
     def test_unresolved_india_blob_paths_block_release(self):
-        p={"apk_scan":{"target_scan_complete":True,"donor_scan_complete":True,"donor_parse_errors":0},
-           "release_gate":{"automatic_merge_allowed":False}}
-        i={"entries_checked":1277,"resolved_entries":1274,"unresolved_entries":3,"regional_source_manifest_entries":1274,"india_source_path_coverage_percent":99.76,"counts":{"present_unhashed":1266,"missing":3,"regional_hash_difference":8}}
-        d={"model":"M2103K19I","sku_verified":True,"jio_volte_5g":"PASS","required_tests":"ALL_PASS"}
-        r=evaluate(p,i,d)
-        self.assertEqual(r["result"],"BLOCKED")
-        self.assertFalse(r["flashable_zip_authorized"])
+        policy, india, device = self.base_inputs()
+        india["resolved_entries"] = 1277
+        india["unresolved_entries"] = 3
+        india["regional_source_manifest_entries"] = 1277
+        result = evaluate(policy, india, device)
+        self.assertEqual(result["result"], "BLOCKED")
+        self.assertFalse(result["flashable_zip_authorized"])
 
-    def test_complete_evidence_passes_gate(self):
-        p={"apk_scan":{"target_scan_complete":True,"donor_scan_complete":True,"donor_parse_errors":0},
-           "release_gate":{"automatic_merge_allowed":False}}
-        i={"entries_checked":1277,"resolved_entries":1277,"unresolved_entries":0,"regional_source_manifest_entries":1277,"india_source_path_coverage_percent":100.0,"counts":{"present_unhashed":1266,"present_at_regional_alias":3,"regional_hash_difference":8}}
-        d={"model":"M2103K19I","sku_verified":True,"jio_volte_5g":"PASS","required_tests":"ALL_PASS"}
-        r=evaluate(p,i,d)
-        self.assertEqual(r["result"],"PASS")
-        self.assertTrue(r["flashable_zip_authorized"])
+    def test_static_scans_and_jio_claims_alone_cannot_authorize_release(self):
+        policy, india, device = self.base_inputs()
+        result = evaluate(policy, india, device)
+        self.assertEqual(result["result"], "BLOCKED")
+        self.assertFalse(result["flashable_zip_authorized"])
+        self.assertTrue(any(not item["passed"] for item in result["checks"]
+                            if item["gate"] == "build_completed"))
 
-if __name__=="__main__":
+    def test_complete_explicit_evidence_passes_gate(self):
+        policy, india, device = self.base_inputs()
+        policy["integration_validation"] = {
+            "selected_components_reviewed": True,
+            "framework_dependencies_resolved": True,
+            "signers_and_permissions_approved": True,
+            "overlays_validated": True,
+            "native_dependencies_resolved": True,
+            "build_completed": True,
+            "boot_test_passed": True,
+            "recovery_restore_verified": True,
+        }
+        result = evaluate(policy, india, device)
+        self.assertEqual(result["result"], "PASS")
+        self.assertTrue(result["flashable_zip_authorized"])
+
+
+if __name__ == "__main__":
     unittest.main()
