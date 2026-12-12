@@ -39,5 +39,20 @@ Do not claim this is already implemented; this is a proposed source-tree change.
 - India package listing and exact package MD5: https://xmfirmwareupdater.com/miui/camellia/stable/V14.0.6.0.TKSINXM/
 - Upstream product and libinit source inspected at the pinned LineageOS 23.2 device tree.
 
+
+## Correction after rechecking the existing India SKU build-identity audit
+
+The earlier public firmware listing's fingerprint is the **vendor-side** fingerprint, not the product-side fingerprint. The exact India stock audit already records both partition values, so do not treat the public listing as the sole product fingerprint source.
+
+Verified from the existing India stock partition property audit:
+- Product fingerprint: `Xiaomi/miproduct_camellia_in/missi:13/TP1A.220624.014/V14.0.6.0.TKSINXM:user/release-keys`
+- Vendor fingerprint: `Redmi/camellia/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys`
+- Vendor security patch: `2023-09-01`
+- Product mod-device: `camellia_in_global`
+
+The upstream LineageOS product currently sets a Global/C build fingerprint override in its product makefile, while the stock India image has distinct product and vendor partition identities. The proposed India product variant must preserve this partition distinction and set the appropriate Android 16 product build identity deliberately; it must not simply copy the vendor fingerprint into product properties or fabricate a unified fingerprint. The exact generated property destinations must be checked in a build output before acceptance.
+
+The product-variant recommendation remains a design proposal only. Before implementing, inspect the pinned Android 16 build system's property generation and product inheritance semantics, then compare the generated system/product/vendor build.prop values against the exact stock partition evidence. No fingerprint or makefile change is approved by this report.
+
 ## Status
 Source-level metadata analysis and product design recommendation only. No product makefile changed, no fingerprint applied, no build/boot/flash/runtime verification.
