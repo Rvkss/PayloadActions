@@ -24,7 +24,7 @@ For a genuinely reproducible run, copy the observed SHA into the controlled run 
 1. Verifies all required Git projects and exact pinned device/vendor policy revisions.
 2. Requires an explicit frozen SHA for `system/sepolicy`.
 3. Checks required build inputs, existing `ipsec_mon.te` and file-context declaration without adding or changing either.
-4. Refuses dirty device-tree or vendor-policy worktrees and confirms the India product declaration.
+4. Refuses modifications to device-tree SELinux/BoardConfig inputs and any vendor-policy source changes; permits the already reviewed India product-identity patch files, and confirms the India product declaration.
 5. Sources the Android build environment, selects the India product, and runs only `m sepolicy`.
 6. Records the complete log and a machine-readable result marker.
 
