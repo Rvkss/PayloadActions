@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TOP="${CAMELLIA_TOP:-$HOME/android/camellia}"
 MANIFEST="$ROOT/hyperos3-camellia/local_manifests/camellia.xml"
 HEAP_PATCH="$ROOT/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+INDIA_PATCH="$ROOT/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1 || die "Missing required command: $1"; }
@@ -27,6 +28,7 @@ preflight() {
   (( disk_kb >= 419430400 )) || die "Need at least 400 GiB free disk; refusing full source sync/build."
   [[ -f "$MANIFEST" ]] || die "Pinned camellia local manifest missing: $MANIFEST"
   [[ -f "$HEAP_PATCH" ]] || die "4GB Dalvik patch missing: $HEAP_PATCH"
+  [[ -f "$INDIA_PATCH" ]] || die "India product identity patch missing: $INDIA_PATCH"
   printf 'PRE-FLIGHT PASS: host meets the conservative build gate.\n'
 }
 
@@ -54,6 +56,14 @@ integrate_tree() {
     printf 'Applied 4GB Dalvik heap profile.\n'
   else
     printf '4GB Dalvik heap profile already present; skipping.\n'
+  fi
+
+  if [[ ! -f "$target/lineage_camellia_in.mk" ]] || ! grep -q 'lineage_camellia_in-bp4a-userdebug' "$target/AndroidProducts.mk"; then
+    (cd "$TOP" && git apply --check "$INDIA_PATCH") || die "India product identity patch does not match this pinned device tree; no patch applied."
+    (cd "$TOP" && git apply "$INDIA_PATCH")
+    printf 'Applied India M2103K19I product target and partition identity policy.\n'
+  else
+    printf 'India M2103K19I product target already present; skipping.\n'
   fi
 
   assert_revision() {
@@ -104,6 +114,8 @@ build_tree() {
   preflight
   [[ -f "$TOP/build/envsetup.sh" ]] || die "Source tree not synced."
   grep -q 'phone-xhdpi-4096-dalvik-heap.mk' "$TOP/device/xiaomi/camellia/device.mk" || die "4GB Dalvik profile is not integrated; run integrate first."
+  [[ -f "$TOP/device/xiaomi/camellia/lineage_camellia_in.mk" ]] || die "India M2103K19I product target is not integrated; run integrate first."
+  grep -q 'lineage_camellia_in-bp4a-userdebug' "$TOP/device/xiaomi/camellia/AndroidProducts.mk" || die "India lunch target is missing."
   for spec in \
     "packages/modules/Bluetooth bluetooth_a2dp_reconnect_after_profile_drop.patch" \
     "packages/modules/Wifi wifi_countrycode_chip_fallback.patch" \
@@ -117,7 +129,7 @@ build_tree() {
   [[ -d "$TOP/vendor/xiaomi/camellia" || -d "$TOP/vendor/xiaomi" ]] || die "Vendor blobs missing. Extract from the exact India stock firmware/device first."
   cd "$TOP"
   source build/envsetup.sh
-  lunch lineage_camellia-bp4a-userdebug
+  lunch lineage_camellia_in-bp4a-userdebug
   mka bacon
 }
 
