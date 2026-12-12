@@ -1,0 +1,79 @@
+name: Camellia HyperOS 3 SystemUI and Settings integration-point review
+
+on:
+  push:
+    branches: [hyperos3-camellia-port]
+    paths:
+      - '.github/workflows/camellia-hos3-systemui-settings-review.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install repo
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Sync exact target device and Android 16 UI source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/camellia-ui-review"
+          cd "$RUNNER_TEMP/camellia-ui-review"
+          repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs
+          mkdir -p .repo/local_manifests
+          cp "$GITHUB_WORKSPACE/hyperos3-camellia/local_manifests/camellia.xml" .repo/local_manifests/camellia.xml
+          repo sync -c --no-clone-bundle --no-tags -j8 device/xiaomi/camellia frameworks/base packages/apps/Settings packages/SystemUI
+      - name: Audit SystemUI, Settings and overlayable resource ownership
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-ui-review"
+          REPORT="$RUNNER_TEMP/camellia-hos3-systemui-settings-review.md"
+          {
+            echo '# HyperOS 3 → Android 16 camellia UI integration-point review'
+            echo
+            echo 'Source-only review. No donor APK, framework JAR, overlay APK, vendor or firmware binary is copied.'
+            echo
+            echo '## Exact source revisions'
+            for p in device/xiaomi/camellia frameworks/base packages/apps/Settings packages/SystemUI; do
+              printf -- '- %s: %s\n' "$p" "$(git -C "$p" rev-parse HEAD)"
+            done
+            echo
+            echo '## Existing camellia overlays and product wiring'
+            find device/xiaomi/camellia -type f \( -iname '*overlay*' -o -name 'Android.bp' -o -name 'device.mk' \) -print | sort
+            echo
+            echo '## SystemUI overlayable declarations and candidate UI resources'
+            grep -RniE 'overlayable|<item name=|<bool name=|<integer name=|<dimen name=|<color name=' packages/SystemUI/res frameworks/base/core/res/res/values 2>/dev/null | head -1800 || true
+            echo
+            echo '## SystemUI resource names already referenced by device overlays'
+            grep -RhoE 'name="[A-Za-z0-9_]+"' device/xiaomi/camellia 2>/dev/null | sort -u | head -800 || true
+            echo
+            echo '## Settings overlayable and preference resource surfaces'
+            grep -RniE 'overlayable|<Preference|<SwitchPreference|<ListPreference|<bool name=|<dimen name=|<color name=' packages/apps/Settings/res 2>/dev/null | head -1400 || true
+            echo
+            echo '## RRO build/target conventions in this device tree'
+            grep -RniE 'PRODUCT_PACKAGES.*Overlay|PRODUCT_PACKAGE_OVERLAYS|runtime_resource_overlay|overlayable|PRODUCT_ENFORCE_RRO' device/xiaomi/camellia 2>/dev/null | head -700 || true
+            echo
+            echo '## Guardrails and decision'
+            echo '- A resource is not approved merely because it exists: verify target package, overlayable name/policy, resource type, product partition, priority, idmap and SELinux policy.'
+            echo '- Only small, source-built camellia RROs against exact Android 16 target resources may proceed.'
+            echo '- Do not transplant donor SystemUI/Settings APKs, framework JARs, donor RRO APKs or beryl hardware components.'
+            echo '- Visual-only resource changes are preferred; behavior/service changes require separate API and runtime analysis.'
+            echo '- This review does not compile overlays or prove idmap/runtime behavior. Full build and M2103K19I testing remain gates.'
+          } > "$REPORT"
+          cat "$REPORT"
+      - name: Upload source review
+        uses: actions/upload-artifact@v4
+        with:
+          name: camellia-hos3-systemui-settings-review
+          path: ${{ runner.temp }}/camellia-hos3-systemui-settings-review.md
+          retention-days: 30
