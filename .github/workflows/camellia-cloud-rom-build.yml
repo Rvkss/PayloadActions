@@ -1,0 +1,79 @@
+name: Camellia cloud ROM build
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_target:
+        description: Build target
+        required: true
+        type: choice
+        options:
+          - SystemUI
+          - bacon
+        default: SystemUI
+      clean_out:
+        description: Remove the existing out directory before building
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: camellia-cloud-rom-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: [self-hosted, linux, x64, camellia-builder]
+    timeout-minutes: 1440
+    env:
+      CAMELLIA_STOCK_SOURCE: ${{ vars.CAMELLIA_STOCK_SOURCE }}
+    steps:
+      - name: Checkout project scripts and manifests
+        uses: actions/checkout@v4
+
+      - name: Pre-build host safety gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOP="${CAMELLIA_TOP:-$HOME/android/lineage-camellia}"
+          [[ "$(uname -s)" == Linux ]] || { echo "Linux required"; exit 1; }
+          [[ "$(uname -m)" == x86_64 ]] || { echo "x86_64 required"; exit 1; }
+          command -v getenforce >/dev/null 2>&1 || { echo "getenforce unavailable; cannot verify SELinux"; exit 1; }
+          [[ "$(getenforce)" == "Enforcing" ]] || { echo "SELinux must be Enforcing"; exit 1; }
+          mkdir -p "$TOP"
+          ram_kb="$(awk '/MemTotal/ {print $2}' /proc/meminfo)"
+          free_kb="$(df -Pk "$TOP" | awk 'NR==2 {print $4}')"
+          (( ram_kb >= 50331648 )) || { echo "At least 48 GiB RAM required"; exit 1; }
+          (( free_kb >= 367001600 )) || { echo "At least 350 GiB free disk required"; exit 1; }
+          echo "PASS: Linux x86_64, >=48 GiB RAM, >=350 GiB free disk, SELinux Enforcing"
+
+      - name: Run build-script preflight
+        shell: bash
+        run: hyperos3-camellia/scripts/build-camellia-rom-cloud.sh preflight
+
+      - name: Optional clean output
+        if: inputs.clean_out
+        shell: bash
+        run: rm -rf -- "${CAMELLIA_TOP:-$HOME/android/lineage-camellia}/out"
+
+      - name: Build SystemUI only
+        if: inputs.build_target == 'SystemUI'
+        shell: bash
+        run: |
+          set -euo pipefail
+          hyperos3-camellia/scripts/build-camellia-rom-cloud.sh sync
+          hyperos3-camellia/scripts/build-camellia-rom-cloud.sh patches
+          hyperos3-camellia/scripts/build-camellia-rom-cloud.sh blobs
+          cd "${CAMELLIA_TOP:-$HOME/android/lineage-camellia}"
+          source build/envsetup.sh
+          lunch lineage_camellia_in-bp4a-userdebug
+          m sepolicy
+          m SystemUI
+
+      - name: Build full ROM (bacon)
+        if: inputs.build_target == 'bacon'
+        shell: bash
+        run: hyperos3-camellia/scripts/build-camellia-rom-cloud.sh all

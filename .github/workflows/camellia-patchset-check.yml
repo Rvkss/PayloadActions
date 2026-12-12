@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m pip install --user PyYAML
-          python3 -c "import yaml; yaml.safe_load(open('.github/workflows/camellia-patchset-check.yml')); print('YAML OK')"
+          python3 -c "import yaml; [yaml.safe_load(open(f)) for f in ['.github/workflows/camellia-patchset-check.yml','.github/workflows/camellia-cloud-rom-build.yml']]; print('YAML OK')"
           bash -n hyperos3-camellia/scripts/build-camellia-rom-cloud.sh
           git diff --check
 
@@ -92,9 +92,9 @@ jobs:
 
           # 0001-0003 use Android-source-root paths in their patch headers.
           # Strip a/device/xiaomi/camellia when validating the device-tree clone.
-          apply_patch "$ROOT/camellia-device" 3 0001-camellia-4gb-dalvik-heap.patch
-          apply_patch "$ROOT/camellia-device" 3 0002-camellia-india-product-identity.patch
-          apply_patch "$ROOT/camellia-device" 3 0003-camellia-india-extraction-switch.patch
+          apply_patch "$ROOT/camellia-device" 4 0001-camellia-4gb-dalvik-heap.patch
+          apply_patch "$ROOT/camellia-device" 4 0002-camellia-india-product-identity.patch
+          apply_patch "$ROOT/camellia-device" 4 0003-camellia-india-extraction-switch.patch
           apply_patch "$ROOT/frameworks-base" 1 0004-systemui-vendor-overlayable-ui-style.patch
           apply_patch "$ROOT/settings" 1 0005-settings-vendor-overlayable-ui-style.patch
           apply_patch "$ROOT/camellia-device" 1 0006-camellia-hyperos-style-rro-resources.patch
