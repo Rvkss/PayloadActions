@@ -78,3 +78,12 @@ Updated: 2026-12-11
 - Workbench branch now contains these two new reports. It remains divergent from `hyperos3-camellia-port`; compare shows 64 commits ahead / 116 behind after the report commits. Do not merge the branches blindly.
 - UI source review is complete, but no overlay APK has been built and no HyperOS visual resources have been copied into the target.
 - Full Android 16 source sync, full ROM compile, India Jio IMS/VoLTE/5G runtime validation and flashable ZIP remain incomplete. No flash to the daily handset is authorized.
+
+
+## 2026-12-12 India IMS/VINTF follow-up
+
+- Added `INDIA_IMS_VINTF_RSC_CROSSCHECK_2026-12-12.md` after reading the exact pinned camellia device manifest, product makefile, MediaTek IMS makefile, TelephonyOverlay and India stock RSC audit artifact.
+- Source wiring includes Android radio HIDL 1.2/1.6 IMS AOSP slot instances, MTK RadioEx 3.0 IMS slots, the MTK video telephony HIDL, the `ImsService` product package, its privileged permission allowlist, and the device overlay selecting `com.mediatek.ims` for both MMTEL and RCS.
+- Found a source comment/value mismatch: the pinned IMS makefile comment says `vendor.prop` sets `persist.vendor.vilte_support=1`, but the actual pinned `vendor.prop` sets it to `0`. This may affect ViLTE, not by itself VoLTE. It is documented and intentionally not changed pending exact India stock/property-consumer review.
+- India RSC `camelliain` file matches the stock profile; the user's HWC=India/SKU=camellia/boot-RSC capture matches. Effective runtime RSC selection and Jio IMS/VoLTE/5G remain hardware gates.
+- No product code or radio blobs were changed. No VINTF compile, ROM compile or device runtime test is claimed.
