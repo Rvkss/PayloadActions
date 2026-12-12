@@ -65,3 +65,12 @@
 - BLOCKED means a stated prerequisite is not met.
 - NOT TESTED means no exact-device runtime test.
 - CI success is not equivalent to ROM build success, boot success, Jio service success or release approval.
+
+
+## Follow-up discovered after this checkpoint was first written
+
+- A fresh branch comparison found that `hyperos3-camellia-integration-workbench` is genuinely divergent from the current port branch, not simply a child of it: common base `26cb44469c73bcd306353947f3f1e9c88a82b82e`; current compare shows 77 workbench-only commits and 118 port-only commits.
+- The workbench contains valuable partial source-sync/patch-audit/validation workflows and `tools/camellia-integration.sh`; the port branch contains the newer ROM-specific audits. Do not merge either branch wholesale. A selective consolidation onto a fresh branch from the current port head is required.
+- Full compare results for all six branches are recorded in `BRANCH_TOPOLOGY_AUDIT_2026-12-12.md`.
+- The exact India product and vendor fingerprints differ; the upstream shared product makefile has Global/C defaults and a dedicated India product target is proposed, not implemented. Preserve the stock vendor fingerprint/SPL and verify generated partition build.prop after a real build.
+- The upstream tree has only been hardware-tested by its maintainer on M2103K19C; M2103K19I remains untested. Recovery is inside boot.img; do not use unsupported TWRP/OrangeFox flow or relock the bootloader.
