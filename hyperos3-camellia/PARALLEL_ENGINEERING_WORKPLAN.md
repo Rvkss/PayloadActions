@@ -81,3 +81,30 @@ This section supersedes the earlier near-term batch estimates above.
 - Remaining `ipsec_mon` gates are Android 16 linker namespace closure, target init lifecycle, compiled sepolicy validation and proof that the selected IMS/ePDG implementation requires it.
 - No server has been provisioned and no spending has occurred. The build host is needed only for full Android source sync/compile after static integration gates are ready.
 - No donor APK/JAR/framework/native/overlay has been approved for direct copy. No ROM has been merged, compiled, booted or flashed.
+
+
+## Progress update — 2026-12-12 (recovered workbench evidence + Run 33/34)
+
+Before starting new analysis, the existing integration-workbench history and artifacts were rechecked. No target/donor/India stock extraction was repeated.
+
+### Recovered and selectively reconciled
+- Workbench partial source-sync run 7 (ID 48826772033) is confirmed SUCCESS. It synced 14 pinned device/shared projects, applied the 4 GB Dalvik profile and six previously reviewed shared patches in a disposable CI tree, and retained artifact 16544773947. This is a partial source integration, not a full Android source tree or ROM build.
+- The 4 GB heap profile and six shared fixes are already preflighted/applied in that disposable tree; four risky/mis-layered patches remain deferred. Do not redo this work.
+- Kernel SKU/defconfig review is already present: retain `camellian_gl_defconfig` provisionally; no India defconfig switch without exact stock kernel config and DTB evidence.
+- Selectively copied eight reviewed workbench reports into this port branch: component signer/permission gate, first-wave deep static gates, 4 GB memory review, shared-patch decisions, handset India identity capture, kernel SKU audit, build-host options and India device release gates. No blind branch merge was performed.
+
+### Run 33/34 — India ipsec_mon source closure
+- Run 33 (48927808347) successfully synced nine pinned Android 16 projects and produced text-only artifact 16595844234.
+- The two MediaTek-specific DT_NEEDED libraries, `vendor/lib64/libforkexecwrap.so` and `vendor/lib64/libifcutils_mtk.so`, are already in the camellia proprietary-files list; the India stock audit resolved all 1,280 listed paths. No new library entry or donor library is required.
+- The pinned target init source scans `/vendor/etc/init`; the root init sequence invokes `class_start main`. The exact India `ipsec_mon.rc` declares class `main` with no disabled/oneshot modifier or explicit trigger. The checked camellia rootdir has no duplicate `ipsec_mon` service. This closes the static rc auto-import/class-start question if the rc is installed.
+- Run 34 follow-up (48927913704) succeeded and produced artifact 16595149966. The additional init lifecycle evidence is recorded in `RUN33_ANDROID16_IPSEC_SOURCE_DEPENDENCY_REVIEW_2026-12-12.md`.
+- Still do not add `ipsec_mon` or its rc: prove whether selected IMS/ePDG requires it, resolve the generated Android 16 vendor linker namespace and symbols, compile vendor sepolicy/neverallow, then exact-device test.
+
+### Updated parallel work queues
+1. **IMS/native:** generated linker namespace + symbol closure for all eight ipsec_mon dependencies; prove daemon necessity from India stock IMS/ePDG startup chain; prepare sepolicy compile gate.
+2. **Framework/apps:** map first-wave missing Xiaomi APIs to exact target provider/service/Binder ownership and keep apps blocked until signer/permission/service closure.
+3. **India device:** obtain exact stock kernel config/DTB evidence; preserve eight regional firmware deltas; prepare effective RSC and Jio IMS test.
+4. **Integration:** keep selective branch reconciliation, use existing partial source-sync evidence, and prepare only the minimal isolated target-native feature candidate set.
+5. **Build/release:** still blocked pending completed static integration and a qualified host; no server spend yet.
+
+Status remains: no full source sync, no HyperOS integration build, no flashable ZIP, no device flash, no Jio runtime PASS.
