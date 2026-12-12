@@ -80,7 +80,7 @@ index 000000000000..000000000000 100644
 +                                )
 +                            }
                          }
-@@ -1581,1 +1593,88 @@ private object ResIdTags {
+@@ -1578,4 +1590,92 @@ fun QuickSettingsLayout(
      }
  }
  
