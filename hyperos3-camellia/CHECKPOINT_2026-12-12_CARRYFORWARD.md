@@ -604,3 +604,38 @@ Safety: no phone flash, bootloader relock, donor hardware binary transplant, gue
 3. Next target-side task: inspect exact pinned Android 16 linkerconfig generator inputs and camellia product linker configuration source. Identify whether a device-specific `ld.config.txt` or namespace override is defined. Actual namespace/symbol closure must wait for generated product output from a qualified full build.
 4. Prepare a non-destructive target sepolicy compile/neverallow validation gate using the already pinned revisions; do not alter policy until an actual compile error or missing mapping is demonstrated.
 5. Preserve fingerprint properties unchanged until exact source chain is evidenced. Continue only on `hyperos3-camellia-integration-carryforward`; no paid host, no flash, no donor hardware binary transplant.
+
+
+## Follow-up source checks after clean Run #9 — device linker config inputs and stock ePDG references
+
+### Stock-side dependency JSON focused re-analysis
+- Reused only the already downloaded Run 31 artifact `16595500893`; no firmware extraction was performed.
+- Focused scan of the retained `india-ims-radio-dependency-audit.json` reconfirmed:
+  - Exact stock `ipsec_mon` and `ipsec_mon.rc` paths and hashes.
+  - Compiled stock vendor CIL has `ipsec_mon` domain/exec, XFRM/key socket permissions, `ims_ipsec_data_file` access, and `netutils_wrapper_31_0` access to the daemon's fd, route netlink and XFRM netlink sockets.
+  - The retained JSON does not expose a direct ePDG/IMS init/property/socket command invoking `ipsec_mon`; the rc itself only declares the service in class main.
+- This is a concrete SELinux interaction boundary but still not direct consumer/call-chain proof. Keep the import decision BLOCKED.
+
+### Exact pinned camellia device-tree linker-input source review
+- Reused exact device tree revision `b66891910372565684035903164a1aadb916cd69` from `cristidclxvi/android_device_xiaomi_camellia`; no repo sync or revision change.
+- Inspected the exact pinned tree root, `rootdir/etc`, `BoardConfig.mk`, `device.mk`, `lineage_camellia.mk`, `vendor.prop` and init imports.
+- No device-specific `ld.config.txt`, `linkerconfig` fragment, `PRODUCT_VENDOR_LINKER_CONFIG_FRAGMENTS` or linker namespace override was found in the inspected device-tree/rootdir source. The rootdir has the normal MT6833 init files; `init.mt6833.rc` imports connectivity/modem/project init files, but does not define a linker namespace.
+- `device.mk` sets `PRODUCT_EXTRA_VNDK_VERSIONS := 31` and documents the stock vendor as Android 12 / VNDK 31; its comments say 582 shipped vendor blobs link against VNDK libraries. This is relevant compatibility scaffolding, but it is not proof that all eight ipsec_mon DT_NEEDED entries are visible/resolved in the generated Android 16 vendor namespace.
+- The exact camellia proprietary list has only the two MediaTek-specific providers for this executable at lines 1290–1291:
+  `vendor/lib64/libforkexecwrap.so` and `vendor/lib64/libifcutils_mtk.so`.
+- No generated `/linkerconfig/ld.config.txt` or `ld.config.txt` artifact was found in the reviewed evidence. Therefore the runtime namespace and symbols/versions cannot be certified until a qualified product build generates the config and the exact India stock library providers are available to inspect.
+- The shared `lineage_camellia.mk` source still declares global/C identity (`M2103K19C`, TKSMIXM). Existing candidate patch `0002-camellia-india-product-identity.patch` adds a separate `lineage_camellia_in` product, model `M2103K19I`, and removes the inherited global BuildDesc/Fingerprint overrides so Android generates system/product identity. This is a candidate patch and already covered by prior partial integration checks; do not re-audit it. Generated partition build.prop remains unverified until full build.
+
+### Current status after this follow-up
+- COMPLETE: guarded Run #8/#9 artifacts and hashes; Run #9 zero-NUL report; Run 31 archive digest verification; exact stock init stanza and stock policy interaction evidence; target device-tree source inspection at pinned revision; no device-specific linkerconfig override found in inspected tree; VNDK 31 input identified; two MTK vendor libraries confirmed in proprietary list.
+- IN PROGRESS: none.
+- BLOCKED: direct IMS/ePDG consumer proof; generated Android 16 vendor linker namespace/symbol closure; actual target sepolicy compile/neverallow; runtime vendor fingerprint attribution; qualified >=64GiB RAM / >=400GB fast-storage build host pending spending approval; India M2103K19I runtime radio tests.
+- NOT STARTED: full Android 16 ROM build, vanilla boot, HyperOS RRO compile/idmap, flashable ZIP, device boot, Jio VoLTE/5G test, release package.
+- No product source files or proprietary manifest entries were changed in this follow-up. No binary/rc added, no device flashed, no paid host provisioned.
+
+### Exact next resume point
+1. Prepare a focused, reproducible Android 16 target sepolicy compile/neverallow gate using the existing pinned `device/mediatek/sepolicy_vndr`, `system/sepolicy`, camellia device tree and existing `ipsec_mon` policy. The gate must not add the daemon or policy rules; it should validate source/policy compatibility and report missing build prerequisites.
+2. For stock direct-consumer proof, inspect only existing Run 31 report/index data and exact India init/service references; if the artifact does not contain the full relevant source, record that as a provenance limitation rather than inventing a call chain or re-extracting.
+3. Keep linker closure blocked until the generated Android 16 product linkerconfig and exact provider ELF symbol/version data exist. No custom linker config should be added based solely on static filenames.
+4. Keep the India product identity candidate separate from the shared Global/C product; validate generated system/product/vendor build.prop only after a real Android 16 build.
+5. Preserve all prior no-repeat rules and safety gates; only work on `hyperos3-camellia-integration-carryforward`, no paid cloud resource, no flashing.
