@@ -21,6 +21,7 @@ for p in \
   ro.vendor.build.security_patch \
   ro.boot.hardware \
   ro.boot.hwc \
+  ro.boot.hardware.sku \
   ro.boot.product.hardware.sku \
   ro.vendor.mediatek.rsc_name \
   ro.boot.slot_suffix \
@@ -31,8 +32,14 @@ done
 
 if [ -r /proc/cmdline ]; then
   echo
-  echo '# Boot command line (SKU/HWC-related tokens only)'
-  tr ' ' '\n' < /proc/cmdline | grep -Ei '^(androidboot\.(hwc|rsc|product\.hardware\.sku|sku)|bootconfig)$' || true
+  echo '# Boot command line (hardware/SKU/HWC/RSC tokens only)'
+  tr ' ' '\n' < /proc/cmdline | grep -Ei '^androidboot\.(hardware|hwc|rsc|product\.hardware\.sku|sku)=' || true
+fi
+
+if [ -r /proc/bootconfig ]; then
+  echo
+  echo '# Bootconfig (hardware/SKU/HWC/RSC tokens only)'
+  grep -Ei '^(androidboot\.(hardware|hwc|rsc|product\.hardware\.sku|sku)|ro\.boot\.(hardware|hwc|rsc|product\.hardware\.sku|sku))=' /proc/bootconfig || true
 fi
 
 echo
