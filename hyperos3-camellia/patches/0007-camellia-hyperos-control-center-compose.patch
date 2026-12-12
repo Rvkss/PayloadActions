@@ -78,12 +78,10 @@ index 000000000000..000000000000 100644
 +                                )
 +                            }
                          }
-@@ -1578,4 +1591,95 @@
+@@ -1578,4 +1591,94 @@
      }
  }
  
- private object ResIdTags {
-+
 +/**
 + * A presentation-only HyperOS-inspired expanded QS layout.
 + *
@@ -174,5 +172,6 @@ index 000000000000..000000000000 100644
 +    }
 +}
 +
+ private object ResIdTags {
 --
 2.47.1
