@@ -111,7 +111,7 @@ After `tools/camellia-integration.sh integrate` installs the list and the extrac
 CAMELLIA_INDIA_BLOBS=1 python3 device/xiaomi/camellia/extract-files.py /absolute/path/to/extracted/TKSINXM --extract-factory
 ```
 
-Do not run this against Global/C or beryl sources. The normal extraction path remains the original Global list unless the explicit environment flag is set. After extraction, run `python3 tools/verify-camellia-india-connectivity-firmware.py --root vendor/xiaomi/camellia/proprietary`; it must pass all eight regional hashes. Then inspect generated product/vendor/odm/system build.prop and verify the source files against the stock audit. No extraction has been performed in this session.
+Do not run this against Global/C or beryl sources. The normal extraction path remains the original Global list unless the explicit environment flag is set. After extraction, run `python3 tools/verify-camellia-india-connectivity-firmware.py --root vendor/xiaomi/camellia/proprietary`; it must pass all eleven regional firmware/audio hashes. Then inspect generated product/vendor/odm/system build.prop and verify the source files against the stock audit. No extraction has been performed in this session.
 
 
 ## India product identity and blob selection patches
