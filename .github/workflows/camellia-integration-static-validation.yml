@@ -33,7 +33,7 @@ jobs:
       - name: Check capture helpers stay read-only and identifier-minimal
         run: |
           set -euo pipefail
-          ! grep -Eiq 'ro\\.serialno|ro\\.boot\\.serialno|gsm\\.imei|persist\\.radio\\.imei|iccid|imsi' tools/capture-camellia-india-identity-termux.sh tools/capture-camellia-india-identity.sh tools/capture-camellia-india-radio-state.sh
+          ! grep -Eiq 'ro\.serialno|ro\.boot\.serialno|gsm\.imei|persist\.radio\.imei|iccid|imsi' tools/capture-camellia-india-identity-termux.sh tools/capture-camellia-india-identity.sh tools/capture-camellia-india-radio-state.sh
           grep -Fq '|sku)=|bootconfig)$' tools/capture-camellia-india-identity-termux.sh
           echo "PASS: no phone identifiers requested; bootconfig tokens include their values"
       - name: Check upstream patch sources
