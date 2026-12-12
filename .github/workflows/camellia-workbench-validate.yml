@@ -65,7 +65,8 @@ jobs:
           grep -q 'lineage_camellia_in-bp4a-userdebug' "$RUNNER_TEMP/camellia-device/AndroidProducts.mk"
           grep -q 'PRODUCT_MODEL := M2103K19I' "$RUNNER_TEMP/camellia-device/lineage_camellia_in.mk"
           grep -q 'ro.vendor.build.fingerprint=.*TKSINXM' "$RUNNER_TEMP/camellia-device/lineage_camellia_in.mk"
-          grep -q 'phone-xhdpi-6144-dalvik-heap.mk' "$RUNNER_TEMP/camellia-device/device.mk"
+          grep -q 'phone-xhdpi-4096-dalvik-heap.mk' "$RUNNER_TEMP/camellia-device/device.mk"
+          ! grep -q 'phone-xhdpi-6144-dalvik-heap.mk' "$RUNNER_TEMP/camellia-device/device.mk"
       - name: Verify AOSP 4GB heap profile exists
         run: |
           curl -fsSL https://raw.githubusercontent.com/LineageOS/android_frameworks_native/lineage-23.2/build/phone-xhdpi-4096-dalvik-heap.mk | grep -q '4GB phone'
