@@ -16,8 +16,9 @@ diff --git a/device/xiaomi/camellia/extract-files.py b/device/xiaomi/camellia/ex
 index 0000000..0000000 100755
 --- a/device/xiaomi/camellia/extract-files.py
 +++ b/device/xiaomi/camellia/extract-files.py
-@@ -3,5 +3,7 @@
- # SPDX-FileCopyrightText: The LineageOS Project
+@@ -1,5 +1,7 @@
+ #!/usr/bin/env -S PYTHONPATH=../../../tools/extract-utils python3
+ #
  # SPDX-License-Identifier: Apache-2.0
  #
  
