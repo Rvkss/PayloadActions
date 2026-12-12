@@ -14,7 +14,7 @@ coordination remain owned by QSFragmentCompose.
 ---
  packages/SystemUI/aconfig/systemui.aconfig        |  6 ++++++
  .../qs/composefragment/QSFragmentCompose.kt       | 57 +++++++++++++++++++++++-
- 2 files changed, 62 insertions(+), 1 deletion(-)
+ 2 files changed, 65 insertions(+), 1 deletion(-)
 
 diff --git a/packages/SystemUI/aconfig/systemui.aconfig b/packages/SystemUI/aconfig/systemui.aconfig
 index 000000000000..000000000000 100644
@@ -34,7 +34,7 @@ diff --git a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFra
 index 000000000000..000000000000 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
-@@ -54,6 +54,7 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
+@@ -54,6 +54,8 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
  import androidx.compose.foundation.verticalScroll
 +import androidx.compose.foundation.shape.RoundedCornerShape
  import androidx.compose.material3.MaterialTheme
