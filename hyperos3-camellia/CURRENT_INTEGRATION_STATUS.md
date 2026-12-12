@@ -159,3 +159,12 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - Identified 19 IMS/IPsec/ATCI/MDOTA candidate paths/references. `vendor/bin/ipsec_mon` and its init rc exist in India stock but are not in the current proprietary list. ATCI daemon, audio daemon, HIDL library, VINTF declarations and permission entries also exist but are not in the list; `vendor/etc/init/mtkrild.rc` is already listed and references an ATCI socket.
 - Decision: do not transplant ATCI; do not add ipsec_mon until Android 16 target IMS stack, ELF dependencies, init, SELinux and VINTF are traced. Jio VoLTE/IMS/5G remains untested on the physical phone.
 - Detailed report: `RUN31_INDIA_STOCK_IMS_RADIO_AUDIT_2026-12-12.md`. Artifact ID 16594299410 contains only reports/metadata, not proprietary binaries.
+
+
+## Android 16 IMS stack cross-check (2026-12-12)
+
+- The pinned Android 16 target already includes MediaTek ImsService, a privileged permission allowlist and a camellia overlay assigning both MMTEL and RCS to `com.mediatek.ims`. The generic MTK IMS RROs are intentionally omitted because their RCS package points to a non-existent `com.android.service.ims` package in this Lineage build.
+- Target vendor properties advertise IMS/VoLTE/WFC/ViWiFi/VoNR and set ViLTE support off. The IMS makefile also sets debug availability overrides; those flags are not proof of carrier provisioning or network registration.
+- Pinned MediaTek sepolicy already defines `ipsec_mon` domain rules and the vendor file-context mapping. Exact India stock confirms the daemon and init rc exist, but neither is in the current proprietary list. Await Run 32's ELF DT_NEEDED and exact init-stanza report before adding the two paths.
+- India stock audit found no MDOTA path; do not import the unrelated fieldmar branch's MCF files. ATCI is present in stock and sepolicy but stays excluded from production.
+- Detailed report: `ANDROID16_INDIA_IMS_STACK_CROSSCHECK_2026-12-12.md`.
