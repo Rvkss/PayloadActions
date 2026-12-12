@@ -226,3 +226,9 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - Static integration bundle run 48939600244 passed, including shell syntax, both patch formats, seven pinned manifest extensions, India blob gates, and identifier-minimal read-only capture helpers.
 - Partial source sync run 48939566441 is still IN_PROGRESS at this status update, syncing the newly pinned extract-utils project with the selected Android 16 sources. Do not duplicate; inspect its artifact after completion.
 - None of this is a full Android 16 source sync, ROM compile, flashable ZIP, handset test, or flash. Exact India blob extraction has not run. Build remains blocked by host capacity (at least 64 GiB RAM and 400 GiB free disk required).
+
+
+## Follow-up verification — AOSP heap source and extraction output path
+- Exact product/4GB preflight was extended and passed: run 48939736751, job 150521512076. It confirmed the pinned LineageOS 23.2 branch contains `phone-xhdpi-4096-dalvik-heap.mk` with the 4GB profile values (heap growth limit 192m; heap size 512m).
+- Reviewed pinned extract-utils source `44e3b07397a339c2721c637e40cb73159c78ad46`: `ExtractUtilsModule("camellia","xiaomi")` resolves vendor path `vendor/xiaomi/camellia`, and the default proprietary subpath is `proprietary`. This confirms the verifier/build gate root `vendor/xiaomi/camellia/proprietary` matches extract-utils path construction.
+- Partial source sync run 48939566441 remains IN_PROGRESS at this update; selected project sync has not completed, so no artifact or six-patch result is yet available.
