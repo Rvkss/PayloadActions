@@ -1,0 +1,61 @@
+name: Camellia partial Android 16 source sync and integration
+on:
+  push:
+    branches: [hyperos3-camellia-integration-carryforward]
+    paths:
+      - '.github/workflows/camellia-partial-source-sync.yml'
+      - 'hyperos3-camellia/local_manifests/camellia.xml'
+      - 'hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  partial-source-sync-and-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install repo
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Initialize source
+        run: |
+          mkdir -p "$RUNNER_TEMP/camellia-android16"
+          cd "$RUNNER_TEMP/camellia-android16"
+          repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs
+          mkdir -p .repo/local_manifests
+          cp "$GITHUB_WORKSPACE/hyperos3-camellia/local_manifests/camellia.xml" .repo/local_manifests/camellia.xml
+      - name: Sync selected projects
+        run: |
+          cd "$RUNNER_TEMP/camellia-android16"
+          repo sync -c --no-clone-bundle --no-tags -j8 device/xiaomi/camellia kernel/xiaomi/camellia kernel/xiaomi/vendor device/mediatek/sepolicy_vndr hardware/mediatek hardware/xiaomi vendor/mediatek/ims prebuilts/clang/host/linux-x86-r383902 packages/modules/Bluetooth packages/modules/Wifi frameworks/av packages/apps/FMRadio hardware/lineage/interfaces hardware/interfaces
+      - name: Apply and validate 4GB profile plus six shared patches
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-android16"
+          git apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+          git apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+          grep -q 'phone-xhdpi-4096-dalvik-heap.mk' device/xiaomi/camellia/device.mk
+          patch_base="https://raw.githubusercontent.com/cristidclxvi/android_device_xiaomi_camellia/b66891910372565684035903164a1aadb916cd69/patches"
+          apply_patch() {
+            project="$1"; name="$2"; file="$RUNNER_TEMP/$2"
+            curl -fsSL "$patch_base/$name" -o "$file"
+            git -C "$project" apply --check -p1 "$file"
+            git -C "$project" apply -p1 "$file"
+            echo "APPLIED $project $name" | tee -a "$RUNNER_TEMP/applied-patches.txt"
+          }
+          apply_patch packages/modules/Bluetooth bluetooth_a2dp_reconnect_after_profile_drop.patch
+          apply_patch packages/modules/Wifi wifi_countrycode_chip_fallback.patch
+          apply_patch packages/modules/Wifi wifi_softap_share_sta_channel.patch
+          apply_patch frameworks/av codec2_mtk_dequeue_fence_leak.patch
+          apply_patch packages/apps/FMRadio fmradio_rds_lp64_struct.patch
+          apply_patch hardware/interfaces sensors_multihal_vendor_type.patch
+          for p in packages/modules/Bluetooth packages/modules/Wifi frameworks/av packages/apps/FMRadio hardware/interfaces; do git -C "$p" diff --check; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camellia-partial-source-integration-review
+          path: ${{ runner.temp }}/applied-patches.txt
+          retention-days: 14
