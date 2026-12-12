@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Camellia HyperOS 3 Integration <rom-build@local.invalid>
+Date: Sat, 12 Dec 2026 00:00:00 +0000
+Subject: [PATCH] camellia: opt in to India TKSINXM proprietary file list
+
+Keep the upstream Global/C proprietary-files.txt as the default. Only when
+CAMELLIA_INDIA_BLOBS=1 is explicitly set, use the separately audited India
+source list. No blobs are copied by this patch; extraction remains an explicit
+user action from the exact India stock source.
+
+---
+ device/xiaomi/camellia/extract-files.py | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/device/xiaomi/camellia/extract-files.py b/device/xiaomi/camellia/extract-files.py
+index 0000000..0000000 100755
+--- a/device/xiaomi/camellia/extract-files.py
++++ b/device/xiaomi/camellia/extract-files.py
+@@ -3,5 +3,7 @@
+ # SPDX-FileCopyrightText: The LineageOS Project
+ # SPDX-License-Identifier: Apache-2.0
+ #
+ 
++import os
++
+ from extract_utils.fixups_blob import (
+@@ -209,7 +211,13 @@
+ module = ExtractUtilsModule(
+     "camellia",
+     "xiaomi",
+     blob_fixups=blob_fixups,
+     lib_fixups=lib_fixups,
+     namespace_imports=namespace_imports,
++    skip_main_proprietary_file=True,
+ )
++module.add_proprietary_file(
++    "proprietary-files-india.txt"
++    if os.environ.get("CAMELLIA_INDIA_BLOBS") == "1"
++    else "proprietary-files.txt"
++)
+ 
+ if __name__ == "__main__":
+     utils = ExtractUtils.device(module)
+-- 
+2.43.0
