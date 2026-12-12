@@ -36,8 +36,8 @@ index 000000000000..000000000000 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
 @@ -52,5 +52,7 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
- import androidx.compose.foundation.verticalScroll
 +import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
  import androidx.compose.material3.MaterialTheme
 +import androidx.compose.material3.Surface
  import androidx.compose.runtime.Composable
