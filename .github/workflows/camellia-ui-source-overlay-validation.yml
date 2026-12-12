@@ -8,6 +8,7 @@ on:
       - 'hyperos3-camellia/patches/0004-systemui-vendor-overlayable-ui-style.patch'
       - 'hyperos3-camellia/patches/0005-settings-vendor-overlayable-ui-style.patch'
       - 'hyperos3-camellia/patches/0006-camellia-hyperos-style-rro-resources.patch'
+      - 'hyperos3-camellia/patches/0007-camellia-hyperos-control-center-compose.patch'
       - 'overlays/hyperos3-rro/SystemUIOverlayCamellia/**'
       - 'overlays/hyperos3-rro/SettingsOverlayCamellia/**'
   workflow_dispatch:
@@ -25,7 +26,7 @@ jobs:
           ROOT="$RUNNER_TEMP/camellia-ui-source"
           mkdir -p "$ROOT/frameworks" "$ROOT/packages/apps" "$ROOT/device/xiaomi"
           git clone --depth=1 --filter=blob:none --sparse --branch lineage-23.2 https://github.com/LineageOS/android_frameworks_base.git "$ROOT/frameworks/base"
-          git -C "$ROOT/frameworks/base" sparse-checkout set --skip-checks packages/SystemUI/res/values packages/SystemUI/AndroidManifest.xml packages/SystemUI/src/com/android/systemui/qs
+          git -C "$ROOT/frameworks/base" sparse-checkout set --skip-checks packages/SystemUI/aconfig packages/SystemUI/res/values packages/SystemUI/AndroidManifest.xml packages/SystemUI/src/com/android/systemui/qs
           git clone --depth=1 --filter=blob:none --sparse --branch lineage-23.2 https://github.com/LineageOS/android_packages_apps_Settings.git "$ROOT/packages/apps/Settings"
           git -C "$ROOT/packages/apps/Settings" sparse-checkout set --skip-checks AndroidManifest.xml res/values
           git clone --depth=1 --filter=blob:none --sparse --branch lineage-23.2 https://github.com/cristidclxvi/android_device_xiaomi_camellia.git "$ROOT/device/xiaomi/camellia"
@@ -44,6 +45,8 @@ jobs:
           git -C packages/apps/Settings apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0005-settings-vendor-overlayable-ui-style.patch"
           git -C device/xiaomi/camellia apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0006-camellia-hyperos-style-rro-resources.patch"
           git -C device/xiaomi/camellia apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0006-camellia-hyperos-style-rro-resources.patch"
+          git -C frameworks/base apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0007-camellia-hyperos-control-center-compose.patch"
+          git -C frameworks/base apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0007-camellia-hyperos-control-center-compose.patch"
       - name: Validate overlayable entries, resource types and safety invariants
         run: |
           set -euo pipefail
@@ -101,7 +104,7 @@ jobs:
             for p in frameworks/base packages/apps/Settings device/xiaomi/camellia; do
               printf '%s\n' "$p $(git -C "$p" rev-parse HEAD)"
             done
-            echo "Source patches applied; resource names/types and fingerprint geometry checked."
+            echo "Source patches applied; resource names/types, fingerprint geometry and OFF-by-default Compose CC integration checked."
             echo "No APK build, idmap or device runtime validation is claimed."
           } | tee "$RUNNER_TEMP/ui-source-validation.txt"
       - uses: actions/upload-artifact@v4
