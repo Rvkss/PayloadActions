@@ -98,3 +98,42 @@
 - Exact India identity capture scripts are committed but not run on the phone.
 - Product identity patch `0002-camellia-india-product-identity.patch` remains reviewed-only and not carried into the integration branch.
 - No full source tree, exact India blob extraction, real build, ZIP, or handset test exists. No flashing authorized.
+
+
+## Continuation update — pinned sync completed and helper review (2026-12-12)
+17. Pinned-manifest source sync run 48938402910 has now completed SUCCESS. Job 150517198952; all steps passed: checkout, repo installation, source initialization, selected-project sync, 4GB profile application, six shared-patch application, artifact upload. The log explicitly shows repo sync has finished successfully and six APPLIED records. This is a disposable partial source workspace, not the full Android 16 tree and not a ROM build.
+18. Downloaded and inspected artifact 16601239316, camellia-partial-source-integration-review. Its applied-patches.txt records:
+   - Bluetooth A2DP reconnect after profile drop
+   - Wi-Fi country-code chip fallback
+   - Wi-Fi SoftAP STA-channel sharing
+   - MTK Codec2 dequeue-fence leak
+   - FMRadio RDS LP64 structure
+   - Sensors multihal vendor type
+   Artifact SHA-256: 9e5d2f3bedc44463ea4f1a05e5b0c0d6b827417669cca672e32752670df795d4.
+19. SystemUI/Settings review run 48936973895 was independently rechecked as SUCCESS (job 150512535446). Downloaded and inspected artifact 16601172836 (camellia-hos3-systemui-settings-review, SHA-256 37d04acc08305ee288e3941edbe9c7c538cf9d05c0f2c34d4fcfff5561261d9b). It confirms the Android 16 source paths/revisions and existing camellia SystemUI/Settings RRO module contracts. The report's explicit overlayable-block section is empty; resource-name existence and old RRO module definitions alone do not prove new overlay legality. Build-time AAPT2/idmap2, overlayable policy, product partition, priority and runtime enablement remain unverified. Keep donor RRO/APK transplant blocked; preserve fingerprint sensor geometry pending exact handset test.
+20. New code review found a real capture-helper defect: Termux helper's /proc/cmdline regex matched only bare androidboot.hwc/sku keys, not key-value tokens. Fixed it to capture values using (hwc|rsc|product.hardware.sku|sku)=. Commit 90c9480d55600c366df78fea88a08bc2fea03248.
+21. Extended static validation workflow to syntax-check all three read-only India identity/radio capture helpers and check that serial/IMEI/IMSI/ICCID properties are not requested; added a bootconfig-value assertion. Commits:
+   - b970dca7b720bdc38df28ebc3e2390b9b33d0716 initial extension
+   - 753473be56236388e8d1839c0525b9fd7d4fba90 tightened checks
+   - 40f7e702fd76606c0e584ec7e0401275dba59bd7 corrected regex escaping
+   No workflow run is visible yet for these latest workflow/helper commits; do not claim their new checks passed. Previous static validation run 48938511175 remains PASS for the earlier version of the workflow.
+22. Rechecked main-branch supplemental workflows:
+   - .github/workflows/inspect-hyperos3-beryl-donor.yml exists but no run is associated with the inspected commit. It points to the same pinned OS3.0.303.0.WOQINXM beryl Android 16 OTA. It is a future read-only extraction workflow, not proof of a new donor extraction. Do not repeat the already completed base/donor inventory and APK/framework comparison (workbench audit previously recorded 9,082 base files and 6,518 donor files plus 26 audit checks).
+   - .github/workflows/camellia-ipsec-stock-review.yml exists on main; no run is associated with its inspected commits. Do not claim the missing focused stock ELF/init artifact was generated. ipsec_mon/rc remain excluded pending verified dependency and policy closure.
+   - .github/workflows/camellia-unattended-health-check.yml is a scheduled static/unit-test health check on the port branch; it is not a full source build or unattended ROM integration.
+23. Branch comparison now reports carry-forward as diverged from port, 18 commits ahead / 2 behind, 8 changed paths. No branch was merged or force-updated.
+
+## Updated exact state
+- Pinned partial source sync + 4GB patch + six selected shared patches: PASS, run 48938402910, artifact 16601239316, digest above.
+- Earlier partial sync on unpinned manifest: superseded for pin verification; retain its artifact only as historical evidence.
+- SystemUI/Settings source review: PASS, run 48936973895, artifact 16601172836. Overlay compilation/idmap/runtime: NOT DONE.
+- Static validation of earlier integration bundle: PASS, run 48938511175. Latest added helper checks: COMMITTED, NOT YET RUN/VERIFIED.
+- Full Android source sync, India proprietary blob extraction, complete VINTF/SELinux/IPsec closure, full ROM build, ZIP and handset tests: NOT COMPLETE.
+- No flashing performed; release remains BLOCKED.
+
+## Next exact actions
+1. Obtain a fresh static workflow run for the latest carry-forward head and confirm helper shell syntax/privacy assertions; if no run appears, investigate branch Actions trigger/settings before editing again.
+2. Finish boot/recovery/partition/DTB geometry from exact camellia device tree and India stock firmware; preserve the no-dedicated-recovery-in-boot-image constraint and verify boot/vendor_boot partition map before release packaging.
+3. Continue India SKU identity and IMS/IPsec dependency closure; run the focused stock ipsec workflow only if its missing evidence is still not present in previous artifacts.
+4. Keep donor extraction/inventory completed work as source of truth. Start actual donor component compatibility classification from existing inventory reports; do not rerun bulk extraction.
+5. Provision a qualified x86_64 Linux build host (>=64 GiB RAM, >=400 GiB fast free disk); then full sync, exact India blobs, compile overlays/idmap, run VINTF/SELinux/ELF/package/partition/AVB gates, build and test on spare M2103K19I.
