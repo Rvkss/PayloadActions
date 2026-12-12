@@ -17,8 +17,8 @@ or certification proof.
 
 ---
  device/xiaomi/camellia/AndroidProducts.mk |  8 ++++++--
- device/xiaomi/camellia/lineage_camellia_in.mk | 25 +++++++++++++++++++++++++
- 2 files changed, 31 insertions(+), 2 deletions(-)
+ device/xiaomi/camellia/lineage_camellia_in.mk | 19 +++++++++++++++++++
+ 2 files changed, 25 insertions(+), 2 deletions(-)
 
 diff --git a/device/xiaomi/camellia/AndroidProducts.mk b/device/xiaomi/camellia/AndroidProducts.mk
 index 0000000..0000000 100644
@@ -44,7 +44,7 @@ new file mode 100644
 index 0000000..0000000
 --- /dev/null
 +++ b/device/xiaomi/camellia/lineage_camellia_in.mk
-@@ -0,0 +1,22 @@
+@@ -0,0 +1,26 @@
 +#
 +# Copyright (C) 2026 The LineageOS Project
 +# SPDX-License-Identifier: Apache-2.0
@@ -71,7 +71,5 @@ index 0000000..0000000
 +PRODUCT_PRODUCT_PROPERTIES += ro.product.mod_device=camellia_in_global
 +
 +# Preserve the exact India stock vendor partition fingerprint; do not replace
-+# it with the Android 16 system/product fingerprint.
-+PRODUCT_VENDOR_PROPERTIES += ro.vendor.build.fingerprint=Redmi/camellia_in/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys
 -- 
 2.43.0
