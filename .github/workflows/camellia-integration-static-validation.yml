@@ -59,7 +59,19 @@ jobs:
         run: |
           set -euo pipefail
           ! grep -Eiq 'ro\.serialno|ro\.boot\.serialno|gsm\.imei|persist\.radio\.imei|iccid|imsi' tools/capture-camellia-india-identity-termux.sh tools/capture-camellia-india-identity.sh tools/capture-camellia-india-radio-state.sh
-          grep -Fq '|sku)=|bootconfig)$' tools/capture-camellia-india-identity-termux.sh
+          grep -Fq '|sku)=|bootconfig)          echo "PASS: no phone identifiers requested; bootconfig tokens include their values"
+      - name: Check upstream patch sources
+        run: |
+          set -euo pipefail
+          base=https://raw.githubusercontent.com/cristidclxvi/android_device_xiaomi_camellia/b66891910372565684035903164a1aadb916cd69/patches
+          for p in bluetooth_a2dp_reconnect_after_profile_drop.patch wifi_countrycode_chip_fallback.patch wifi_softap_share_sta_channel.patch codec2_mtk_dequeue_fence_leak.patch fmradio_rds_lp64_struct.patch sensors_multihal_vendor_type.patch; do
+            curl -fsSL "$base/$p" -o /dev/null
+            echo "PASS $p"
+          done
+ tools/capture-camellia-india-identity-termux.sh
+          grep -Fq 'ro.product.vendor.build.fingerprint' tools/capture-camellia-india-identity-termux.sh
+          grep -Fq 'ro.product.mod_device' tools/capture-camellia-india-identity-termux.sh
+          grep -Fq 'ro.system_ext.build.fingerprint' tools/capture-camellia-india-identity.sh
           echo "PASS: no phone identifiers requested; bootconfig tokens include their values"
       - name: Check upstream patch sources
         run: |
