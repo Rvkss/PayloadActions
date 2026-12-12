@@ -5,6 +5,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TOP="${CAMELLIA_TOP:-$HOME/android/camellia}"
 MANIFEST="$ROOT/hyperos3-camellia/local_manifests/camellia.xml"
 HEAP_PATCH="$ROOT/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+INDIA_PRODUCT_PATCH="$ROOT/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
+INDIA_IDENTITY_CAPTURE="$ROOT/hyperos3-camellia/USER_DEVICE_INDIA_IDENTITY_CAPTURE_2026-12-12.md"
 INDIA_SWITCH_PATCH="$ROOT/hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch"
 INDIA_BLOB_VERIFY="$ROOT/tools/verify-camellia-india-connectivity-firmware.py"
 INDIA_LIST_VALIDATE="$ROOT/tools/validate-camellia-india-proprietary-list.py"
@@ -31,6 +33,8 @@ preflight() {
   (( disk_kb >= 419430400 )) || die "Need at least 400 GiB free disk; refusing full source sync/build."
   [[ -f "$MANIFEST" ]] || die "Pinned camellia local manifest missing: $MANIFEST"
   [[ -f "$HEAP_PATCH" ]] || die "4GB Dalvik patch missing: $HEAP_PATCH"
+  [[ -f "$INDIA_PRODUCT_PATCH" ]] || die "India product identity patch missing: $INDIA_PRODUCT_PATCH"
+  [[ -f "$INDIA_IDENTITY_CAPTURE" ]] || die "Read-only India handset identity evidence missing."
   [[ -f "$INDIA_SWITCH_PATCH" ]] || die "India extraction selector patch missing: $INDIA_SWITCH_PATCH"
   [[ -f "$INDIA_BLOB_VERIFY" ]] || die "India firmware hash verifier missing: $INDIA_BLOB_VERIFY"
   [[ -f "$INDIA_LIST_VALIDATE" ]] || die "India proprietary-list validator missing: $INDIA_LIST_VALIDATE"
@@ -62,6 +66,18 @@ integrate_tree() {
     printf 'Applied 4GB Dalvik heap profile.\n'
   else
     printf '4GB Dalvik heap profile already present; skipping.\n'
+  fi
+
+  grep -Fq 'ro.boot.hwc=India' "$INDIA_IDENTITY_CAPTURE" || die "Captured handset HWC is not India."
+  grep -Fq 'ro.boot.product.hardware.sku=camellia' "$INDIA_IDENTITY_CAPTURE" || die "Captured handset SKU is not camellia."
+  grep -Fq 'Redmi/camellia_in/camellia:13/TP1A.220624.014/V14.0.6.0.TKSINXM:user/release-keys' "$INDIA_IDENTITY_CAPTURE" || die "Captured India product fingerprint is missing."
+  grep -Fq 'Redmi/camellia_in/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys' "$INDIA_IDENTITY_CAPTURE" || die "Captured India vendor fingerprint is missing."
+  if git -C "$TOP" apply --reverse --check "$INDIA_PRODUCT_PATCH" >/dev/null 2>&1; then
+    printf 'India product identity patch already applied; skipping.\n'
+  else
+    git -C "$TOP" apply --check "$INDIA_PRODUCT_PATCH" || die "India product identity patch does not match the pinned device tree."
+    git -C "$TOP" apply "$INDIA_PRODUCT_PATCH"
+    printf 'Applied India M2103K19I product variant using captured partition identities.\n'
   fi
 
   python3 "$INDIA_LIST_VALIDATE" --base "$target/proprietary-files.txt" --india "$INDIA_LIST" || die "India proprietary list differs from the pinned Global base."
@@ -144,6 +160,8 @@ build_tree() {
   grep -Fq 'lineage_camellia_in-bp4a-userdebug' "$TOP/device/xiaomi/camellia/AndroidProducts.mk" || die "India userdebug lunch target is not declared."
   grep -Fq 'PRODUCT_MODEL := M2103K19I' "$india_product" || die "India product model identity is not explicit."
   grep -Fq 'PRODUCT_NAME := lineage_camellia_in' "$india_product" || die "India product name is not explicit."
+  grep -Fq 'ro.product.mod_device=camellia_in_global' "$india_product" || die "India product mod-device identity is not explicit."
+  grep -Fq 'ro.vendor.build.fingerprint=Redmi/camellia_in/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys' "$india_product" || die "Exact captured India vendor fingerprint is not preserved."
   cd "$TOP"
   source build/envsetup.sh
   lunch lineage_camellia_in-bp4a-userdebug
