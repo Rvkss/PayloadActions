@@ -174,3 +174,147 @@ jobs:
             ${{ runner.temp }}/camellia-rro-apks/SettingsOverlayCamellia/SettingsOverlayCamellia.apk
             ${{ runner.temp }}/camellia-rro-apks/SettingsOverlayCamellia/SHA256SUMS
           retention-days: 14
+
+  final-target-idmap2:
+    needs: overlay-package-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.0'
+      - name: Prepare Android 16 emulator and build tools
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          AVDMANAGER="$(dirname "$SDKMANAGER")/avdmanager"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "AVDMANAGER=$AVDMANAGER" >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y e2fsprogs
+          df -h /
+      - name: Download and verify pinned camellia Android 16 release
+        run: |
+          set -euo pipefail
+          ZIP="$RUNNER_TEMP/lineage-23.2-20261208-UNOFFICIAL-camellia.zip"
+          curl --fail --location --retry 3 --retry-delay 5 \
+            "https://github.com/cristidclxvi/android_device_xiaomi_camellia/releases/download/23.2-20261208/lineage-23.2-20261208-UNOFFICIAL-camellia.zip" \
+            --output "$ZIP"
+          echo "01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af  $ZIP" | sha256sum -c -
+          go install github.com/ssut/payload-dumper-go@v2.1.0
+          echo "$HOME/go/bin" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/camellia-target-partitions"
+          "$HOME/go/bin/payload-dumper-go" -p system,system_ext,product \
+            -o "$RUNNER_TEMP/camellia-target-partitions" "$ZIP"
+          rm -f "$ZIP"
+          find "$RUNNER_TEMP/camellia-target-partitions" -maxdepth 1 -type f -printf '%f %s bytes\n'
+      - name: Extract exact SystemUI and Settings target APKs
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          OUT="$RUNNER_TEMP/camellia-idmap-inputs"
+          mkdir -p "$OUT"
+          for part in system system_ext product; do
+            IMG="$RUNNER_TEMP/camellia-target-partitions/$part.img"
+            [ -f "$IMG" ] || continue
+            if file "$IMG" | grep -qi "Android sparse image"; then
+              "$BT/simg2img" "$IMG" "$RUNNER_TEMP/camellia-target-partitions/$part.raw.img"
+              IMG="$RUNNER_TEMP/camellia-target-partitions/$part.raw.img"
+            fi
+            MNT="$RUNNER_TEMP/mnt-$part"
+            sudo mkdir -p "$MNT"
+            FTYPE="$(file -b "$IMG")"
+            if echo "$FTYPE" | grep -qi "ext4"; then
+              sudo mount -t ext4 -o loop,ro,noload "$IMG" "$MNT"
+            elif echo "$FTYPE" | grep -qi "EROFS"; then
+              sudo mount -t erofs -o loop,ro "$IMG" "$MNT"
+            else
+              echo "Unsupported partition filesystem: $part: $FTYPE" >&2
+              exit 1
+            fi
+            if [ ! -f "$OUT/SystemUI.apk" ]; then
+              SYS="$(find "$MNT" -type f -name SystemUI.apk -print -quit)"
+              if [ -n "$SYS" ]; then cp "$SYS" "$OUT/SystemUI.apk"; echo "SystemUI source partition: $part:$SYS"; fi
+            fi
+            if [ ! -f "$OUT/Settings.apk" ]; then
+              while IFS= read -r APK; do
+                if "$BT/aapt2" dump badging "$APK" 2>/dev/null | grep -Fq "package: name='com.android.settings'"; then
+                  cp "$APK" "$OUT/Settings.apk"
+                  echo "Settings source partition: $part:$APK"
+                  break
+                fi
+              done < <(find "$MNT" -type f -name Settings.apk)
+            fi
+            sudo umount "$MNT"
+          done
+          test -s "$OUT/SystemUI.apk"
+          test -s "$OUT/Settings.apk"
+          sha256sum "$OUT/SystemUI.apk" "$OUT/Settings.apk" | tee "$OUT/TARGET_APK_SHA256SUMS"
+      - uses: actions/download-artifact@v4
+        with:
+          name: camellia-hyperos-style-rro-apks
+          path: ${{ runner.temp }}/camellia-rro-artifacts
+      - name: Generate and dump idmap2 using Android 16 runtime tools
+        run: |
+          set -euo pipefail
+          AVDMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          if [ ! -x "$AVDMANAGER" ]; then AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager | sort -V | tail -n 1)"; fi
+          echo "no" | "$AVDMANAGER" create avd --name camellia-idmap-api36 \
+            --package "system-images;android-36;google_apis;x86_64" --device pixel_2 --force
+          "$ANDROID_HOME/emulator/emulator" -avd camellia-idmap-api36 -no-window -no-audio \
+            -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel off \
+            > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          adb wait-for-device
+          for attempt in $(seq 1 120); do
+            BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+            [ "$BOOTED" = "1" ] && break
+            sleep 5
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          adb shell idmap2 --help >/dev/null 2>&1 || true
+          TARGET="$RUNNER_TEMP/camellia-idmap-inputs"
+          RRO="$RUNNER_TEMP/camellia-rro-artifacts"
+          SYSUI_RRO="$(find "$RRO" -type f -name SystemUIOverlayCamellia.apk -print -quit)"
+          SETTINGS_RRO="$(find "$RRO" -type f -name SettingsOverlayCamellia.apk -print -quit)"
+          test -s "$SYSUI_RRO"
+          test -s "$SETTINGS_RRO"
+          adb push "$TARGET/SystemUI.apk" /data/local/tmp/SystemUI.apk
+          adb push "$SYSUI_RRO" /data/local/tmp/SystemUIOverlayCamellia.apk
+          adb push "$TARGET/Settings.apk" /data/local/tmp/Settings.apk
+          adb push "$SETTINGS_RRO" /data/local/tmp/SettingsOverlayCamellia.apk
+          adb shell idmap2 create --target-apk-path /data/local/tmp/SystemUI.apk \
+            --overlay-apk-path /data/local/tmp/SystemUIOverlayCamellia.apk \
+            --idmap-path /data/local/tmp/systemui.idmap --policy vendor
+          adb shell idmap2 dump --idmap-path /data/local/tmp/systemui.idmap \
+            | tee "$TARGET/SystemUI.idmap.txt"
+          adb shell idmap2 create --target-apk-path /data/local/tmp/Settings.apk \
+            --overlay-apk-path /data/local/tmp/SettingsOverlayCamellia.apk \
+            --idmap-path /data/local/tmp/settings.idmap --policy vendor
+          adb shell idmap2 dump --idmap-path /data/local/tmp/settings.idmap \
+            | tee "$TARGET/Settings.idmap.txt"
+          grep -Fq "target apk path" "$TARGET/SystemUI.idmap.txt"
+          grep -Fq "target apk path" "$TARGET/Settings.idmap.txt"
+          adb pull /data/local/tmp/systemui.idmap "$TARGET/SystemUI.idmap"
+          adb pull /data/local/tmp/settings.idmap "$TARGET/Settings.idmap"
+          {
+            echo "Target release: LineageOS 23.2 camellia 20261208"
+            echo "Target device-tree revision: b66891910372565684035903164a1aadb916cd69"
+            echo "Pinned frameworks/base revision as of 2026-12-08: 9267ac4a5fd7a2480466c486f956b5c1698b147d"
+            echo "Pinned Settings revision as of 2026-12-08: 252409ee930c9f002fe63f7abc339cb61897e63a"
+            echo "idmap2 execution: Android 16 API 36 emulator, vendor policy supplied explicitly"
+            echo "This validates target resource mapping and vendor overlayable policy; it does not test OverlayManager placement or handset runtime activation."
+          } | tee "$TARGET/IDMAP2-VALIDATION.txt"
+          sha256sum "$TARGET"/*.idmap "$TARGET"/*.idmap.txt >> "$TARGET/IDMAP2-VALIDATION.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camellia-final-target-idmap2-api36
+          path: ${{ runner.temp }}/camellia-idmap-inputs
+          retention-days: 14
