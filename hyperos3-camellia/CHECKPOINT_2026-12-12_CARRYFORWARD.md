@@ -429,3 +429,39 @@ No wholesale merge, rebase, force-update or branch deletion was performed.
 - Do not start a duplicate IPsec run while #5 is active. Resume by polling run `48944769989`; inspect the resulting text artifact and independently record its artifact digest. The vendor fingerprint remains BLOCKED until that artifact's exact `vendor/build.prop` value is reconciled with the handset capture.
 - Static validation run URL: https://github.com/Rvkss/PayloadActions/actions/runs/48944793781
 - Focused IPsec run URL: https://github.com/Rvkss/PayloadActions/actions/runs/48944769989
+
+## IPsec stock evidence recovered and helper hardening — 2026-12-12
+
+### Confirmed completed results
+- Focused stock review Run #5: `48944769989` SUCCESS; job `150537858129`; URL https://github.com/Rvkss/PayloadActions/actions/runs/48944769989.
+- Artifact `16603714919`, `camellia-india-ipsec-mon-focused-review`; GitHub digest and independently downloaded ZIP SHA-256: `b649418a9c781122898756fe691ccfe175b080ee0ade03f4e38255dbe6983e0b`.
+- Artifact contains one text/metadata report, not vendor binaries. Exact extracted `vendor/build.prop` SHA-256 `9e54261d70fae45a47b6910a338881fc1f62129493d09414d788137ca46bc74c`; line 17 vendor fingerprint is `Redmi/camellia/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys`.
+- Existing handset Run 96 capture (do not repeat) records runtime `ro.vendor.build.fingerprint=Redmi/camellia_in/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys`. The mismatch is now confirmed by exact partition evidence, but source precedence/runtime override is not explained. Keep fingerprint reconciliation BLOCKED; no hardcoded value.
+- Same stock vendor build.prop reports `ro.product.vendor.model=M2103K19C` while the live handset's `ro.product.model=M2103K19I`. The device-tree India libinit HWC=India/SKU=camellia mapping remains the intended runtime identity path; do not replace vendor properties blindly.
+- `ipsec_mon`: AArch64 Android 12 PIE, 45,824 bytes, SHA-256 `fd3b2f16a344061b0147a57de6b08c18d3234e81171654a0673a83130134007f`; DT_NEEDED has eight entries. Vendor-local providers found for `libforkexecwrap.so` and `libifcutils_mtk.so`; libcutils/liblog/libc++/libc/libm/libdl not found under vendor and must be checked in system/VNDK namespaces, not called globally missing.
+- `ipsec_mon.rc` SHA-256 `6cca4735245bbcda52f8853f4d4a8e299cfdb334479d450ceb94b7b4f7a4e4d1`; runs as system with net_admin/net_raw/system/misc groups and NET_ADMIN/NET_RAW capabilities.
+- Stock vendor VINTF manifest is target-level 5 and declares MTK radio extension instances mtkSlot1/2 and mtkSmartRatSwitch1/2. Vendor properties include md_auto_setup_ims=1, ims_support=1 and dynamic_ims_switch=1. These are configuration evidence only; not Android 16 check_vintf or Jio VoLTE/5G runtime proof.
+- Report inspection found NUL bytes because the helper decoded binary `precompiled_sepolicy` as text. This does not invalidate the captured build.prop/ELF/init hashes, but the report format was hardened to skip binary files.
+
+### New commits and changed paths
+- `c3a1c8d5acd7bb9aa2c83c0ff324592607dc053c` — `tools/capture-camellia-ipsec-stock-review.py` now skips binary policy databases before text decoding; blob `465859194a8ed3814ef66869193add0e2c0c54b0`.
+- `276939ff41c770bd09c9dd6f884c0701e53ab29b` — `.github/workflows/camellia-ipsec-stock-review.yml` now triggers when the helper changes; blob `df19b1b19806ddd3839f650d627213ec8c6b8948`.
+- `268dc111abbca3696f763733e4d9a287a9ab44d5` — `hyperos3-camellia/INDIA_VENDOR_FINGERPRINT_RECONCILIATION_2026-12-12.md` records exact stock vendor fingerprint, IPsec ELF/init evidence, VINTF and IMS configuration; blob `6cedffac59487f1efbe5d928f31ec5d7cae78a1e`.
+
+### Validation after helper correction
+- Static validation Run `48945356837` SUCCESS: https://github.com/Rvkss/PayloadActions/actions/runs/48945356837. It validates the updated helper syntax and the existing static bundle checks.
+- Focused IPsec workflow Run #6 `48945396311` is IN_PROGRESS: https://github.com/Rvkss/PayloadActions/actions/runs/48945396311; job `150539900761`. Checkout and tool install passed; exact India stock firmware download/MD5 verification is in progress. No artifact yet. Do not duplicate. Poll this run and inspect its clean text report when complete.
+
+### Exact current statuses
+- COMPLETE: Run 96 identity capture (existing file; no repeat); focused IPsec stock evidence Run #5 and artifact; static validation Run #60 and post-fix Run #? (`48945356837`); helper binary-scan correction committed.
+- IN PROGRESS: corrected focused IPsec report generation/verification, Run `48945396311`.
+- BLOCKED: vendor fingerprint/property-source reconciliation; Android 16 VINTF/SELinux/ELF closure; full Android source sync/build host; exact India blob extraction into canonical source; vanilla build/boot; RRO compilation; Jio IMS/VoLTE/5G and all hardware runtime testing.
+- NOT STARTED: full Android 16 build, flashable ZIP, device boot test, release package.
+
+### Next exact resume point
+1. Poll Run `48945396311`; if SUCCESS, download artifact and independently SHA-256 it; confirm report has no NUL bytes and compare evidence values.
+2. Search the exact stock vendor init/property files for any assignment/override of `ro.vendor.build.fingerprint` and `ro.product.vendor.model`; compare with Run 96 and the India SKU libinit mapping. Do not rerun handset capture unless a specific property is missing.
+3. Resolve system/VNDK linker namespace providers for ipsec_mon's non-vendor DT_NEEDED libraries and identify SELinux domain/file_context/service requirements from exact stock text evidence.
+4. Update this checkpoint only with actual run/artifact evidence; keep all flash/build gates closed until a qualified build host and clean vanilla India Android 16 build/boot evidence exist.
+
+Safety unchanged: no phone flash, bootloader relock, kernel/DTBO/vendor/modem/firmware transplant, guessed fingerprint, or Jio network claim. Preserve stock camellia hardware stack and require explicit user approval before any handset flashing.
