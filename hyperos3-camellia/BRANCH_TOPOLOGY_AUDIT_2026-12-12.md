@@ -47,3 +47,28 @@ Do **not** merge either branch wholesale. The next consolidation should create a
 ## Safety and status
 
 No branch was force-updated, merged, rebased or deleted in this audit. No source binary, kernel, vendor, modem, firmware or partition was modified. No ROM build, flashable ZIP, flash or device runtime test was performed.
+
+
+## Continuation branch reconciliation — 2026-12-12
+
+The current engineering continuation is `hyperos3-camellia-integration-carryforward` (head at audit time: `c09fddf92fcdafa73c9bf969cf77da4a005ee8ae`). It is intentionally not merged into any historical branch.
+
+Exact GitHub compare results with the carry-forward branch as the comparison head:
+
+| Compared branch | Compare status | Carry-forward ahead | Carry-forward behind | Decision |
+|---|---:|---:|---:|---|
+| `hyperos3-camellia-port` | diverged | 68 | 2 | Retain both; carry-forward includes selective workbench tooling |
+| `hyperos3-camellia-integrated` | diverged | 68 | 51 | Keep separate; product patch has now been selectively carried forward |
+| `hyperos3-camellia-integration-workbench` | diverged | 189 | 77 | Preserve as evidence; no wholesale merge |
+| `hyperos3-camellia-next-stage` | diverged | 440 | 20 | Historical analysis branch; no wholesale merge |
+| `hyperos3-camellia-build-integration` | diverged | 71 | 21 | Inspect candidate deltas individually; do not merge blindly |
+| `main` | diverged | 440 | 19 | Original extractor branch; not the ROM integration base |
+
+Additional active/legacy refs still present: `edit-rom-prep.yml`, `launcher-v2.2-test`. They are not ROM integration bases.
+
+## Carry-forward integration state
+
+- India identity evidence document confirms M2103K19I, HWC India, SKU camellia, RSC camelliain, and distinct Android 13 product / Android 12 vendor fingerprints. This supports a dedicated India product variant without collapsing partition fingerprints.
+- Candidate patch `0002-camellia-india-product-identity.patch` is now in carry-forward. It declares the India product and userdebug lunch target, removes inherited Global TKSMIXM product fingerprint/BuildDesc overrides, retains the stock India mod-device identity, and preserves the exact captured vendor fingerprint. Static syntax checks pass; disposable full source application is pending run 48940394569.
+- Integration script applies patch 0002 idempotently only after checking the captured identity evidence. The build path now refuses the Global lunch target and requires the India product model, mod-device and vendor fingerprint assertions.
+- No build, image, flashable ZIP, or handset flash is implied by these source and CI checks.
