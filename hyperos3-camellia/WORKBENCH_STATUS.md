@@ -87,3 +87,12 @@ Updated: 2026-12-11
 - Found a source comment/value mismatch: the pinned IMS makefile comment says `vendor.prop` sets `persist.vendor.vilte_support=1`, but the actual pinned `vendor.prop` sets it to `0`. This may affect ViLTE, not by itself VoLTE. It is documented and intentionally not changed pending exact India stock/property-consumer review.
 - India RSC `camelliain` file matches the stock profile; the user's HWC=India/SKU=camellia/boot-RSC capture matches. Effective runtime RSC selection and Jio IMS/VoLTE/5G remain hardware gates.
 - No product code or radio blobs were changed. No VINTF compile, ROM compile or device runtime test is claimed.
+
+
+## 2026-12-12 HyperOS UI dependency map
+
+- Added `HYPEROS3_UI_COMPONENT_DEPENDENCY_MAP_2026-12-12.md` using the recovered donor/target DEX and signer audit records.
+- Confirmed target vs donor certificate SHA-256 mismatch for both SystemUI and Settings; the donor SystemUI plugin also depends on absent MIUI blur/theme/input/Mimotion APIs.
+- Static missing target MIUI framework references: SystemUI 80, Settings 90, SystemUI plugin 37, Launcher 53, Theme Manager 23, WallpaperOS3 19. Gallery's separate 37-class / native dependency result is recorded in its own report.
+- Safe direction remains: retain Lineage SystemUI/Settings, use source-built camellia RROs for carefully mapped visual changes, and evaluate static assets separately. Do not transplant donor framework JARs or whole UI APKs.
+- This is a static dependency map, not a build or runtime proof. No donor component was copied and no ROM package was produced.
