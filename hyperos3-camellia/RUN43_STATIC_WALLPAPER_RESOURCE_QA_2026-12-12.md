@@ -10,7 +10,7 @@ Reviewed the existing `hyperos3-resource-review.zip` and `hyperos3-resource-revi
 ## Results
 - 87 wallpaper-directory image files; all 87 decode successfully.
 - Formats: 80 JPEG and 7 PNG.
-- Dimensions: 80 files at 1080x2400; 7 files at 1080x2400 RGBA PNG; plus 26 JPEG files at 1200x2608 (these counts are grouped by decoded format/dimensions; the full set contains 87 entries).
+- Dimensions: 54 JPEG files at 1080x2400, 26 JPEG files at 1200x2608, and 7 RGBA PNG files at 1080x2400.
 - Aggregate image bytes: 84,760,600 bytes (~80.8 MiB).
 - 33 files are named/used as mask assets; do not import masks as ordinary wallpapers.
 - 63 unique SHA-256 values among 87 paths: 15 duplicate groups exist across classic/OS3 and wallpaper-group paths. Deduplicate by content hash if later packaging is approved.
