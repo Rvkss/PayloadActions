@@ -8,11 +8,11 @@ Provide a fail-closed, non-destructive gate for the existing Android 16 target p
 ## Exact source requirements
 - `device/xiaomi/camellia`: `b66891910372565684035903164a1aadb916cd69`
 - `device/mediatek/sepolicy_vndr`: `b1c50f4903504168e7bd0e32b44c72d139d38d09`
-- `system/sepolicy`: currently branch-tracked by the LineageOS 23.2 manifest, not commit-pinned in `camellia.xml`. The gate therefore requires `SYSTEM_SEPOLICY_SHA` and verifies it against the actual checkout. Do not call the result exact/reproducible until this SHA is recorded and frozen.
+- `system/sepolicy`: pinned in `camellia.xml` to `885cc500f6078a766d1f6def5ce4c06c55841773`, resolved from the LineageOS `android_system_sepolicy` `lineage-23.2` branch. The gate verifies this exact SHA; any optional `SYSTEM_SEPOLICY_SHA` override must match it.
 - Product: `lineage_camellia_in-bp4a-userdebug`.
 
 ## Run
-From the root of a fully synced Android 16 source tree, after recording the resolved system policy SHA:
+From the root of a fully synced Android 16 source tree, with the pinned source manifest:
 
 ```bash
 bash tools/camellia-sepolicy-gate.sh
@@ -22,7 +22,7 @@ The expected SHA is frozen in the local manifest and gate script; if upstream ad
 
 ## Gate behavior
 1. Verifies all required Git projects and exact pinned device/vendor policy revisions.
-2. Requires an explicit frozen SHA for `system/sepolicy`.
+2. Verifies the frozen `system/sepolicy` SHA from the local manifest.
 3. Checks required build inputs, existing `ipsec_mon.te` and file-context declaration without adding or changing either.
 4. Refuses modifications to device-tree SELinux/BoardConfig inputs and any vendor-policy source changes; permits the already reviewed India product-identity patch files, and confirms the India product declaration.
 5. Sources the Android build environment, selects the India product, and runs only `m sepolicy`.
