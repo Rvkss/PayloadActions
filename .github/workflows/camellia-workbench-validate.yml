@@ -26,7 +26,9 @@ jobs:
       - name: Validate pinned local manifest XML
         run: python3 -c 'import xml.etree.ElementTree as E; E.parse("hyperos3-camellia/local_manifests/camellia.xml")'
       - name: Validate patch format
-        run: git apply --numstat hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
+        run: |
+          git apply --numstat hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
+          git apply --numstat hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
       - name: Verify safety gates remain explicit
         run: |
           grep -q 'Never import Beryl boot/vendor' hyperos3-camellia/INTEGRATION_WORKBENCH.md
@@ -47,9 +49,15 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/camellia-device"
           git apply --check -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+          git apply -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+          git apply --check -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
+          git apply -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
       - name: Verify exact product lunch target
         run: |
           grep -q 'lineage_camellia-bp4a-userdebug' "$RUNNER_TEMP/camellia-device/AndroidProducts.mk"
+          grep -q 'lineage_camellia_in-bp4a-userdebug' "$RUNNER_TEMP/camellia-device/AndroidProducts.mk"
+          grep -q 'PRODUCT_MODEL := M2103K19I' "$RUNNER_TEMP/camellia-device/lineage_camellia_in.mk"
+          grep -q 'ro.vendor.build.fingerprint=.*TKSINXM' "$RUNNER_TEMP/camellia-device/lineage_camellia_in.mk"
           grep -q 'phone-xhdpi-6144-dalvik-heap.mk' "$RUNNER_TEMP/camellia-device/device.mk"
       - name: Verify AOSP 4GB heap profile exists
         run: |
