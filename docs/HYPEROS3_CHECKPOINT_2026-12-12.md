@@ -40,3 +40,25 @@ Updated: 2026-12-12
 ## Workflow evidence caveat
 - fetch_commit_workflow_runs returned empty lists for sampled commits (including d37be7b, e50f3a0, 176d4ea, 38cdc09, 8557e7b, d4c2013). Those queries were push-event/commit scoped and may not include manual dispatch runs.
 - Main branch contains .github/workflows/camellia-ipsec-stock-review.yml. It is a workflow definition only; do not call it run or successful without an actual run record and artifact review.
+
+## Follow-up reconciliation — 2026-12-12
+
+- Read the existing `hyperos3-camellia-port` README, input-audit script, ROM inventory script, comparison script, local manifest and full compatibility matrix. No extraction was repeated.
+- Confirmed pinned Android 16 target ZIP: `lineage-23.2-20261208-UNOFFICIAL-camellia.zip`, SHA-256 `01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af`.
+- Confirmed the upstream source tree's proprietary blobs are Global-derived from `V14.0.6.0.TKSMIXM`, while the user's device is India `V14.0.6.0.TKSINXM`. Existing matrix says 1,280 blob paths resolve, but eight connectivity firmware hashes differ. Preserve the India bytes and resolve the exact eight paths before any build package.
+- Confirmed upstream M2103K19I is listed but untested; only M2103K19C is maintainer-tested. Product model/fingerprint are currently Global/C-derived; do not change blindly. Establish exact India stock identity and OTA/CTS consequences.
+- Confirmed 4 GB Dalvik profile patch is recorded as prepared, but not applied to a complete tree or runtime-tested. Treat it as pending.
+- Confirmed target kernel is 4.14.357-openela with BPF 5.10 backport; keep this camellia kernel and do not transplant beryl kernel.
+- Reconciled existing run-82 static scan evidence into the new component matrix: donor/target framework JAR counts 146/45; missing classes include Settings 90, SystemUI 80, HyperOS launcher 53, SystemUI plugin 37, Camera 126, Security Center 97; first-wave apps remain review-only. 133 APKs reference Xiaomi/MIUI-specific types; 900 unresolved native dependency records and 114 ABI/machine mismatches remain unresolved.
+- Corrected archive identity distinction: fastboot TGZ checksum `d01576a00fce56df137f5bb6e24a164f` is for the local read-only audit script; recovery OTA ZIP checksum `ec2e1f86e6513e25a040d09e48f88f8f` is for the GitHub donor extraction workflow. They are not interchangeable.
+- Existing measured Actions runner: 15 GiB RAM / 86 GiB free disk; project build gate: 64 GiB RAM / 400 GiB free disk. Full Android source build is not suitable on that runner.
+- New matrix update commit: `39a384319a1e31e48b56f591540691c2332916bc` on `hyperos3-camellia-next-stage`.
+
+## Next exact tasks
+
+1. Retrieve run-82 artifacts and prior workbench reports using an Actions run-list endpoint or known run/artifact IDs; connector exposes run-by-commit and artifact-by-run methods only, and those run-by-commit lookups did not locate manual-dispatch runs.
+2. Obtain exact eight India-vs-Global connectivity firmware differing paths/hashes from existing report and reconcile them with the 1,280 proprietary blob paths.
+3. Retrieve/review the prepared 4 GB Dalvik patch; apply only to a separate branch after source diff review and test it with static checks.
+4. Correct donor source bookkeeping so fastboot TGZ and OTA ZIP stay distinct throughout scripts/workflows.
+5. Build a package-level allowlist only after reviewing candidate APK signer, manifest, SDK, ABI, permissions, shared libraries, framework classes and native dependency closure.
+6. No full ROM build until a host meeting the recorded RAM/disk gate is available. No device flash until exact India SKU, partition, AVB, recovery and radio/IMS gates pass.
