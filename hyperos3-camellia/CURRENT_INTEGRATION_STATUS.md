@@ -247,3 +247,11 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - India manifest/hash preflight 48939797783 SUCCESS; exact product/4GB preflight 48939736751 SUCCESS.
 - Current selected-project source sync run 48940705447 was IN PROGRESS at report time. It includes pinned extract-utils and India product patch; do not claim success until its jobs/artifact are inspected.
 - No full Android build, proprietary blob extraction, ZIP, flash or handset runtime validation has occurred. Standard runner capacity remains below the project build gate.
+
+
+## Run 96 — per-partition identity capture expansion — 2026-12-12
+- Expanded both ADB and on-device Termux read-only identity capture helpers to request `ro.product.build.fingerprint`, `ro.product.vendor.build.fingerprint`, `ro.product.mod_device`, `ro.system.build.fingerprint`, `ro.system_ext.build.fingerprint`, `ro.odm.build.fingerprint` and `ro.odm.build.security_patch`, in addition to existing model/HWC/SKU/RSC/product/vendor values. No serial, IMEI, IMSI, ICCID, account or personal file data is requested.
+- Repaired the static validation workflow after a malformed intermediate edit. The malformed workflow run `48940883849` had no jobs and failed at workflow parsing; corrected workflow commit `531cd0f143a9ba90fa2fa955194b51b8ab31f27c` then passed run `48940931880`, job `150525462823` — SUCCESS. All shell/patch syntax, manifest checks, product/fingerprint safety gates, India blob/hash gates, capture privacy checks and upstream patch source checks passed.
+- Integrated branch workbench run `48940744506`, job `150524829909` — SUCCESS; 4GB and India product patch application checks passed in the disposable device-tree checkout.
+- Carry-forward partial selected-project source sync run `48940705447` remained IN_PROGRESS at the latest poll. It has not produced an artifact yet; its sync step is still active. Do not mark it complete until job/artifact results are inspected.
+- The vendor fingerprint conflict remains BLOCKED; the new helper captures both `ro.vendor.build.fingerprint` and `ro.product.vendor.build.fingerprint` so the next device capture can resolve runtime-vs-stock partition identity without guessing.
