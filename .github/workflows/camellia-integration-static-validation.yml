@@ -43,7 +43,6 @@ jobs:
           DEVICE_TREE="$SOURCE_ROOT/device/xiaomi/camellia"
           DEVICE_REV=b66891910372565684035903164a1aadb916cd69
           mkdir -p "$SOURCE_ROOT/device/xiaomi"
-          mkdir -p "$SOURCE_ROOT/device/xiaomi"
           git clone --filter=blob:none --no-checkout https://github.com/cristidclxvi/android_device_xiaomi_camellia.git "$DEVICE_TREE"
           git -C "$DEVICE_TREE" fetch --depth 1 origin "$DEVICE_REV"
           git -C "$DEVICE_TREE" checkout --detach "$DEVICE_REV"
