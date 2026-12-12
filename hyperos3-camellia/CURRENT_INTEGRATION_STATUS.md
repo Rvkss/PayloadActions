@@ -140,3 +140,12 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - Added unit tests for named daemon/init files, MDOTA directory paths, manifest membership and the hard `automatic_copy_allowed=false` policy. The initial test exposed that MDOTA can be represented by a directory path while its leaf file has a generic name; matching was corrected to inspect the full relative path. Follow-up audit tooling Run 220 passed: https://github.com/Rvkss/PayloadActions/actions/runs/48923475663.
 - Wired the report into the India stock firmware audit workflow and its checksum/artifact list. Stock audit Run 31 is currently downloading the exact V14.0.6.0.TKSINXM archive; extraction and IMS/modem path results are pending: https://github.com/Rvkss/PayloadActions/actions/runs/48923442889.
 - No `ipsec_mon`, MDOTA or ATCI binary has been added to the ROM. Init user/groups/capabilities, SELinux domain/labels, ELF dependencies and actual Jio IMS behavior remain unverified until the stock audit artifact and handset tests are available.
+
+
+## Run 93 resource-only asset deep review (2026-12-12)
+
+- Inspected the actual resource-review ZIP: 739 files / 234,188,788 bytes; 290 PNG, 127 JPG, 40 TTF, 18 OTF, 263 OGG and 1 MP3.
+- Image headers: 417 raster images (278 PNG / 139 JPEG). SHA-256 analysis found 76 duplicate groups / 125 redundant extra paths, including icon aliases, theme preview thumbnails, audio variants and repeated wallpaper/editor assets.
+- Path-based candidate buckets: 87 wallpaper-named, 108 theme-preview, 219 icon/launcher-named, 58 font-named and 267 audio-named paths. These are overlapping taxonomy buckets, not compatibility approvals.
+- Wallpaper images are the lowest-coupling candidate for a future optional user-selectable resource package, but metadata, masks, editor references, licensing and device QA remain to be checked. Fonts/audio/icons remain held. Theme preview images do not supply the theme engine.
+- Detailed report: `RUN93_RESOURCE_ONLY_ASSET_REVIEW_2026-12-12.md`. No resource was copied into the ROM.
