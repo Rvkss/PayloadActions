@@ -63,6 +63,11 @@ def evaluate(policy, india, device):
         "build_completed": "A reproducible target build completed and artifact integrity checks passed.",
         "boot_test_passed": "The build booted on an exact M2103K19I test device.",
         "recovery_restore_verified": "A tested recovery/stock-restore path is available before release.",
+        "india_rsc_selection_verified": "The exact India camelliain RSC profile is selected at runtime on M2103K19I.",
+        "ims_ipsec_dependencies_resolved": "India stock IMS/IPsec daemon dependencies, init and SELinux are resolved for the Android 16 target.",
+        "source_patches_apply_to_pinned_revisions": "All shared device patches apply to the exact revisions used by the build.",
+        "four_gb_memory_profile_validated": "The 4 GB Dalvik/memory profile is validated on the target SKU under memory pressure.",
+        "india_connectivity_firmware_hashes_reviewed": "All eight India Bluetooth/Wi-Fi firmware hash differences are explicitly resolved.",
     }
     for key, description in required.items():
         check(key, integration.get(key) is True, description)
