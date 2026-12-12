@@ -66,6 +66,11 @@ class ReleaseGateTests(unittest.TestCase):
             "build_completed": True,
             "boot_test_passed": True,
             "recovery_restore_verified": True,
+            "india_rsc_selection_verified": True,
+            "ims_ipsec_dependencies_resolved": True,
+            "source_patches_apply_to_pinned_revisions": True,
+            "four_gb_memory_profile_validated": True,
+            "india_connectivity_firmware_hashes_reviewed": True,
         }
         result = evaluate(policy, india, device)
         self.assertEqual(result["result"], "PASS")
