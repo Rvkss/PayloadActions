@@ -4,9 +4,7 @@ on:
     branches: [hyperos3-camellia-integration-carryforward]
     paths:
       - 'launcher/**'
-      - 'overlays/**'
       - 'hyperos3-camellia/MODULAR_UI_BUILD_STATUS_2026-12-12.md'
-      - '.github/workflows/camellia-modular-hyperos-build.yml'
       - '.github/workflows/camellia-integration-static-validation.yml'
       - 'hyperos3-camellia/local_manifests/camellia.xml'
   workflow_dispatch:

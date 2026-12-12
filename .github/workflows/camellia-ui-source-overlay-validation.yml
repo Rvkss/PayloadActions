@@ -7,7 +7,7 @@ on:
       - 'hyperos3-camellia/patches/0004-systemui-vendor-overlayable-ui-style.patch'
       - 'hyperos3-camellia/patches/0005-settings-vendor-overlayable-ui-style.patch'
       - 'hyperos3-camellia/patches/0006-camellia-hyperos-style-rro-resources.patch'
-      - '.github/workflows/camellia-ui-source-overlay-validation.yml'
+      - 'overlays/hyperos3-rro/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -142,6 +142,7 @@ jobs:
             "$BT/apksigner" verify --verbose "$DEST/$module.apk"
             "$AAPT2" dump xmltree "$DEST/$module.apk" --file AndroidManifest.xml > "$DEST/manifest-tree.txt"
             sha256sum "$DEST/$module.apk" | tee "$DEST/SHA256SUMS"
+            rm -f "$DEST/unsigned.apk" "$DEST/aligned.apk" "$DEST/manifest-tree.txt"
           done
           grep -Fq "com.android.systemui" "$OUT/SystemUIOverlayCamellia/manifest-tree.txt"
           grep -Fq "CamelliaHyperOSStyleSystemUI" "$OUT/SystemUIOverlayCamellia/manifest-tree.txt"
@@ -150,5 +151,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: camellia-hyperos-style-rro-apks
-          path: ${{ runner.temp }}/camellia-rro-apks/*/*.apk
+          path: |
+            ${{ runner.temp }}/camellia-rro-apks/SystemUIOverlayCamellia/SystemUIOverlayCamellia.apk
+            ${{ runner.temp }}/camellia-rro-apks/SystemUIOverlayCamellia/SHA256SUMS
+            ${{ runner.temp }}/camellia-rro-apks/SettingsOverlayCamellia/SettingsOverlayCamellia.apk
+            ${{ runner.temp }}/camellia-rro-apks/SettingsOverlayCamellia/SHA256SUMS
           retention-days: 14

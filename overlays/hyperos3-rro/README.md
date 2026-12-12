@@ -1,20 +1,36 @@
 # HyperOS-style RRO integration — camellia
 
-Status: **SOURCE REVIEW COMPLETE; APK BUILD BLOCKED pending target overlayability proof.**
+## Current state
 
-The 2026-12-12 source-only review examined the Android 16 LineageOS target revisions:
+- Existing camellia SystemUIOverlayCamellia and SettingsOverlayCamellia modules are reused; they are already wired in the device product.
+- Source patches 0004 and 0005 add narrowly scoped vendor overlayable policies to the Android 16 SystemUI and Settings resource trees.
+- Source patch 0006 adds visual-only resources to the existing camellia RROs and binds each manifest to its explicit overlayable target name.
+- The matching source files under this directory are the standalone AAPT2 packaging inputs.
+- GitHub Actions has successfully compiled and test-key-signed both RRO APKs using AAPT2, zipalign and apksigner.
 
-- `frameworks/base`: `9267ac4a5fd7a2480466c486f956b5c1698b147d`
-- `packages/apps/Settings`: `252409ee930c9f002fe63f7abc339cb61897e63a`
+## SystemUI scope
 
-The review identified existing camellia RRO modules that can serve as device-tree templates. It did **not** establish an approved overlayable block/policy for the proposed SystemUI and Settings UI resources. Therefore this directory deliberately contains no speculative APK resources or fake overlay manifests.
+Quick Settings resource-only polish:
+- Tile divider and disabled-state colors.
+- Tile height, spacing, text size and icon size.
+- QS panel corner radius and padding.
+- Brightness slider top/bottom spacing.
 
-Next gate before creating Framework/SystemUI/Settings overlay APKs:
+The original device-tree fingerprint sensor coordinate values remain untouched. This is a visual Quick Settings refinement, not a complete HyperOS Control Center.
 
-1. Verify the exact target package and resource type against the exact LineageOS 23.2 build's compiled resource tables.
-2. Verify each target resource is overlayable and the required policy permits the intended partition.
-3. Build the RRO with the device tree's Soong overlay conventions.
-4. Run idmap2 / overlay-manager checks on a matching Android 16 image.
-5. Confirm the overlay does not alter fingerprint side-sensor geometry, cutout, IMS/RIL, telephony or other device-specific resources.
+## Settings scope
 
-A resource-only RRO can adjust exposed resources; it cannot create a new HyperOS Control Center layout or behavior. That requires a separate SystemUI implementation and compatibility review.
+Visual-only changes:
+- Pastel category icon background colors.
+- Existing homepage/search/card dimensions and rounded-corner values.
+- No Settings activities, services, permissions or privileged allowlists are changed.
+
+## Important validation boundary
+
+AAPT2 compile/link, zipalign and test-key signing have passed. Source-level validation must still confirm patch application and that every resource name/type is present in the exact pinned target source.
+
+The generated APKs are not yet proven by idmap2, OverlayManager activation or on-device UI testing. A successful APK build does not prove runtime overlay activation. They are not ordinary user-installable apps; eventual integration is through the existing vendor RRO product modules.
+
+Framework android overlays remain separate and are not included in this batch. No framework radius/color overlay is being guessed.
+
+A resource overlay cannot create new Control Center structure, gesture behavior, tile management, animations or Xiaomi services. Those require a separately compiled SystemUI source implementation. Do not replace donor SystemUI.apk, Settings.apk, MiuiHome.apk, Xiaomi framework JARs or beryl hardware partitions.
