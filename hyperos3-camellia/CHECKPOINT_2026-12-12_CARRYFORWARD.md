@@ -506,3 +506,49 @@ Safety unchanged: no phone flash, bootloader relock, kernel/DTBO/vendor/modem/fi
 5. Continue only source/review tasks on current branch. Full build host provisioning is BLOCKED pending explicit user spending approval; no paid cloud resource may be created.
 
 Safety: no phone flash, bootloader relock, donor hardware binary transplant, guessed fingerprint, or unverified Jio claim. Preserve stock India kernel/vendor/modem/firmware/HAL/RSC and require explicit approval for any handset flashing.
+
+
+## Corrected IPsec report verification and NUL-filter fix — 2026-12-12
+
+### Run #7 result and artifact integrity
+- Previously active Run `48945396311` completed SUCCESS; job `150539900761`; all seven substantive steps passed. URL: https://github.com/Rvkss/PayloadActions/actions/runs/48945396311.
+- Artifact `16604164056`, name `camellia-india-ipsec-mon-focused-review`; GitHub digest: `sha256:e160c94e1acfda86bd5fe2739c13a5599fbbd8887dda912f7b02a2b4c31a8616`.
+- Downloaded ZIP independently; SHA-256 exactly matches GitHub digest: `e160c94e1acfda86bd5fe2739c13a5599fbbd8887dda912f7b02a2b4c31a8616`.
+- ZIP contains only `ipsec-mon-stock-review.txt` (160,441 bytes; SHA-256 `939923e7d244606bbbf403978ba3ddf1fca72a951214670fa38fb607af695201`); no vendor binary files were uploaded.
+- IMPORTANT: independent byte inspection found **3,095 NUL bytes** in that text report. NULs originate from `filesystem/vendor/etc/selinux/precompiled_sepolicy` being emitted in the text scan. The captured ELF, init rc and build.prop hashes/metadata remain independently visible and match earlier Run 5 evidence, but this report is NOT accepted as clean text-only output.
+
+### Root cause and correction
+- Inspected the exact helper at commit `c3a1c8d5acd7bb9aa2c83c0ff324592607dc053c`. Its intended binary guard was written as `b"\\0"` (literal backslash + zero), not an actual NUL byte test; therefore the binary policy database was not filtered.
+- Corrected `tools/capture-camellia-ipsec-stock-review.py` to test `b"\\x00"` (actual NUL byte) in the first 4 KiB before decoding. Re-fetched the committed helper and verified the source line is `if b"\\x00" in raw[:4096]:`.
+- Also corrected `.github/workflows/camellia-ipsec-stock-review.yml`: removed duplicate helper path from push filters and added a hard assertion that the generated report contains no NUL bytes before upload.
+- Commits:
+  - `84d3e82bcceb436c4c87c8c760c00e564f67bff7` — helper NUL detection fix; helper blob `b8e0f00aa034171f271a7a428b9a843bc0e0e592`.
+  - `3cee11d1145dc424a32fb8194425b9257cc40555` — workflow NUL guard and duplicate path cleanup; workflow blob `5435704ddb7a98d8d34766b2b749ead85ddf7841`.
+- Branch HEAD verified at `3cee11d1145dc424a32fb8194425b9257cc40555` before this checkpoint append.
+
+### Rebuild validation workflows triggered by the two commits
+- Run `48945837092` (run number 8; helper fix commit) is IN_PROGRESS; job `150541337616`; firmware download/MD5 verification was IN_PROGRESS at last poll; no artifact yet. URL: https://github.com/Rvkss/PayloadActions/actions/runs/48945837092.
+- Run `48945844596` (run number 9; helper fix plus hard report guard) is IN_PROGRESS; job `150541361569`; tool installation was IN_PROGRESS at last poll; no artifact yet. URL: https://github.com/Rvkss/PayloadActions/actions/runs/48945844596.
+- Both were triggered by two sequential commits; neither is duplicated manually. Prefer Run 9 as the authoritative guarded result. Do not start another workflow. Poll both; if Run 9 passes and report has zero NUL bytes, use its artifact as the clean authoritative report. Run 8 may be retained as intermediate evidence only.
+
+### Reused Run 31 evidence — no stock re-extraction required
+- Read `RUN31_INDIA_IPSEC_MON_ELF_INIT_REVIEW_2026-12-12.md` and `RUN31_INDIA_STOCK_IMS_RADIO_AUDIT_2026-12-12.md` from the active branch.
+- Run 31 already records exact India stock archive MD5 `940393ef3cb6e722b8953ad14247dc16`, successful extraction, 1,280/1,280 proprietary paths resolved, eight India regional connectivity firmware hash differences, India product fingerprint and `camelliain` RSC profile. Preserve all eight firmware differences and the India RSC.
+- Run 31 exact `ipsec_mon` ELF SHA-256 `fd3b2f16a344061b0147a57de6b08c18d3234e81171654a0673a83130134007f` and `ipsec_mon.rc` SHA-256 `6cca4735245bbcda52f8853f4d4a8e299cfdb334479d450ceb94b7b4f7a4e4d1` match Run #7.
+- Run 31 states the init rc has no explicit trigger and does not establish effective startup timing without imported init review. It does not identify an explicit property assignment overriding `ro.vendor.build.fingerprint` or `ro.product.vendor.model`. Therefore exact runtime property source/precedence remains UNKNOWN/BLOCKED; do not infer an override or hardcode a value.
+- Run 96 remains the authoritative existing handset capture; do not repeat it.
+
+### Current status after this continuation
+- COMPLETE: active branch/checkpoint recovery; Run `48945396311` success and artifact download/digest verification; identification of NUL contamination root cause; helper and workflow guard corrections committed; Run 31 reports re-read and reused.
+- IN PROGRESS: guarded clean-report validation Run `48945844596` (preferred); intermediate helper-only Run `48945837092`.
+- BLOCKED: fingerprint runtime override attribution; direct IMS/ePDG consumer proof for ipsec_mon; Android 16 generated vendor linker namespace/symbol closure; target policy compile/neverallow; qualified full-build host without spending approval; India handset runtime radio tests.
+- NOT STARTED: full Android 16 ROM build, vanilla boot, HyperOS RRO compilation/idmap, flashable ZIP, Jio VoLTE/5G test, release package.
+- No phone flash, bootloader change, donor hardware binary transplant, paid host provisioning, or Jio compatibility claim occurred.
+
+### Exact next resume point
+1. Poll Run `48945844596` and Run `48945837092`; inspect job conclusions and artifact lists.
+2. Prefer Run 9 artifact; download it, compare ZIP SHA-256 to GitHub digest, verify report has **zero NUL bytes**, and compare stock ELF/init/build.prop hashes against Run 31 and Run 5.
+3. Inspect Run 31 artifact `16595500893` (and/or stock audit artifact `16594299410` if needed) only for exact init/property text not already surfaced; do not repeat firmware download/extraction or Run 96.
+4. Continue with target Android 16 linker namespace provider closure for all eight `DT_NEEDED` libraries, then source-backed direct IMS/ePDG consumer tracing. Do not add `ipsec_mon` or rc to proprietary manifest until direct dependency, linker visibility and compiled policy gates pass.
+5. Keep fingerprint unchanged until the exact property source chain is evidenced and later generated Android 16 partition build.prop is inspected.
+6. Continue only on `hyperos3-camellia-integration-carryforward`; no wholesale merges, no paid cloud resource, no flash.
