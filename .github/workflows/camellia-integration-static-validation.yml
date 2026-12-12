@@ -38,8 +38,8 @@ jobs:
           python3 -m py_compile tools/validate-camellia-india-proprietary-list.py tools/verify-camellia-india-connectivity-firmware.py
       - name: Check pinned manifest and integration references
         run: |
-          python3 -c "import re,xml.etree.ElementTree as E; r=E.parse('hyperos3-camellia/local_manifests/camellia.xml').getroot(); p=r.findall('project'); x=r.findall('extend-project'); assert len(p)==8,(len(p)); assert len(x)==7,(len(x)); assert len({i.attrib['path'] for i in p})==len(p); assert all(re.fullmatch(r'[0-9a-f]{40}',i.attrib['revision']) for i in x); s=open('tools/camellia-integration.sh').read(); names=['bluetooth_a2dp_reconnect_after_profile_drop.patch','wifi_countrycode_chip_fallback.patch','wifi_softap_share_sta_channel.patch','codec2_mtk_dequeue_fence_leak.patch','fmradio_rds_lp64_struct.patch','sensors_multihal_vendor_type.patch','phone-xhdpi-4096-dalvik-heap.mk']; assert all(n in s for n in names); assert '67108864' in s and '419430400' in s; assert 'CAMELLIA_INDIA_BLOBS' in s and 'vendor/xiaomi/camellia/proprietary' in s and 'verify-camellia-india-connectivity-firmware.py' in s; assert '|| -d "$TOP/vendor/xiaomi"' not in s; print('PASS: manifest, six pinned revisions, India gates, 4GB profile and host limits')"
-      - name: Check India blob selection and firmware gates
+          python3 -c "import re,xml.etree.ElementTree as E; r=E.parse('hyperos3-camellia/local_manifests/camellia.xml').getroot(); p=r.findall('project'); x=r.findall('extend-project'); assert len(p)==8,(len(p)); assert len(x)==7,(len(x)); assert len({i.attrib['path'] for i in p})==len(p); assert all(re.fullmatch(r'[0-9a-f]{40}',i.attrib['revision']) for i in x); s=open('tools/camellia-integration.sh').read(); names=['bluetooth_a2dp_reconnect_after_profile_drop.patch','wifi_countrycode_chip_fallback.patch','wifi_softap_share_sta_channel.patch','codec2_mtk_dequeue_fence_leak.patch','fmradio_rds_lp64_struct.patch','sensors_multihal_vendor_type.patch','phone-xhdpi-4096-dalvik-heap.mk']; assert all(n in s for n in names); assert '67108864' in s and '419430400' in s; assert 'CAMELLIA_INDIA_BLOBS' in s and 'vendor/xiaomi/camellia/proprietary' in s and 'verify-camellia-india-connectivity-firmware.py' in s; assert '|| -d "$TOP/vendor/xiaomi"' not in s; print('PASS: manifest, pinned revisions, India gates, 4GB profile and host limits')"
+      - name: Check India product and fingerprint safety gates
         run: |
           set -euo pipefail
           grep -Fq 'PRODUCT_MODEL := M2103K19I' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
@@ -49,6 +49,9 @@ jobs:
           grep -Fq 'VERIFIED_VENDOR_FINGERPRINT=' tools/camellia-integration.sh
           grep -Fq 'Generated vendor fingerprint does not match' tools/camellia-integration.sh
           grep -Fq '| `ro.boot.hwc` | `India` |' hyperos3-camellia/USER_DEVICE_INDIA_IDENTITY_CAPTURE_2026-12-12.md
+      - name: Check India blob selection and regional firmware
+        run: |
+          set -euo pipefail
           grep -Fq 'CAMELLIA_INDIA_BLOBS' hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
           grep -Fq 'proprietary-files-india.txt' hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
           grep -Fq '1280 entries' tools/validate-camellia-india-proprietary-list.py
@@ -59,20 +62,11 @@ jobs:
         run: |
           set -euo pipefail
           ! grep -Eiq 'ro\.serialno|ro\.boot\.serialno|gsm\.imei|persist\.radio\.imei|iccid|imsi' tools/capture-camellia-india-identity-termux.sh tools/capture-camellia-india-identity.sh tools/capture-camellia-india-radio-state.sh
-          grep -Fq '|sku)=|bootconfig)          echo "PASS: no phone identifiers requested; bootconfig tokens include their values"
-      - name: Check upstream patch sources
-        run: |
-          set -euo pipefail
-          base=https://raw.githubusercontent.com/cristidclxvi/android_device_xiaomi_camellia/b66891910372565684035903164a1aadb916cd69/patches
-          for p in bluetooth_a2dp_reconnect_after_profile_drop.patch wifi_countrycode_chip_fallback.patch wifi_softap_share_sta_channel.patch codec2_mtk_dequeue_fence_leak.patch fmradio_rds_lp64_struct.patch sensors_multihal_vendor_type.patch; do
-            curl -fsSL "$base/$p" -o /dev/null
-            echo "PASS $p"
-          done
- tools/capture-camellia-india-identity-termux.sh
+          grep -Fq 'bootconfig)$' tools/capture-camellia-india-identity-termux.sh
           grep -Fq 'ro.product.vendor.build.fingerprint' tools/capture-camellia-india-identity-termux.sh
           grep -Fq 'ro.product.mod_device' tools/capture-camellia-india-identity-termux.sh
           grep -Fq 'ro.system_ext.build.fingerprint' tools/capture-camellia-india-identity.sh
-          echo "PASS: no phone identifiers requested; bootconfig tokens include their values"
+          echo 'PASS: capture stays read-only and excludes device/account identifiers.'
       - name: Check upstream patch sources
         run: |
           set -euo pipefail
