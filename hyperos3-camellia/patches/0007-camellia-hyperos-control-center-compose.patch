@@ -67,6 +67,7 @@ index 000000000000..000000000000 100644
 +                                    tiles = TileGrid,
 +                                    media = Media,
 +                                    mediaInRow = viewModel.qsMediaInRow,
++                                    mediaVisible = viewModel.qsMediaVisible,
 +                                )
 +                            } else {
 +                                QuickSettingsLayout(
