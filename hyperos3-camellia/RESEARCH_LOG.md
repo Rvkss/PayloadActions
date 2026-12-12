@@ -254,3 +254,10 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - Target already has camellia-specific CarrierConfig, Telephony, Wi-Fi, SystemUI, Settings and Frameworks overlays; preserve them.
 - Resource pack taxonomy: 58 font files (~87 MB), 264 audio files (~33.3 MB), 222 MIUI icon/theme assets (~6.3 MB), 87 wallpaper-related files (~84.8 MB), 65 precust theme preview assets (~13.6 MB). Categories overlap and are not additive. Everything remains review-only pending licensing, metadata, format and integration checks.
 - Lowest technical-risk route is to evaluate standalone wallpaper/preview images first; fonts, audio, MIUI icon assets and preview-theme assets have additional configuration/resource dependencies. No assets copied into target.
+
+
+## 2026-12-12 — Run 90 launched with real overlay APK manifest bundle
+- Added `tools/overlay_static_audit.py` (commit `53f894fdd0cc43828c04d5fc0c2d21a749c89305`) and unit test `tools/tests/test_overlay_static_audit.py` (commit `db03c3929e12c3a4c6951ec77918cce9bf199962`). Local unit test passed.
+- Workflow updated to include both paths, run the overlay audit, package non-empty target/donor overlay APKs into a separate read-only ZIP, and capture `aapt dump badging` plus `aapt dump xmltree` manifest output. Zero-byte placeholders are explicitly skipped. No APK is installed or copied into a ROM image.
+- Workflow update commit: `a4da7b5c4f6d386c4a9e3e958a55282e3bf07fdf`.
+- Run 90 triggered: https://github.com/Rvkss/PayloadActions/actions/runs/48920001752. Initial poll: job started; tool checkout passed; dependency installation was in progress; no artifact yet. Wait for actual completion and inspect both overlay bundle and JSON before drawing manifest-level conclusions.
