@@ -6,6 +6,7 @@ on:
     branches:
       - hyperos3-camellia-build-integration
     paths:
+      - '.github/workflows/camellia-shared-patch-audit.yml'
       - 'hyperos3-camellia/local_manifests/camellia.xml'
   workflow_dispatch:
 
@@ -48,7 +49,11 @@ jobs:
     steps:
       - name: Clone exact LineageOS 23.2 shared project
         run: |
-          git clone --depth=1 --branch lineage-23.2 "https://github.com/${{ matrix.repo }}.git" "$RUNNER_TEMP/project"
+          git init "$RUNNER_TEMP/project"
+          git -C "$RUNNER_TEMP/project" remote add origin "https://github.com/${{ matrix.repo }}.git"
+          git -C "$RUNNER_TEMP/project" fetch --depth=1 origin "${{ matrix.revision }}"
+          git -C "$RUNNER_TEMP/project" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/project" rev-parse HEAD)" = "${{ matrix.revision }}"
       - name: Apply-check device patch series in disposable worktree
         env:
           PATCHES: ${{ matrix.patches }}
