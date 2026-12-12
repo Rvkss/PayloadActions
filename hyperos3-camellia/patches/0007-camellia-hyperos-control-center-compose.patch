@@ -13,8 +13,8 @@ coordination remain owned by QSFragmentCompose.
 
 ---
  packages/SystemUI/aconfig/systemui.aconfig        |  6 ++++++
- .../qs/composefragment/QSFragmentCompose.kt       | 57 +++++++++++++++++++++++-
- 2 files changed, 65 insertions(+), 1 deletion(-)
+ .../qs/composefragment/QSFragmentCompose.kt       | 87 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 105 insertions(+), 10 deletions(-)
 
 diff --git a/packages/SystemUI/aconfig/systemui.aconfig b/packages/SystemUI/aconfig/systemui.aconfig
 index 000000000000..000000000000 100644
@@ -35,7 +35,7 @@ diff --git a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFra
 index 000000000000..000000000000 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
-@@ -54,6 +54,8 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
+@@ -54,5 +54,7 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
  import androidx.compose.foundation.verticalScroll
 +import androidx.compose.foundation.shape.RoundedCornerShape
  import androidx.compose.material3.MaterialTheme
@@ -43,7 +43,7 @@ index 000000000000..000000000000 100644
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.CompositionLocalProvider
  import androidx.compose.runtime.DisposableEffect
-@@ -928,12 +930,18 @@ class QSFragmentCompose
+@@ -928,15 +930,25 @@ class QSFragmentCompose
                                          end = qsHorizontalMargin(),
                                      )
                          ) {
@@ -80,7 +80,7 @@ index 000000000000..000000000000 100644
 +                                )
 +                            }
                          }
-@@ -1578,4 +1586,55 @@ fun QuickSettingsLayout(
+@@ -1578,5 +1590,92 @@ fun QuickSettingsLayout(
      }
  }
  
