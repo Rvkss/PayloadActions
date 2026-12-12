@@ -39,3 +39,11 @@ Updated: 2026-12-11
 - Full 1,280-entry India proprietary source-path audit is recorded as 1,280/1,280 resolved; eight India connectivity firmware files differ from Global-derived upstream hashes and must remain India-specific.
 - New detailed result: `HYPEROS3_RESOURCE_EXTRACTION_AND_INDIA_IDENTITY_RESULTS_2026-12-12.md`.
 - Full Android 16 source sync, compile, boot test and India-device runtime validation are still incomplete. Existing GitHub Actions host is below the documented build gate (15 GiB RAM / 86 GiB free versus 64 GiB / 400 GiB). No flashable ZIP or Magisk module exists; no device flash is authorized.
+
+
+## 2026-12-12 India radio capture and build-host planning
+
+- Added `tools/capture-camellia-india-radio-state.sh`, a read-only ADB helper that prints a fixed allowlist of India RSC/MediaTek radio/IMS properties and Android service names only. It does not request IMEI, phone number, cell identity, dumpsys payloads, user files or partitions.
+- Added shell syntax validation for this helper to the workbench CI. Run **48916474588** has passed static validation, exact 4GB patch applicability/lunch target checks, and six of seven pinned-source checks; the kernel repository pin check was still running at the last poll. Run: https://github.com/Rvkss/PayloadActions/actions/runs/48916474588
+- Added `BUILD_HOST_OPTIONS_2026-12-12.md` documenting the current runner limitation, GitHub larger-runner eligibility/pricing, and a Google Cloud Mumbai VM alternative. This is planning only: no cloud VM or paid runner was provisioned, and no billing settings were changed.
+- Full source sync/compile remains blocked until an appropriately sized x86_64 host is approved and available. Do not lower resource gates or treat static CI as a ROM build.
