@@ -9,6 +9,7 @@ on:
       - tools/capture-camellia-india-identity-termux.sh
       - tools/capture-camellia-india-identity.sh
       - tools/capture-camellia-india-radio-state.sh
+      - tools/capture-camellia-ipsec-stock-review.py
       - hyperos3-camellia/local_manifests/camellia.xml
       - hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
       - hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
@@ -36,7 +37,7 @@ jobs:
           git apply --stat hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
           git apply --stat hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
           git apply --stat hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
-          python3 -m py_compile tools/validate-camellia-india-proprietary-list.py tools/verify-camellia-india-connectivity-firmware.py
+          python3 -m py_compile tools/validate-camellia-india-proprietary-list.py tools/verify-camellia-india-connectivity-firmware.py tools/capture-camellia-ipsec-stock-review.py
       - name: Validate device patches against pinned upstream tree
         run: |
           set -euo pipefail
