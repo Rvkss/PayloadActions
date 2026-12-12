@@ -1,0 +1,48 @@
+name: Camellia exact product and 4GB preflight
+on:
+  push:
+    branches: [hyperos3-camellia-integration-carryforward]
+    paths:
+      - '.github/workflows/camellia-device-product-preflight.yml'
+      - 'hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  product-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout exact Android 16 camellia device-tree revision
+        run: |
+          git clone --filter=blob:none https://github.com/cristidclxvi/android_device_xiaomi_camellia.git "$RUNNER_TEMP/camellia-device"
+          git -C "$RUNNER_TEMP/camellia-device" fetch --depth=1 origin b66891910372565684035903164a1aadb916cd69
+          git -C "$RUNNER_TEMP/camellia-device" checkout --detach b66891910372565684035903164a1aadb916cd69
+      - name: Verify the actual lunch target and product makefile
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-device"
+          grep -Fxq '    lineage_camellia-bp4a-userdebug \\' AndroidProducts.mk
+          grep -Fxq '    $(LOCAL_DIR)/lineage_camellia.mk' AndroidProducts.mk
+          test -f lineage_camellia.mk
+          ! grep -q 'lineage_camellia_in-bp4a-userdebug' AndroidProducts.mk
+          echo 'PASS: lineage_camellia-bp4a-userdebug is the declared userdebug lunch target.'
+      - name: Apply and verify the 4GB Dalvik profile patch
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-device"
+          git apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+          git apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+          grep -Fq 'phone-xhdpi-4096-dalvik-heap.mk' device.mk
+          ! grep -Fq 'phone-xhdpi-6144-dalvik-heap.mk' device.mk
+          echo 'PASS: 4GB heap profile patch applies cleanly to the pinned device tree.'
+      - name: Assert India product identity remains gated
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-device"
+          grep -Fq 'PRODUCT_MODEL := M2103K19C' lineage_camellia.mk
+          grep -Fq 'V14.0.6.0.TKSMIXM' lineage_camellia.mk
+          echo 'PASS: upstream Global identity is still visible; do not claim India identity is fixed.'
+      - name: Record source revision
+        run: git -C "$RUNNER_TEMP/camellia-device" rev-parse HEAD
