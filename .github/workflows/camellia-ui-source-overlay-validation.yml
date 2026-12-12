@@ -50,7 +50,12 @@ jobs:
           git -C frameworks/base apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0007-camellia-hyperos-control-center-compose.patch"
           QS="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt"
           CENTRAL="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java"
+          QS_FLAG="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/flags/QSComposeFragment.kt"
           grep -Fq 'name: "camellia_hyperos_control_center"' frameworks/base/packages/SystemUI/aconfig/systemui.aconfig
+          grep -Fq 'name: "qs_ui_refactor_compose_fragment"' frameworks/base/packages/SystemUI/aconfig/systemui.aconfig
+          grep -Fq 'get() = Flags.qsUiRefactorComposeFragment()' "$QS_FLAG"
+          grep -Fq 'klass = QSFragmentCompose.class' "$CENTRAL"
+          grep -Fq 'klass = QSFragmentLegacy.class' "$CENTRAL"
           grep -Fq 'Flags.camelliaHyperosControlCenter()' "$QS"
           grep -Fq 'QuickQuickSettings' "$QS"
           grep -Fq 'EditMode' "$QS"
