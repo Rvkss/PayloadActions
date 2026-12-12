@@ -92,3 +92,23 @@ The output is a test build, not a release. Verify package metadata, ZIP integrit
 The GitHub Actions preflight checked the exact pinned camellia device-tree commit and all ten shared patches against shallow clones of the current LineageOS `lineage-23.2` branch. All ten `git apply --check` commands passed with zero conflicts. See `SOURCE_PATCH_PREFLIGHT_2026-12-12.md` and workflow run https://github.com/Rvkss/PayloadActions/actions/runs/48924416155.
 
 This does not replace the full `repo sync`: the external project branch tips must be frozen to exact revisions in the final build manifest, and the patches must be rechecked against those exact synchronized revisions. No compilation has been performed.
+
+
+## India M2103K19I product target
+
+The integration branch carries `0002-camellia-india-product-identity.patch`, which adds `lineage_camellia_in-bp4a-userdebug` without changing the shared Global/C product. It sets model M2103K19I, removes the inherited Global/C Android 13 BuildDesc/Fingerprint literals so Android 16 generates system/product identity, preserves the exact India vendor fingerprint in the vendor partition, and retains `ro.product.mod_device=camellia_in_global`.
+
+Apply it only to the exact pinned device-tree revision through `tools/camellia-integration.sh integrate`. This is a source-level candidate: generated `system/build.prop`, `product/build.prop`, `vendor/build.prop` and `odm/build.prop` must be inspected after a qualified full build. Do not use the old Global/C lunch target for the India handset.
+
+
+## India TKSINXM proprietary extraction (manual opt-in)
+
+The project now carries `proprietary-files-india.txt`, derived from the pinned device-tree list and the audited TKSINXM stock archive. It contains 1,280 entries, eight India-specific MTK Bluetooth/Wi-Fi firmware SHA1 overrides and three audio-param source-to-destination remaps. The audit metadata explicitly sets `automatic_copy_allowed=false`: this list is a manual-only source selection, not an instruction to copy blobs automatically.
+
+After `tools/camellia-integration.sh integrate` installs the list and the extraction selector patch, use the exact extracted TKSINXM factory source yourself:
+
+```sh
+CAMELLIA_INDIA_BLOBS=1 python3 device/xiaomi/camellia/extract-files.py /absolute/path/to/extracted/TKSINXM --extract-factory
+```
+
+Do not run this against Global/C or beryl sources. The normal extraction path remains the original Global list unless the explicit environment flag is set. After extraction, run `python3 tools/verify-camellia-india-connectivity-firmware.py --root vendor/xiaomi/camellia/proprietary`; it must pass all eight regional hashes. Then inspect generated product/vendor/odm/system build.prop and verify the source files against the stock audit. No extraction has been performed in this session.
