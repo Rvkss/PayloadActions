@@ -26,3 +26,16 @@ Updated: 2026-12-11
 - The report keeps every donor component review-only or blocked; no APK/JAR/native library/permission/init/overlay copy is authorized.
 - Target Settings and SystemUI donor counterparts have signer mismatches; 43 matched package variants in the full signer audit have zero certificate matches. The donor-only candidate apps verify against their own certificates but have no target package counterpart, so this is not platform-signature compatibility.
 - Full source compilation, flashable ZIP and device tests remain not completed. Do not flash.
+
+
+## 2026-12-12 verified follow-up
+
+- ROM extraction workflow run **#88** completed successfully: https://github.com/Rvkss/PayloadActions/actions/runs/48914406783
+- Artifact `camellia-rom-extraction-inventory` ID `16591055108` is 203,564,872 bytes, SHA-256 `2b45b66aa1990d791d0062ce4cc4e45d6cbcd4de833b833e6b458beef9e72657`. Unlike run #87, this artifact includes the 201,551,141-byte resource-only review ZIP plus its JSON manifest and the updated static audit inventory.
+- Resource pack contains 739 files / 234,188,788 uncompressed bytes: 87 wallpaper images, 28 ringtones, 21 notification sounds, 9 alarms, 206 UI/system audio files, 58 font files and 330 theme preview/assets. All 739 paths, sizes and SHA-256 hashes were independently checked against the manifest: zero mismatches.
+- The pack is review-only. No asset is yet licensed/approved, integrated into the target tree, installed or packaged for flashing.
+- The device owner supplied read-only handset properties on 2026-12-12. They confirm M2103K19I, camellia, MT6833, HWC=India, SKU=camellia, boot RSC=camelliain and stock V14.0.6.0.TKSINXM. Product and vendor fingerprints are separately captured in `USER_DEVICE_INDIA_IDENTITY_CAPTURE_2026-12-12.md`; they must remain distinct.
+- The handset HWC/SKU/RSC evidence now closes the previous bootloader-identity capture gap. Effective MediaTek RSC selection and Jio IMS/VoLTE/5G behavior remain hardware-test gates.
+- Full 1,280-entry India proprietary source-path audit is recorded as 1,280/1,280 resolved; eight India connectivity firmware files differ from Global-derived upstream hashes and must remain India-specific.
+- New detailed result: `HYPEROS3_RESOURCE_EXTRACTION_AND_INDIA_IDENTITY_RESULTS_2026-12-12.md`.
+- Full Android 16 source sync, compile, boot test and India-device runtime validation are still incomplete. Existing GitHub Actions host is below the documented build gate (15 GiB RAM / 86 GiB free versus 64 GiB / 400 GiB). No flashable ZIP or Magisk module exists; no device flash is authorized.
