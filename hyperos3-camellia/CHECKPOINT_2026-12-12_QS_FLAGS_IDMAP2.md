@@ -83,3 +83,64 @@ Exact target SystemUI.apk/Settings.apk and matching host idmap2 are not availabl
 
 RRO workflow 48964042413 passed on SDK36. Source artifact 16612825311; RRO artifact 16611584968. Do not repeat unless source changes. Do not rebuild launcher. Never flash/install/enable overlays on phone. Preserve Jio IMS/VoLTE/5G and camellia hardware. Never replace donor SystemUI/Settings/MiuiHome/framework JARs wholesale. At each pause update checkpoint and continuation command; never claim background work.
 ```
+
+
+---
+
+## Continuation update — 2026-12-12 (Control Center source patch + target image search)
+
+### Verified repository state
+- Branch at start of this update: `hyperos3-camellia-integration-carryforward`
+- Latest verified branch HEAD before this checkpoint commit: `f6ed1eec5901a056c6a9ac7b182e51541f5555b2`
+- Last code-tested baseline remains `126095c1477bb365e5ce9f567b5dc156221d8240`.
+- Commits after baseline have been checkpoint/patch/workflow-only; no launcher source change and no launcher rebuild.
+- Control Center patch: `hyperos3-camellia/patches/0007-camellia-hyperos-control-center-compose.patch`.
+- Source validation workflow: `.github/workflows/camellia-ui-source-overlay-validation.yml`.
+
+### Control Center patch authored (not yet source-validated or compiled)
+- Pinned source target: `LineageOS/android_frameworks_base` revision `9267ac4a5fd7a2480466c486f956b5c1698b147d`.
+- Adds a project-owned aconfig flag `camellia_hyperos_control_center` with no ENABLED state (default disabled).
+- Only switches the visual composition used inside the already-existing expanded `QuickSettingsLayout` branch when the new flag is true.
+- Does not enable `qs_ui_refactor_compose_fragment`, change CentralSurfaces scene selection, or replace the legacy QS fragment.
+- Keeps the existing QuickQuickSettings, EditMode, tileGridViewModel, brightness slider viewmodel, media host and footer actions paths.
+- Reuses the current QS scene/lifecycle/gesture/falsing/notification-shade coordination; it does not add a separate shade gesture model.
+- New visual layer uses rounded Surface containers around existing brightness, tile and media slots. This is an initial HyperOS-inspired layout, not a complete Xiaomi Control Center port.
+- Stock fallback remains the original `QuickSettingsLayout` branch when the new flag is false, and `QSFragmentLegacy` remains the existing fallback when Compose QS is inactive.
+- Workflow sparse checkout now includes SystemUI aconfig and `CentralSurfacesImpl.java`; it applies patch 0007 and greps the fallback/viewmodel invariants.
+
+### CI result and current validation truth
+- Workflow run `48964843252`: overlay-package-build passed; source-patch-validation failed because the initial 0007 unified diff had invalid context/hunk ranges.
+- Workflow run `48964899080`: overlay-package-build SUCCESS; source-patch-validation FAILED with `corrupt patch` at line 177.
+- Corrected the aconfig blank-line context and final QS hunk range after inspecting the exact pinned source lines. Latest patch commit is included in branch HEAD `f6ed1eec5901a056c6a9ac7b182e51541f5555b2`.
+- A fresh workflow run for this corrected HEAD has NOT yet been observed. Do not claim patch apply, Kotlin compilation or Control Center build success until a new run passes.
+- SDK36 RRO APK job remains independently successful; this does not validate final-target idmap2 or runtime activation.
+
+### Exact target APK / idmap2 investigation
+- Found public LineageOS 23.2 camellia release `23.2-20261208`; release asset `lineage-23.2-20261208-UNOFFICIAL-camellia.zip` is 1,071,334,215 bytes.
+- Release device-tree tag resolves to `b66891910372565684035903164a1aadb916cd69`, matching the pinned camellia device-tree revision.
+- However, the public release build instructions use the moving `lineage-23.2` manifest branch for shared projects and do not publish a `repo manifest -r` proving that the release used the exact pinned `frameworks/base` revision `9267ac4a5fd7a2480466c486f956b5c1698b147d` and Settings revision `252409ee930c9f002fe63f7abc339cb61897e63a`.
+- Therefore that release ZIP is a candidate source for target APK extraction, NOT yet an acceptable exact final target for idmap2. Do not use it as a surrogate until the shared source revisions/build identity are verified.
+- The release ZIP has not been downloaded or unpacked; no target SystemUI.apk/Settings.apk obtained.
+- AOSP RRO docs: https://source.android.com/docs/core/runtime/rros and https://source.android.com/docs/core/runtime/rro-troubleshoot
+- idmap2 source documents `create` inputs `--target-apk-path`, `--overlay-apk-path`, `--idmap-path` and policy selection. Use matching Android 16 host binary and vendor policy; then `idmap2 dump --idmap-path ...`. Never use `--ignore-overlayable` for acceptance validation.
+- Final-target idmap2 remains BLOCKED pending exact compiled target APKs and matching host tools.
+
+### Effective QS flags
+- Effective values of `qs_ui_refactor` and `qs_ui_refactor_compose_fragment` remain UNKNOWN because no final target image aconfig flag-value protobuf or authorized live runtime state is available.
+- Absence of product-level overrides is not proof of effective runtime values.
+- New `camellia_hyperos_control_center` flag is independent and default OFF; it must not be used to force Compose QS on.
+
+### Safety invariants
+- No handset interaction, install, overlay activation or flash performed.
+- Preserve India M2103K19I identity, Jio IMS/VoLTE/5G, camellia kernel/vendor/modem/firmware, sensors and fingerprint.
+- Exclude beryl hardware/kernel/vendor/modem/firmware.
+- Never wholesale-replace donor SystemUI.apk, Settings.apk, MiuiHome.apk or framework JARs.
+- Launcher v2.3 artifact `16611092807` remains unchanged.
+
+### Next actions
+1. Verify current branch HEAD and latest workflow runs before further writes.
+2. Get a fresh source-patch-validation run for the corrected 0007 patch; fix any remaining apply/static-check errors.
+3. After source patch passes, add/perform Android 16 SystemUI module compilation in a suitable source build environment; do not call static grep a compile.
+4. Establish exact source manifest identity for any candidate release image before extracting target APKs. If not provable, keep the final-target idmap2 blocker.
+5. Obtain final product aconfig flag values from the matching image, or keep effective QS flags unknown.
+6. At every pause update checkpoint and continuation command. No flashing.
