@@ -168,3 +168,11 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - Pinned MediaTek sepolicy already defines `ipsec_mon` domain rules and the vendor file-context mapping. Exact India stock confirms the daemon and init rc exist, but neither is in the current proprietary list. Await Run 32's ELF DT_NEEDED and exact init-stanza report before adding the two paths.
 - India stock audit found no MDOTA path; do not import the unrelated fieldmar branch's MCF files. ATCI is present in stock and sepolicy but stays excluded from production.
 - Detailed report: `ANDROID16_INDIA_IMS_STACK_CROSSCHECK_2026-12-12.md`.
+
+
+## Android 16 patch preflight — completed (2026-12-12)
+
+- Added a GitHub Actions preflight that checks the pinned camellia device-tree commit and runs `git apply --check` for all 10 shared LineageOS patches against shallow `lineage-23.2` clones.
+- Result: 10/10 patches PASS, 0 conflicts across Wi-Fi (3), Bluetooth (3), LiveDisplay (1), hardware interfaces (1), frameworks/av (1) and FMRadio (1). Exact device-tree SHA verified: `b66891910372565684035903164a1aadb916cd69`.
+- Workflow: https://github.com/Rvkss/PayloadActions/actions/runs/48924416155. Detailed report: `SOURCE_PATCH_PREFLIGHT_2026-12-12.md`.
+- This is patch applicability only, not full repo sync or compilation. The external Lineage project branch tips still need to be pinned to the exact synced revisions before a reproducible build.
