@@ -176,3 +176,10 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - Result: 10/10 patches PASS, 0 conflicts across Wi-Fi (3), Bluetooth (3), LiveDisplay (1), hardware interfaces (1), frameworks/av (1) and FMRadio (1). Exact device-tree SHA verified: `b66891910372565684035903164a1aadb916cd69`.
 - Workflow: https://github.com/Rvkss/PayloadActions/actions/runs/48924416155. Detailed report: `SOURCE_PATCH_PREFLIGHT_2026-12-12.md`.
 - This is patch applicability only, not full repo sync or compilation. The external Lineage project branch tips still need to be pinned to the exact synced revisions before a reproducible build.
+
+
+## Release gate v3 radio/source hardening (2026-12-12)
+
+- Added five additional mandatory release evidence gates: India RSC runtime selection, IMS/IPsec dependency closure, source patches applying to exact pinned revisions, validated 4 GB memory profile, and explicit resolution of the eight India Wi-Fi/Bluetooth firmware hash differences.
+- Updated the positive fixture so only complete explicit evidence can pass. CI Run 233 passed (49 tests): https://github.com/Rvkss/PayloadActions/actions/runs/48924675865. Run 232 was the expected intermediate code-only commit before the test fixture update and failed one positive fixture; the combined code+test commit passed.
+- This does not change the current release state: all newly added evidence gates remain blocked until actual integration/build/device tests exist.
