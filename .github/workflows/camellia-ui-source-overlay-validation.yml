@@ -209,7 +209,7 @@ jobs:
             "https://github.com/cristidclxvi/android_device_xiaomi_camellia/releases/download/23.2-20261208/lineage-23.2-20261208-UNOFFICIAL-camellia.zip" \
             --output "$ZIP"
           echo "01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af  $ZIP" | sha256sum -c -
-          go install github.com/ssut/payload-dumper-go@v2.1.0
+          go install github.com/ssut/payload-dumper-go@latest
           echo "$HOME/go/bin" >> "$GITHUB_PATH"
           mkdir -p "$RUNNER_TEMP/camellia-target-partitions"
           "$HOME/go/bin/payload-dumper-go" -p system,system_ext,product \
