@@ -288,3 +288,10 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - Added `FEATURE_INTEGRATION_TRIAGE.md`, commit `9147724a3cfbc43acd142b65e43262a838e16330`. It prioritizes image-only wallpaper/preview review first, holds fonts/audio/icons for licensing/configuration review, blocks all five first-wave donor APKs, holds donor overlays for manifest/resource policy checks, and prohibits cross-device native/hardware binary transplant.
 - Run 89 evidence reviewed directly from its extracted JSON: 739 resource-only files / 234,188,788 bytes; APK ranking tiers 5 first-wave static-review, 62 blocked, 180 later-review and 64 optional-GApps variants. The five first-wave APKs have 53–85 requested permissions each and remain blocked; static permission counts are not runtime grants.
 - No donor executable or hardware binary was copied. No ROM build, flash or device test was performed. Release gates remain closed.
+
+
+### 2026-12-12 — India SKU kernel defconfig comparison
+- Compared pinned camellian GL, IN_EEA, ID and generic kernel defconfigs.
+- Found no explicit India-only `camellian_in_defconfig` in the enumerated set. GL vs IN_EEA differs in 16 entries, including ZRAM writeback, log buffer, VOW dual-mic, USB NCM and EROFS/appended-DTB settings.
+- Kept upstream GL config unchanged pending exact stock India config evidence. See `INDIA_SKU_KERNEL_DEFCONFIG_COMPARISON_2026-12-12.md`.
+- No kernel build or flash performed.
