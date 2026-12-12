@@ -137,3 +137,31 @@
 3. Continue India SKU identity and IMS/IPsec dependency closure; run the focused stock ipsec workflow only if its missing evidence is still not present in previous artifacts.
 4. Keep donor extraction/inventory completed work as source of truth. Start actual donor component compatibility classification from existing inventory reports; do not rerun bulk extraction.
 5. Provision a qualified x86_64 Linux build host (>=64 GiB RAM, >=400 GiB fast free disk); then full sync, exact India blobs, compile overlays/idmap, run VINTF/SELinux/ELF/package/partition/AVB gates, build and test on spare M2103K19I.
+
+
+## New boot / partition / VINTF source audit — 2026-12-12
+24. Inspected exact pinned camellia device-tree files at revision b66891910372565684035903164a1aadb916cd69: BoardConfig.mk, rootdir/etc/fstab.mt6833, manifest.xml, compatibility_matrix.xml, lineage_camellia.mk and libinit/init_xiaomi_camellia.cpp.
+25. Added report hyperos3-camellia/INDIA_BOOT_PARTITION_VINTF_AUDIT_2026-12-12.md (commit 950bde3ab66a4c5ca95c4f221b34b0a126574063). It records exact blob SHAs, partition declarations, boot/recovery layout, India SKU source mapping, product identity mismatch and VINTF/kernel risk.
+26. A scripted assertion against the exact source files checked 14 facts and all passed:
+   - boot 67,108,864 bytes; DTBO 8,388,608 bytes;
+   - super 9,126,805,504 bytes; dynamic group 9,122,611,200 bytes;
+   - A/B slot-selected boot and dynamic system/system_ext/vendor/product;
+   - recovery-as-boot and no separate recovery entry in the fstab;
+   - device VINTF target-level 6 and IMS radio instances;
+   - India M2103K19I mapping exists for HWC=India + SKU=camellia;
+   - product makefile still defaults to M2103K19C / Global TKSMIXM;
+   - OTA kernel requirement enforcement is disabled with the 4.14.357 kernel.
+   These are source assertions, not a live partition dump, check_vintf pass, build or runtime test.
+27. Important exact India mapping detail: the device-tree libinit source explicitly maps HWC=India + SKU=camellia to M2103K19I, while HWC=CN + SKU=camellia maps to M2103K19C. If HWC is missing, the catch-all can resolve as M2103K19C. The user's previously recorded properties did not prove ro.boot.hwc=India. Run the read-only identity capture before product identity changes; do not assume India SKU mapping is active at runtime.
+28. Recovery/boot safety: BoardConfig says BOARD_USES_RECOVERY_AS_BOOT=true, boot partition 64 MiB, DTBO 8 MiB, boot header v2 with DTB included, device-specific prebuilt DTBO. The fstab has A/B slot-selected boot and dtbo/odmdtbo, no separate recovery partition entry. Preserve the exact camellia stock DTBO (tree comment MD5 69f38af3796c4b8512eef0aa8910eaeb); never substitute Beryl DTBO or boot/recovery.
+29. VINTF/kernel risk remains explicit: device manifest target-level 6; Linux 4.14.357-openela; product disables OTA kernel requirement enforcement because Android 16 FCM 6 config expectations exceed the 4.14 config surface. This is not a clean VINTF pass. Run check_vintf against generated target images and exact stock India vendor before any release.
+30. Product identity remains open: lineage_camellia.mk still defaults PRODUCT_MODEL=M2103K19C and Global TKSMIXM build fingerprint, despite libinit's India model override. Keep candidate India identity patch un-applied until actual M2103K19I HWC/SKU and generated Android 16 build.prop sources are confirmed.
+31. BoardConfig uses test AVB keys and a hashtree-disabled flag for custom builds. Bootloader must remain unlocked; never relock with test-key images.
+
+## Updated next steps
+1. Capture actual target handset ro.boot.hwc and ro.boot.product.hardware.sku; verify HWC=India and SKU=camellia.
+2. Capture actual GPT/by-name partition sizes and slot map from M2103K19I; compare with BoardConfig values above.
+3. Complete check_vintf, manifest/service registration, kernel/vendor VNDK and AVB validation against generated images.
+4. Continue exact India IMS/IPsec linker + SELinux + init dependency closure.
+5. Static workflow latest helper-check changes remain committed but no new run is visible yet; trigger/verify them before claiming validation.
+6. Keep no-flash release gate. Full source build and exact handset testing remain blocked on qualified build host and spare M2103K19I test device.
