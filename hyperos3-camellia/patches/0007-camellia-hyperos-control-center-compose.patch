@@ -78,10 +78,10 @@ index 000000000000..000000000000 100644
 +                                )
 +                            }
                          }
-@@ -1578,4 +1591,94 @@ fun QuickSettingsLayout(
+@@ -1578,3 +1591,94 @@
      }
  }
-
+ 
 +
 +/**
 + * A presentation-only HyperOS-inspired expanded QS layout.
@@ -105,7 +105,7 @@ index 000000000000..000000000000 100644
 +    val cardShape = RoundedCornerShape(24.dp)
 +    val cardColor = MaterialTheme.colorScheme.surfaceVariant
 +    val cardSpacing = 12.dp
-
++
 +    Column(
 +        verticalArrangement = spacedBy(cardSpacing),
 +        horizontalAlignment = Alignment.CenterHorizontally,
@@ -119,7 +119,7 @@ index 000000000000..000000000000 100644
 +                Box(Modifier.padding(12.dp)) { brightness() }
 +            }
 +        }
-
++
 +        if (mediaInRow && mediaVisible) {
 +            Row(
 +                modifier = Modifier.fillMaxWidth(),
@@ -150,7 +150,7 @@ index 000000000000..000000000000 100644
 +                Box(Modifier.padding(8.dp)) { tiles() }
 +            }
 +        }
-
++
 +        if (brightnessVisible && showSlider != 0 && !sliderAtTop) {
 +            Surface(
 +                modifier = Modifier.fillMaxWidth(),
@@ -160,7 +160,7 @@ index 000000000000..000000000000 100644
 +                Box(Modifier.padding(12.dp)) { brightness() }
 +            }
 +        }
-
++
 +        if (!mediaInRow && mediaVisible) {
 +            Surface(
 +                modifier = Modifier.fillMaxWidth(),
@@ -173,6 +173,5 @@ index 000000000000..000000000000 100644
 +    }
 +}
 +
-+private object ResIdTags {
 --
 2.47.1
