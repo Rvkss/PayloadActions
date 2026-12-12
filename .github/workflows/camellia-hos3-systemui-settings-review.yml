@@ -76,6 +76,34 @@ jobs:
             echo '- This review does not compile overlays or prove idmap/runtime behavior. Full build and M2103K19I testing remain gates.'
           } > "$REPORT"
           cat "$REPORT"
+      - name: Verify overlayable manifests and existing camellia RRO contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-ui-review"
+          REPORT="$RUNNER_TEMP/camellia-hos3-systemui-settings-review.md"
+          {
+            echo
+            echo '## Target package overlay declarations'
+            for manifest in frameworks/base/packages/SystemUI/AndroidManifest.xml packages/apps/Settings/AndroidManifest.xml; do
+              echo "### $manifest"
+              grep -nE 'overlayable|targetPackage|targetName|resourcesMap|isStatic|priority' "$manifest" || true
+            done
+            echo
+            echo '## Explicit overlayable blocks in target resource trees'
+            grep -Rni '<overlayable' frameworks/base/packages/SystemUI packages/apps/Settings frameworks/base/core/res/res/values 2>/dev/null | head -1200 || true
+            echo
+            echo '## Existing camellia RRO module definitions'
+            find device/xiaomi/camellia/rro_overlays -name Android.bp -print -exec sed -n '1,180p' {} \; | head -2200
+            echo
+            echo '## Existing camellia RRO manifests and resource overrides'
+            find device/xiaomi/camellia/rro_overlays -type f \( -name AndroidManifest.xml -o -path '*/res/values/*.xml' -o -path '*/res/values-*/*.xml' \) -print | sort
+            echo
+            echo '## Overlay target/resource validation guard'
+            echo '- No donor overlay is approved by this report.'
+            echo '- Every candidate must match the target manifest package, overlayable name and policy; Android 16 resource type/value; RRO partition and priority.'
+            echo '- Existing camellia RROs are the template; build-time idmap and runtime overlay state are still required.'
+          } >> "$REPORT"
       - name: Upload source review
         uses: actions/upload-artifact@v4
         with:
