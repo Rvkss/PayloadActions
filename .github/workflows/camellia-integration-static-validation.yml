@@ -36,6 +36,47 @@ jobs:
           git apply --stat hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
           git apply --stat hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
           python3 -m py_compile tools/validate-camellia-india-proprietary-list.py tools/verify-camellia-india-connectivity-firmware.py
+      - name: Validate device patches against pinned upstream tree
+        run: |
+          set -euo pipefail
+          DEVICE_TREE="$RUNNER_TEMP/camellia-device-tree"
+          DEVICE_REV=b66891910372565684035903164a1aadb916cd69
+          git clone --filter=blob:none --no-checkout https://github.com/cristidclxvi/android_device_xiaomi_camellia.git "$DEVICE_TREE"
+          git -C "$DEVICE_TREE" fetch --depth 1 origin "$DEVICE_REV"
+          git -C "$DEVICE_TREE" checkout --detach "$DEVICE_REV"
+          for patch in 0001-camellia-4gb-dalvik-heap.patch 0002-camellia-india-product-identity.patch 0003-camellia-india-extraction-switch.patch; do
+            file="$GITHUB_WORKSPACE/hyperos3-camellia/patches/$patch"
+            echo "Checking root-relative patch paths with -p1: $patch"
+            git -C "$DEVICE_TREE" apply --check -p1 "$file"
+            git -C "$DEVICE_TREE" apply -p1 "$file"
+          done
+          for patch in 0001-camellia-4gb-dalvik-heap.patch 0002-camellia-india-product-identity.patch 0003-camellia-india-extraction-switch.patch; do
+            git -C "$DEVICE_TREE" apply --reverse --check -p1 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/$patch"
+          done
+          git -C "$DEVICE_TREE" diff --check
+          echo "PASS: all three device-tree patches apply cleanly and reverse-check at the pinned upstream revision."
+
+      - name: Check integration script invariants
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          script = Path("tools/camellia-integration.sh").read_text()
+          assert script.count("grep -Fq 'ro.product.mod_device=camellia_in_global'") == 1
+          assert 'git -C "$TOP" apply --check -p1 "$patch_file"' in script
+          assert 'git -C "$TOP" apply -p1 "$patch_file"' in script
+          assert 'git -C "$target" apply' not in script
+          revisions = set(re.findall(r'^\\s*assert_revision\\s+([^\\s]+)', script, re.M))
+          match = re.search(r'for project in ([^;]+); do\\n    git -C "\\$TOP/\\$project" diff --check', script)
+          assert match, "diff --check project loop missing"
+          checked = set(match.group(1).split())
+          assert revisions == checked, (sorted(revisions), sorted(checked))
+          for patch in ("HEAP_PATCH", "INDIA_PRODUCT_PATCH", "INDIA_SWITCH_PATCH"):
+              assert f'apply_device_patch "${patch}"' in script
+          print("PASS: explicit -p1 root application, unique identity guard and complete pinned-project diff checks")
+          PY
+
       - name: Check pinned manifest and integration references
         run: |
           python3 -c "import re,xml.etree.ElementTree as E; r=E.parse('hyperos3-camellia/local_manifests/camellia.xml').getroot(); p=r.findall('project'); x=r.findall('extend-project'); assert len(p)==8,(len(p)); assert len(x)==7,(len(x)); assert len({i.attrib['path'] for i in p})==len(p); assert all(re.fullmatch(r'[0-9a-f]{40}',i.attrib['revision']) for i in x); s=open('tools/camellia-integration.sh').read(); names=['bluetooth_a2dp_reconnect_after_profile_drop.patch','wifi_countrycode_chip_fallback.patch','wifi_softap_share_sta_channel.patch','codec2_mtk_dequeue_fence_leak.patch','fmradio_rds_lp64_struct.patch','sensors_multihal_vendor_type.patch','phone-xhdpi-4096-dalvik-heap.mk']; assert all(n in s for n in names); assert '67108864' in s and '419430400' in s; assert 'CAMELLIA_INDIA_BLOBS' in s and 'vendor/xiaomi/camellia/proprietary' in s and 'verify-camellia-india-connectivity-firmware.py' in s; assert '|| -d "$TOP/vendor/xiaomi"' not in s; print('PASS: manifest, pinned revisions, India gates, 4GB profile and host limits')"
