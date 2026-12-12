@@ -92,3 +92,10 @@ The output is a test build, not a release. Verify package metadata, ZIP integrit
 The GitHub Actions preflight checked the exact pinned camellia device-tree commit and all ten shared patches against shallow clones of the current LineageOS `lineage-23.2` branch. All ten `git apply --check` commands passed with zero conflicts. See `SOURCE_PATCH_PREFLIGHT_2026-12-12.md` and workflow run https://github.com/Rvkss/PayloadActions/actions/runs/48924416155.
 
 This does not replace the full `repo sync`: the external project branch tips must be frozen to exact revisions in the final build manifest, and the patches must be rechecked against those exact synchronized revisions. No compilation has been performed.
+
+
+## India M2103K19I product target
+
+The integration branch carries `0002-camellia-india-product-identity.patch`, which adds `lineage_camellia_in-bp4a-userdebug` without changing the shared Global/C product. It sets model M2103K19I, removes the inherited Global/C Android 13 BuildDesc/Fingerprint literals so Android 16 generates system/product identity, preserves the exact India vendor fingerprint in the vendor partition, and retains `ro.product.mod_device=camellia_in_global`.
+
+Apply it only to the exact pinned device-tree revision through `tools/camellia-integration.sh integrate`. This is a source-level candidate: generated `system/build.prop`, `product/build.prop`, `vendor/build.prop` and `odm/build.prop` must be inspected after a qualified full build. Do not use the old Global/C lunch target for the India handset.
