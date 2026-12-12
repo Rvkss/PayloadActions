@@ -1,0 +1,8 @@
+# LineageOS 23.2 Android 16 4GB phone Dalvik profile for Redmi Note 10T 5G camellia.
+# Values mirror phone-xhdpi-4096-dalvik-heap.mk; do not inflate heaps on a 4GB device.
+dalvik.vm.heapstartsize=8m
+dalvik.vm.heapgrowthlimit=192m
+dalvik.vm.heapsize=512m
+dalvik.vm.heaptargetutilization=0.6
+dalvik.vm.heapminfree=8m
+dalvik.vm.heapmaxfree=16m

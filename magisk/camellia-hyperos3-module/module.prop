@@ -1,0 +1,6 @@
+id=camellia_hyperos3_ui
+name=Camellia HyperOS 3 UI Integration
+version=0.1
+versionCode=1
+author=Rvkss
+description=Verified camellia RRO overlays, HyperOS-styled launcher APK, and 4GB Dalvik heap properties. Reversible Magisk module.

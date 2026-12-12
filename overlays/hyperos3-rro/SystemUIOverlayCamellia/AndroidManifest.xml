@@ -2,7 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="com.android.systemui.overlay.camellia">
     <overlay android:targetPackage="com.android.systemui"
-             android:targetName="CamelliaHyperOSStyleSystemUI"
              android:isStatic="true"
              android:priority="100" />
 </manifest>

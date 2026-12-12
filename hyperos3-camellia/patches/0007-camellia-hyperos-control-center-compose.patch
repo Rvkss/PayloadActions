@@ -25,7 +25,7 @@ index 000000000000..000000000000 100644
 +    name: "camellia_hyperos_control_center"
 +    namespace: "systemui"
 +    description: "Use the project-owned HyperOS-inspired expanded Quick Settings presentation on camellia. Disabled by default."
-+    bug: "<none>"
++    bug: "0"
 +}
 
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
@@ -55,15 +55,10 @@ index 000000000000..000000000000 100644
 -                                media = Media,
 -                                mediaInRow = viewModel.qsMediaInRow,
 -                            )
-+                            val brightnessContent =
-+                                if (viewModel.isBrightnessSliderVisible) {
-+                                    { BrightnessSlider() }
-+                                } else {
-+                                    {}
-+                                }
 +                            if (Flags.camelliaHyperosControlCenter()) {
 +                                HyperOSQuickSettingsLayout(
-+                                    brightness = brightnessContent,
++                                    brightness = { BrightnessSlider() },
++                                    brightnessVisible = viewModel.isBrightnessSliderVisible,
 +                                    tiles = TileGrid,
 +                                    media = Media,
 +                                    mediaInRow = viewModel.qsMediaInRow,
@@ -71,17 +66,23 @@ index 000000000000..000000000000 100644
 +                                )
 +                            } else {
 +                                QuickSettingsLayout(
-+                                    brightness = brightnessContent,
++                                    brightness =
++                                        if (viewModel.isBrightnessSliderVisible) {
++                                            { BrightnessSlider() }
++                                        } else {
++                                            {}
++                                        },
 +                                    tiles = TileGrid,
 +                                    media = Media,
 +                                    mediaInRow = viewModel.qsMediaInRow,
 +                                )
 +                            }
                          }
-@@ -1578,4 +1591,93 @@ fun QuickSettingsLayout(
+@@ -1578,4 +1591,94 @@ fun QuickSettingsLayout(
      }
  }
- 
+
++
 +/**
 + * A presentation-only HyperOS-inspired expanded QS layout.
 + *
@@ -92,6 +93,7 @@ index 000000000000..000000000000 100644
 +@Composable
 +private fun HyperOSQuickSettingsLayout(
 +    brightness: @Composable () -> Unit,
++    brightnessVisible: Boolean,
 +    tiles: @Composable () -> Unit,
 +    media: @Composable () -> Unit,
 +    mediaInRow: Boolean,
@@ -103,12 +105,12 @@ index 000000000000..000000000000 100644
 +    val cardShape = RoundedCornerShape(24.dp)
 +    val cardColor = MaterialTheme.colorScheme.surfaceVariant
 +    val cardSpacing = 12.dp
-+
+
 +    Column(
 +        verticalArrangement = spacedBy(cardSpacing),
 +        horizontalAlignment = Alignment.CenterHorizontally,
 +    ) {
-+        if (showSlider != 0 && sliderAtTop) {
++        if (brightnessVisible && showSlider != 0 && sliderAtTop) {
 +            Surface(
 +                modifier = Modifier.fillMaxWidth(),
 +                shape = cardShape,
@@ -117,7 +119,7 @@ index 000000000000..000000000000 100644
 +                Box(Modifier.padding(12.dp)) { brightness() }
 +            }
 +        }
-+
+
 +        if (mediaInRow && mediaVisible) {
 +            Row(
 +                modifier = Modifier.fillMaxWidth(),
@@ -148,8 +150,8 @@ index 000000000000..000000000000 100644
 +                Box(Modifier.padding(8.dp)) { tiles() }
 +            }
 +        }
-+
-+        if (showSlider != 0 && !sliderAtTop) {
+
++        if (brightnessVisible && showSlider != 0 && !sliderAtTop) {
 +            Surface(
 +                modifier = Modifier.fillMaxWidth(),
 +                shape = cardShape,
@@ -158,7 +160,7 @@ index 000000000000..000000000000 100644
 +                Box(Modifier.padding(12.dp)) { brightness() }
 +            }
 +        }
-+
+
 +        if (!mediaInRow && mediaVisible) {
 +            Surface(
 +                modifier = Modifier.fillMaxWidth(),
@@ -171,6 +173,6 @@ index 000000000000..000000000000 100644
 +    }
 +}
 +
- private object ResIdTags {
--- 
++private object ResIdTags {
+--
 2.47.1

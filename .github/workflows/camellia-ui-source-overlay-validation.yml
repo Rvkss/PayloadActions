@@ -12,6 +12,8 @@ on:
       - 'hyperos3-camellia/patches/0007-camellia-hyperos-control-center-compose.patch'
       - 'overlays/hyperos3-rro/SystemUIOverlayCamellia/**'
       - 'overlays/hyperos3-rro/SettingsOverlayCamellia/**'
+      - 'launcher/**'
+      - 'magisk/camellia-hyperos3-module/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -168,9 +170,7 @@ jobs:
             sha256sum "$DEST/$module.apk" | tee "$DEST/SHA256SUMS"
           done
           grep -Fq "com.android.systemui" "$OUT/SystemUIOverlayCamellia/manifest-tree.txt"
-          grep -Fq "CamelliaHyperOSStyleSystemUI" "$OUT/SystemUIOverlayCamellia/manifest-tree.txt"
           grep -Fq "com.android.settings" "$OUT/SettingsOverlayCamellia/manifest-tree.txt"
-          grep -Fq "CamelliaHyperOSStyleSettings" "$OUT/SettingsOverlayCamellia/manifest-tree.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: camellia-hyperos-style-rro-apks
@@ -179,6 +179,27 @@ jobs:
             ${{ runner.temp }}/camellia-rro-apks/SystemUIOverlayCamellia/SHA256SUMS
             ${{ runner.temp }}/camellia-rro-apks/SettingsOverlayCamellia/SettingsOverlayCamellia.apk
             ${{ runner.temp }}/camellia-rro-apks/SettingsOverlayCamellia/SHA256SUMS
+          retention-days: 14
+
+  launcher-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build HyperOS-styled launcher APK
+        run: gradle -p launcher assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camellia-hyperos-styled-launcher-apk
+          path: launcher/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
           retention-days: 14
 
   final-target-idmap2:
@@ -198,7 +219,7 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           AVDMANAGER="$(dirname "$SDKMANAGER")/avdmanager"
           test -x "$SDKMANAGER"
-          "$SDKMANAGER" --licenses <<< "$(printf 'y\n%.0s' {1..20})" >/dev/null
+          "$SDKMANAGER" --licenses <<< "$(printf 'y\\n%.0s' {1..20})" >/dev/null
           "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
@@ -221,7 +242,7 @@ jobs:
           "$HOME/go/bin/payload-dumper-go" -p system,system_ext,product,vendor \
             -o "$RUNNER_TEMP/camellia-target-partitions" "$ZIP"
           rm -f "$ZIP"
-          find "$RUNNER_TEMP/camellia-target-partitions" -maxdepth 1 -type f -printf '%f %s bytes\n'
+          find "$RUNNER_TEMP/camellia-target-partitions" -maxdepth 1 -type f -printf '%f %s bytes\\n'
       - name: Extract exact SystemUI and Settings target APKs
         run: |
           set -euo pipefail
@@ -259,8 +280,8 @@ jobs:
             fi
             if [ ! -f "$OUT/Settings.apk" ]; then
               mapfile -d '' SETTINGS_CANDIDATES < <(sudo find -L "$MNT" -type f -iname '*.apk' -print0)
-            echo "Settings package scan: $part candidates=${#SETTINGS_CANDIDATES[@]}"
-            if [ ${#SETTINGS_CANDIDATES[@]} -gt 0 ]; then printf '%s\n' "${SETTINGS_CANDIDATES[@]}" >> "$OUT/Settings-APK-CANDIDATES.txt"; fi
+              echo "Settings package scan: $part candidates=${#SETTINGS_CANDIDATES[@]}"
+              if [ ${#SETTINGS_CANDIDATES[@]} -gt 0 ]; then printf '%s\\n' "${SETTINGS_CANDIDATES[@]}" >> "$OUT/Settings-APK-CANDIDATES.txt"; fi
               for APK in "${SETTINGS_CANDIDATES[@]}"; do
                 if sudo "$BT/aapt2" dump badging "$APK" 2>/dev/null | grep -Fq "package: name='com.android.settings'"; then
                   sudo install -m 0644 "$APK" "$OUT/Settings.apk"
@@ -272,12 +293,9 @@ jobs:
             sudo umount "$MNT"
           done
           test -s "$OUT/SystemUI.apk"
+          test -s "$OUT/Settings.apk"
           sha256sum "$OUT/SystemUI.apk" | tee "$OUT/TARGET_APK_SHA256SUMS"
-          if [ -s "$OUT/Settings.apk" ]; then
-            sha256sum "$OUT/Settings.apk" | tee -a "$OUT/TARGET_APK_SHA256SUMS"
-          else
-            echo "No com.android.settings APK found by package scan across system/system_ext/product/vendor." | tee "$OUT/Settings-APK-NOT-FOUND.txt"
-          fi
+          sha256sum "$OUT/Settings.apk" | tee -a "$OUT/TARGET_APK_SHA256SUMS"
           curl --fail --location \
             "https://raw.githubusercontent.com/LineageOS/android_build/e5aaa62172df0f321e68133fa30f42316376bfe8/tools/aconfig/aconfig_protos/protos/aconfig.proto" \
             --output "$OUT/aconfig.proto"
@@ -300,16 +318,19 @@ jobs:
           if [ ! -x "$AVDMANAGER" ]; then AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager | sort -V | tail -n 1)"; fi
           echo "no" | "$AVDMANAGER" create avd --name camellia-idmap-api36 \
             --package "system-images;android-36;google_apis;x86_64" --device pixel_2 --force
+          ACCEL=off
+          if [ -e /dev/kvm ]; then ACCEL=on; fi
+          echo "Android emulator acceleration: $ACCEL"
           "$ANDROID_HOME/emulator/emulator" -avd camellia-idmap-api36 -no-window -no-audio \
-            -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel off \
+            -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel "$ACCEL" \
             > "$RUNNER_TEMP/emulator.log" 2>&1 &
           adb wait-for-device
           for attempt in $(seq 1 120); do
-            BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+            BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')"
             [ "$BOOTED" = "1" ] && break
             sleep 5
           done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          test "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1"
           adb shell idmap2 --help >/dev/null 2>&1 || true
           TARGET="$RUNNER_TEMP/camellia-idmap-inputs"
           RRO="$RUNNER_TEMP/camellia-rro-artifacts"
@@ -324,21 +345,27 @@ jobs:
             --idmap-path /data/local/tmp/systemui.idmap --policy vendor
           adb shell idmap2 dump --idmap-path /data/local/tmp/systemui.idmap \
             | tee "$TARGET/SystemUI.idmap.txt"
-          grep -Fq "target apk path" "$TARGET/SystemUI.idmap.txt"
+          grep -Eq '0x7f[0-9a-f]{6} ->' "$TARGET/SystemUI.idmap.txt"
+          SYSUI_MAPPED_COUNT="$(grep -Eoc '0x7f[0-9a-f]{6} ->' "$TARGET/SystemUI.idmap.txt")"
+          test "$SYSUI_MAPPED_COUNT" -gt 0
+          echo "SystemUI mapped resource entries: $SYSUI_MAPPED_COUNT" | tee "$TARGET/IDMAP2-MAPPED-COUNTS.txt"
           adb pull /data/local/tmp/systemui.idmap "$TARGET/SystemUI.idmap"
-          if [ -s "$TARGET/Settings.apk" ]; then
-            adb push "$TARGET/Settings.apk" /data/local/tmp/Settings.apk
-            adb push "$SETTINGS_RRO" /data/local/tmp/SettingsOverlayCamellia.apk
-            adb shell idmap2 create --target-apk-path /data/local/tmp/Settings.apk \
-              --overlay-apk-path /data/local/tmp/SettingsOverlayCamellia.apk \
-              --idmap-path /data/local/tmp/settings.idmap --policy vendor
-            adb shell idmap2 dump --idmap-path /data/local/tmp/settings.idmap \
-              | tee "$TARGET/Settings.idmap.txt"
-            grep -Fq "target apk path" "$TARGET/Settings.idmap.txt"
-            adb pull /data/local/tmp/settings.idmap "$TARGET/Settings.idmap"
-          else
-            echo "Settings idmap skipped: target APK not found in release partitions." | tee -a "$TARGET/IDMAP2-VALIDATION.txt"
-          fi
+          test -s "$TARGET/Settings.apk"
+          adb push "$TARGET/Settings.apk" /data/local/tmp/Settings.apk
+          adb push "$SETTINGS_RRO" /data/local/tmp/SettingsOverlayCamellia.apk
+          adb shell idmap2 create --target-apk-path /data/local/tmp/Settings.apk \
+            --overlay-apk-path /data/local/tmp/SettingsOverlayCamellia.apk \
+            --idmap-path /data/local/tmp/settings.idmap --policy vendor
+          adb shell idmap2 dump --idmap-path /data/local/tmp/settings.idmap \
+            | tee "$TARGET/Settings.idmap.txt"
+          grep -Eq '0x7f[0-9a-f]{6} ->' "$TARGET/Settings.idmap.txt"
+          SETTINGS_MAPPED_COUNT="$(grep -Eoc '0x7f[0-9a-f]{6} ->' "$TARGET/Settings.idmap.txt")"
+          test "$SETTINGS_MAPPED_COUNT" -gt 0
+          echo "Settings mapped resource entries: $SETTINGS_MAPPED_COUNT" | tee -a "$TARGET/IDMAP2-MAPPED-COUNTS.txt"
+          adb pull /data/local/tmp/settings.idmap "$TARGET/Settings.idmap"
+          mkdir -p "$TARGET/verified-overlays"
+          cp "$SYSUI_RRO" "$TARGET/verified-overlays/SystemUIOverlayCamellia.apk"
+          cp "$SETTINGS_RRO" "$TARGET/verified-overlays/SettingsOverlayCamellia.apk"
           {
             echo "Target release: LineageOS 23.2 camellia 20261208"
             echo "Target device-tree revision: b66891910372565684035903164a1aadb916cd69"
@@ -354,4 +381,44 @@ jobs:
         with:
           name: camellia-final-target-idmap2-api36
           path: ${{ runner.temp }}/camellia-idmap-inputs
+          retention-days: 14
+
+  package-magisk-module:
+    needs: [final-target-idmap2, launcher-package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: camellia-final-target-idmap2-api36
+          path: ${{ runner.temp }}/camellia-idmap
+      - uses: actions/download-artifact@v4
+        with:
+          name: camellia-hyperos-styled-launcher-apk
+          path: ${{ runner.temp }}/launcher-artifact
+      - name: Assemble reversible Magisk module ZIP
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/camellia-magisk-module"
+          mkdir -p "$ROOT/system/product/overlay" "$ROOT/system/product/priv-app/MIUIOneUILauncher"
+          test -s "$RUNNER_TEMP/camellia-idmap/verified-overlays/SystemUIOverlayCamellia.apk"
+          test -s "$RUNNER_TEMP/camellia-idmap/verified-overlays/SettingsOverlayCamellia.apk"
+          cp "$RUNNER_TEMP/camellia-idmap/verified-overlays/SystemUIOverlayCamellia.apk" "$ROOT/system/product/overlay/SystemUIOverlayCamellia.apk"
+          cp "$RUNNER_TEMP/camellia-idmap/verified-overlays/SettingsOverlayCamellia.apk" "$ROOT/system/product/overlay/SettingsOverlayCamellia.apk"
+          LAUNCHER_APK="$(find "$RUNNER_TEMP/launcher-artifact" -type f -name app-debug.apk -print -quit)"
+          test -s "$LAUNCHER_APK"
+          cp "$LAUNCHER_APK" "$ROOT/system/product/priv-app/MIUIOneUILauncher/MIUIOneUILauncher.apk"
+          cp magisk/camellia-hyperos3-module/module.prop "$ROOT/module.prop"
+          cp magisk/camellia-hyperos3-module/system.prop "$ROOT/system.prop"
+          cp magisk/camellia-hyperos3-module/README.md "$ROOT/README.md"
+          cp "$RUNNER_TEMP/camellia-idmap/IDMAP2-MAPPED-COUNTS.txt" "$ROOT/idmap2-mapped-counts.txt"
+          (cd "$ROOT" && zip -r "$RUNNER_TEMP/Camellia-HyperOS3-Magisk-v0.1.zip" .)
+          unzip -l "$RUNNER_TEMP/Camellia-HyperOS3-Magisk-v0.1.zip"
+          sha256sum "$RUNNER_TEMP/Camellia-HyperOS3-Magisk-v0.1.zip" | tee "$RUNNER_TEMP/Camellia-HyperOS3-Magisk-v0.1.zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camellia-hyperos3-magisk-module-v0.1
+          path: |
+            ${{ runner.temp }}/Camellia-HyperOS3-Magisk-v0.1.zip
+            ${{ runner.temp }}/Camellia-HyperOS3-Magisk-v0.1.zip.sha256
           retention-days: 14
