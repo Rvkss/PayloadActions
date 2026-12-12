@@ -238,3 +238,10 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - DEX vendor-reference counts are 8,462 (Recorder), 5,771 (Theme Manager), 2,618 (File Explorer), 16,269 (Gallery) and 1,602 (Wallpaper). Examples include MiuiAudioPlaybackRecorder, ThemeResources/ThemeNativeUtils, Xiaomi mirror services, MiShare binder interfaces and Mimotion services.
 - These apps also request privileged or broad system capabilities. Wallpaper APK is not equivalent to standalone wallpaper images; it depends on MIUI theme and Mimotion service APIs.
 - Decision: none of the five are approved for install/copy. Prioritize independent non-executable assets and target-native reimplementation of visual features. Continue to block privileged framework-bound packages.
+
+
+## 2026-12-12 — APK inventory scope discrepancy isolated
+- Added `RUN89_INVENTORY_SCOPE_RECONCILIATION.md`, commit `98f0e101f4544b86e84e2ad4599dcecd29bbe3b1`.
+- Artifact contains 58 zero-byte target entries and 46 zero-byte donor entries. Four donor APK paths are zero-byte placeholders (Calendar, messaging, Contacts, MtkCalendar); they are not usable APKs and must not be interpreted as corrupted installable packages.
+- Distinct counts remain: path inventory APK 112/209; metadata comparison 159/287; signer audit 159/354 (target/donor where applicable). Target metadata/signer counts align; donor scopes do not. Current artifact lacks canonical per-stage path manifests to fully reconcile these counts.
+- Tooling follow-up: create a canonical APK path manifest with partition, size, hash, package identity and parse/verification status; report empty placeholders separately; reconcile valid non-empty APK path sets across metadata, signer, DEX and inventory audits. No integration or release-gate change.
