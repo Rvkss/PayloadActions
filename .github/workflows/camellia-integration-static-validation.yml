@@ -1,0 +1,60 @@
+name: Camellia integration static validation
+on:
+  push:
+    branches: [hyperos3-camellia-integration-carryforward]
+    paths:
+      - 'tools/camellia-integration.sh'
+      - 'hyperos3-camellia/local_manifests/camellia.xml'
+      - 'hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch'
+      - '.github/workflows/camellia-integration-static-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell syntax and patch format
+        run: |
+          set -euo pipefail
+          bash -n tools/camellia-integration.sh
+          git apply --stat hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
+      - name: Validate pinned manifest and integration contract
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, xml.etree.ElementTree as ET
+          root = pathlib.Path('.')
+          manifest = ET.parse(root/'hyperos3-camellia/local_manifests/camellia.xml').getroot()
+          projects = manifest.findall('project')
+          assert len(projects) == 8, f'expected 8 pinned projects, got {len(projects)}'
+          paths = [p.attrib['path'] for p in projects]
+          assert len(paths) == len(set(paths)), 'duplicate manifest paths'
+          for p in projects:
+              rev = p.attrib.get('revision','')
+              assert re.fullmatch(r'[0-9a-f]{40}|refs/tags/[A-Za-z0-9._-]+', rev), (p.attrib, rev)
+          script = (root/'tools/camellia-integration.sh').read_text()
+          required = [
+            'bluetooth_a2dp_reconnect_after_profile_drop.patch',
+            'wifi_countrycode_chip_fallback.patch',
+            'wifi_softap_share_sta_channel.patch',
+            'codec2_mtk_dequeue_fence_leak.patch',
+            'fmradio_rds_lp64_struct.patch',
+            'sensors_multihal_vendor_type.patch',
+            'phone-xhdpi-4096-dalvik-heap.mk'
+          ]
+          missing = [x for x in required if x not in script]
+          assert not missing, f'integration script missing contract items: {missing}'
+          assert '67108864' in script and '419430400' in script, '64GiB/400GiB host gate missing'
+          print(f'PASS: {len(projects)} pinned projects, unique paths, six patch contracts and 4GB profile')
+          PY
+      - name: Validate workflow YAML syntax
+        run: ruby -e "require 'yaml'; YAML.load_file('.github/workflows/camellia-partial-source-sync.yml'); YAML.load_file('.github/workflows/camellia-integration-static-validation.yml'); puts 'PASS: workflow YAML parsed'"
+      - name: Verify six upstream patch source files exist
+        run: |
+          set -euo pipefail
+          base='https://raw.githubusercontent.com/cristidclxvi/android_device_xiaomi_camellia/b66891910372565684035903164a1aadb916cd69/patches'
+          for p in bluetooth_a2dp_reconnect_after_profile_drop.patch wifi_countrycode_chip_fallback.patch wifi_softap_share_sta_channel.patch codec2_mtk_dequeue_fence_leak.patch fmradio_rds_lp64_struct.patch sensors_multihal_vendor_type.patch; do
+            curl -fsSL "$base/$p" -o /dev/null
+            echo "PASS $p"
+          done
