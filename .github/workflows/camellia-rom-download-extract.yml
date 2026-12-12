@@ -1,4 +1,5 @@
 name: Camellia ROM download and extraction
+# Re-run after Run 25 review to produce signer, dependency and resource-only audit artifacts.
 
 on:
   workflow_dispatch:
