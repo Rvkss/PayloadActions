@@ -67,3 +67,14 @@ Updated: 2026-12-11
 - A normalized Global-vs-India-EEA comparison found 13 option differences. Several Global entries are later LOS-specific filesystem/input changes; the India-EEA config enables appended-DTB generation, which conflicts with the current separate-prebuilt-DTB layout.
 - Decision: retain the current Global-derived LOS config provisionally. Do not switch to the EEA config or change kernel options until exact TKSINXM-to-defconfig evidence and DTB layout are verified.
 - No kernel configuration or boot image was modified. This audit is static only; kernel build and M2103K19I hardware test remain pending.
+
+
+## 2026-12-12 Gallery and UI source review follow-up
+
+- Downloaded and independently inspected the completed run 88 inventory artifact (ID 16591055108), including the nested 739-file resource-only pack and JSON SHA-256 manifest.
+- Added `GALLERY_AND_RESOURCE_TRIAGE_2026-12-12.md`: donor Gallery has 37 unresolved MIUI framework API references (MiShare, Mirror, Mimotion, account/backup/theme/display APIs). The Gallery APK has one native library record with two unresolved dependency names (`libmialgo_utils.so`, `libxmi_slow_motion_mein.so`); no donor camera/ML binaries are approved.
+- Added `SYSTEMUI_SETTINGS_RRO_SOURCE_REVIEW_2026-12-12.md`: successful UI source-review run 48935465974, artifact 16600067509. Exact Android 16 source resource names/types for the existing 7 SystemUI and 1 Settings overlay values were confirmed. The source review is static; overlay compile/idmap/runtime validation remains pending.
+- The existing camellia static vendor RRO modules target `com.android.systemui` and `com.android.settings`; retain these base packages. Do not replace them with donor HyperOS APKs.
+- Workbench branch now contains these two new reports. It remains divergent from `hyperos3-camellia-port`; compare shows 64 commits ahead / 116 behind after the report commits. Do not merge the branches blindly.
+- UI source review is complete, but no overlay APK has been built and no HyperOS visual resources have been copied into the target.
+- Full Android 16 source sync, full ROM compile, India Jio IMS/VoLTE/5G runtime validation and flashable ZIP remain incomplete. No flash to the daily handset is authorized.
