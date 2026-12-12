@@ -43,7 +43,7 @@ jobs:
           grep -Fq 'proprietary-files-india.txt' hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
           grep -Fq '1280 entries' tools/validate-camellia-india-proprietary-list.py
           grep -Fq 'automatic_copy_allowed=false' hyperos3-camellia/proprietary-files-india.txt
-          grep -Fq 'India TKSINXM connectivity firmware' tools/verify-camellia-india-connectivity-firmware.py
+          grep -Fq 'connectivity firmware hashes match TKSINXM' tools/verify-camellia-india-connectivity-firmware.py
           echo 'PASS: India extraction is opt-in and regional firmware is hash-gated.'
       - name: Check capture helpers stay read-only and identifier-minimal
         run: |
