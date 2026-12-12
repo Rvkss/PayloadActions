@@ -29,6 +29,25 @@ jobs:
             --base "$RUNNER_TEMP/camellia-device/proprietary-files.txt" \
             --india hyperos3-camellia/proprietary-files-india.txt
           python3 -m py_compile tools/validate-camellia-india-proprietary-list.py tools/verify-camellia-india-connectivity-firmware.py
+      - name: Cross-check the eight regional firmware pins
+        run: |
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          def constants(path):
+              tree = ast.parse(Path(path).read_text())
+              found = {}
+              for node in tree.body:
+                  if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                      if node.targets[0].id in {"HASH_OVERRIDES", "EXPECTED_SHA1"}:
+                          found[node.targets[0].id] = ast.literal_eval(node.value)
+              return found
+          overrides = constants("tools/validate-camellia-india-proprietary-list.py")["HASH_OVERRIDES"]
+          expected = constants("tools/verify-camellia-india-connectivity-firmware.py")["EXPECTED_SHA1"]
+          derived = {value.split("|", 1)[0]: value.split("|", 1)[1] for value in overrides.values()}
+          assert len(derived) == 8 and derived == expected, (derived, expected)
+          print("PASS: all eight India SHA1 overrides match the post-extraction firmware verifier.")
+          PY
       - name: Apply-check guarded India extraction selector
         run: |
           set -euo pipefail
