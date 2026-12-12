@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only guard for the eight India-specific MTK connectivity firmware blobs."""
+"""Read-only guard for India-specific MTK connectivity firmware and audio parameter blobs."""
 
 from __future__ import annotations
 
@@ -17,6 +17,9 @@ EXPECTED_SHA1 = {
     "vendor/firmware/WIFI_RAM_CODE_soc2_2_1a_1.bin": "d075fe5331a40a44dd1cf4731e0581f184592214",
     "vendor/firmware/soc2_2_ram_wifi_1_1_hdr.bin": "c12e1173e987fa8e47bd554b371026cfb25223cd",
     "vendor/firmware/soc2_2_ram_wifi_1a_1_hdr.bin": "de6378eaf7c611ca34fe0b342a44724d1fb55911",
+    "vendor/etc/audio_param_global/VoWEngineFeature_AudioParam.xml": "6aa5f4f9ec2ad64d2c24c4cbef7e728a157442fd",
+    "vendor/etc/audio_param_global/VoWEngineFeature_ParamUnitDesc.xml": "070f85b60e443d6cc70af16b89ee9ebe39e16dc7",
+    "vendor/etc/audio_param_global/VoWVoiceCommand_AudioParam.xml": "102e50f748a5879a105e6b4a7303318811da09df",
 }
 
 
@@ -51,7 +54,7 @@ def main() -> int:
     if failures:
         print("\n".join(failures), file=sys.stderr)
         return 1
-    print(f"PASS: all {len(EXPECTED_SHA1)} India connectivity firmware hashes match TKSINXM.")
+    print(f"PASS: all {len(EXPECTED_SHA1)} India regional firmware/audio hashes match TKSINXM.")
     return 0
 
 
