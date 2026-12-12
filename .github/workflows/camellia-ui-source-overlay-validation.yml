@@ -57,6 +57,7 @@ jobs:
           grep -Fq 'tileGridViewModel' "$QS"
           grep -Fq 'brightnessSliderViewModel' "$QS"
           grep -Fq 'qsMediaHost' "$QS"
+          grep -Fq 'viewModel.qsMediaVisible' "$QS"
           grep -Fq 'footerActionsViewModel' "$QS"
           grep -Fq 'QSComposeFragment.isEnabled()' "$CENTRAL"
           grep -Fq 'QSFragmentLegacy' "$CENTRAL"
