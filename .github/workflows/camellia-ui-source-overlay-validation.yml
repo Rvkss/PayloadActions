@@ -3,6 +3,7 @@ on:
   push:
     branches: [hyperos3-camellia-integration-carryforward]
     paths:
+      - '.github/workflows/camellia-ui-source-overlay-validation.yml'
       - 'hyperos3-camellia/local_manifests/camellia-ui.xml'
       - 'hyperos3-camellia/patches/0004-systemui-vendor-overlayable-ui-style.patch'
       - 'hyperos3-camellia/patches/0005-settings-vendor-overlayable-ui-style.patch'
@@ -121,13 +122,13 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -x "$SDKMANAGER"
           "$SDKMANAGER" --licenses <<< "$(printf 'y\\n%.0s' {1..20})" >/dev/null
-          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
       - name: Compile and sign both RRO APKs
         run: |
           set -euo pipefail
-          BT="$ANDROID_HOME/build-tools/35.0.0"
+          BT="$ANDROID_HOME/build-tools/36.0.0"
           AAPT2="$BT/aapt2"
-          ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar"
           OUT="$RUNNER_TEMP/camellia-rro-apks"
           mkdir -p "$OUT"
           keytool -genkeypair -keystore "$RUNNER_TEMP/camellia-overlay-test.jks" -storepass android -keypass android -alias camellia-overlay -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Camellia RRO Test"
@@ -136,7 +137,7 @@ jobs:
             DEST="$OUT/$module"
             mkdir -p "$DEST/compiled"
             "$AAPT2" compile --dir "$SRC/res" -o "$DEST/compiled"
-            "$AAPT2" link -o "$DEST/unsigned.apk" -I "$ANDROID_JAR" --manifest "$SRC/AndroidManifest.xml" --min-sdk-version 35 --target-sdk-version 35 --auto-add-overlay --no-resource-removal -R "$DEST"/compiled/*.flat
+            "$AAPT2" link -o "$DEST/unsigned.apk" -I "$ANDROID_JAR" --manifest "$SRC/AndroidManifest.xml" --min-sdk-version 36 --target-sdk-version 36 --auto-add-overlay --no-resource-removal -R "$DEST"/compiled/*.flat
             "$BT/zipalign" -f 4 "$DEST/unsigned.apk" "$DEST/aligned.apk"
             "$BT/apksigner" sign --ks "$RUNNER_TEMP/camellia-overlay-test.jks" --ks-key-alias camellia-overlay --ks-pass pass:android --key-pass pass:android --out "$DEST/$module.apk" "$DEST/aligned.apk"
             "$BT/apksigner" verify --verbose "$DEST/$module.apk"
