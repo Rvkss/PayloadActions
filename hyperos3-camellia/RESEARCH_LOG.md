@@ -270,3 +270,11 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - Workflow run 91 (fixed tool): https://github.com/Rvkss/PayloadActions/actions/runs/48920073829 — in progress at last poll.
 - Workflow run 92 (fixed tool plus explicit test): https://github.com/Rvkss/PayloadActions/actions/runs/48920096605 — in progress at last poll.
 - Run 91 and 92 are duplicate extraction jobs triggered by sequential fixes; prefer Run 92 as the final authoritative artifact if it completes successfully. Inspect run 90 only for baseline comparison. No device image modifications, flashable package or phone-side tests are involved.
+
+
+## 2026-12-12 — Parallel engineering batch organized
+- Added `PARALLEL_ENGINEERING_WORKPLAN.md` (commit `ff56f850d529e434c6764c031d794604152c9be2`) to run extraction, overlay review, APK/framework dependency mapping, native/ABI preservation, source pinning, feature selection and release engineering as independent workstreams where possible.
+- Added `M2103K19I_JIO_VALIDATION_CHECKLIST.md` (commit `245fc9a6cb5ebc18ec3e922390147289a0c25357`) so exact India SKU and Jio tests are recorded as NOT TESTED until run on the physical handset.
+- Re-polled extraction/overlay workflows: Run 90 (48920001752), Run 91 (48920073829) and Run 92 (48920096605) remain in progress. All three have completed ROM downloads; Run 90 and Run 92 completed outer archive extraction, and are processing logical partition/filesystem extraction. Run 91 is still finishing outer archive extraction. No new artifacts are available yet.
+- Prefer Run 92 as the authoritative run because it includes the corrected `aapt dump xmltree APK AndroidManifest.xml` command and explicit unit test. Runs 90/91 are duplicate extraction jobs from earlier commits; compare only if needed.
+- This batch adds planning and validation artifacts only. No donor binaries were copied, no ROM image was modified, and no build/flash/device test was performed. Automatic merge and flashable ZIP gates remain closed.
