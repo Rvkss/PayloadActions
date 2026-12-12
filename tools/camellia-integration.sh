@@ -68,8 +68,8 @@ integrate_tree() {
     printf '4GB Dalvik heap profile already present; skipping.\n'
   fi
 
-  grep -Fq 'ro.boot.hwc=India' "$INDIA_IDENTITY_CAPTURE" || die "Captured handset HWC is not India."
-  grep -Fq 'ro.boot.product.hardware.sku=camellia' "$INDIA_IDENTITY_CAPTURE" || die "Captured handset SKU is not camellia."
+  grep -Fq '| `ro.boot.hwc` | `India` |' "$INDIA_IDENTITY_CAPTURE" || die "Captured handset HWC is not India."
+  grep -Fq '| `ro.boot.product.hardware.sku` | `camellia` |' "$INDIA_IDENTITY_CAPTURE" || die "Captured handset SKU is not camellia."
   grep -Fq 'Redmi/camellia_in/camellia:13/TP1A.220624.014/V14.0.6.0.TKSINXM:user/release-keys' "$INDIA_IDENTITY_CAPTURE" || die "Captured India product fingerprint is missing."
   grep -Fq 'Redmi/camellia_in/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys' "$INDIA_IDENTITY_CAPTURE" || die "Captured India vendor fingerprint is missing."
   if git -C "$TOP" apply --reverse --check "$INDIA_PRODUCT_PATCH" >/dev/null 2>&1; then
