@@ -1,4 +1,4 @@
-# Camellia modular HyperOS-style integration status — 2026-12-12
+# HyperOS 3 camellia — UI RRO batch checkpoint (2026-12-12)
 
 ## Current repository state
 - Repository: Rvkss/PayloadActions
