@@ -230,3 +230,11 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - Resource-only pack contains 739 resources / 234,188,788 uncompressed bytes and excludes APK, JAR, native libraries and firmware. It is not flashable and proves no compatibility.
 - Policy release gate remains automatic merge=false and flashable ZIP=false. No build, flash, boot, camera, modem/IMS, Jio VoLTE, fingerprint, Wi-Fi/BT or stability test has been performed.
 - Next: investigate scan-scope/count differences and zero-byte APK stubs; review the five first-wave APK candidates one by one; map overlay/resource dependencies; keep telephony, IMS, security, SystemUI, Settings, launcher, camera, native and hardware-facing components blocked until device-specific evidence exists.
+
+
+## 2026-12-12 — First-wave APKs individually reviewed against DEX dependency evidence
+- Added `RUN89_FIRST_WAVE_APK_REVIEW.md`, commit `cc2d873ce2ecebc1885f025f351cfa9ddb9f209a`.
+- The five policy-ranked first-wave APKs (Sound Recorder, Theme Manager, File Explorer, Gallery and HyperOS Wallpaper) all have donor Xiaomi/MIUI vendor type references absent from the target framework inventory: 9, 23, 20, 37 and 19 missing type references respectively.
+- DEX vendor-reference counts are 8,462 (Recorder), 5,771 (Theme Manager), 2,618 (File Explorer), 16,269 (Gallery) and 1,602 (Wallpaper). Examples include MiuiAudioPlaybackRecorder, ThemeResources/ThemeNativeUtils, Xiaomi mirror services, MiShare binder interfaces and Mimotion services.
+- These apps also request privileged or broad system capabilities. Wallpaper APK is not equivalent to standalone wallpaper images; it depends on MIUI theme and Mimotion service APIs.
+- Decision: none of the five are approved for install/copy. Prioritize independent non-executable assets and target-native reimplementation of visual features. Continue to block privileged framework-bound packages.
