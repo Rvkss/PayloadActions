@@ -128,3 +128,6 @@ Status remains: no full source sync, no HyperOS integration build, no flashable 
 - Audit commits: Run 36 `d397f42`; Run 37 `7becf01`; Run 38 initial `136c070`, corrected with exact stock property split `52cc6e2`.
 - The parallel Android 16 API/linker source-sync workflow `48930872100` remains in progress at the repo-sync step as of this update; no report artifact is available yet. Do not start a duplicate sync. After it completes, inspect the source-level API ownership/linker input report.
 - ROM integration, full compile, flashable ZIP, boot test and exact M2103K19I/Jio validation remain BLOCKED / NOT TESTED. No server has been rented and no money spent.
+
+- **Run 39 — DONE, source-level only:** pinned Android 16 `core/sysprop.mk` shows common `BuildFingerprint` is a per-partition fallback using `?=`; pre-existing partition-specific fingerprints can remain. Preserve India vendor fingerprint/SPL and inspect generated system/system_ext/product/vendor/odm build.prop separately after the first qualified build. No makefile change or generated output yet.
+- Run 39 report: `RUN39_ANDROID16_PARTITION_FINGERPRINT_GENERATION_REVIEW_2026-12-12.md`; commit `a301119`.
