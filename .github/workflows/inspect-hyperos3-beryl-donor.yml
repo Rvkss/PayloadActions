@@ -1,0 +1,106 @@
+name: Inspect HyperOS 3.1 India donor (beryl)
+
+on:
+  workflow_dispatch:
+    inputs:
+      donor_url:
+        description: "Optional full OTA ZIP URL; blank uses the pinned India build"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-donor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Install inspection tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y curl unzip jq file erofs-utils xz-utils android-sdk-libsparse-utils
+
+      - name: Resolve and verify pinned HyperOS donor
+        id: donor
+        env:
+          CUSTOM_DONOR_URL: ${{ inputs.donor_url }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CUSTOM_DONOR_URL" ]; then
+            DONOR_URL="$CUSTOM_DONOR_URL"
+            echo "custom=true" >> "$GITHUB_OUTPUT"
+          else
+            DONOR_URL="https://bigota.d.miui.com/OS3.0.303.0.WOQINXM/beryl_in_global-ota_full-OS3.0.303.0.WOQINXM-user-16.0-ec2e1f86e6.zip"
+            echo "custom=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "url=$DONOR_URL" >> "$GITHUB_OUTPUT"
+          echo "Pinned donor: OS3.0.303.0.WOQINXM / beryl India / Android 16"
+
+      - name: Download and verify donor archive
+        env:
+          DONOR_URL: ${{ steps.donor.outputs.url }}
+          CUSTOM: ${{ steps.donor.outputs.custom }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --retry-all-errors "$DONOR_URL" -o donor.zip
+          unzip -tq donor.zip
+          if [ "$CUSTOM" = "false" ]; then
+            echo "ec2e1f86e6513e25a040d09e48f88f8f  donor.zip" | md5sum -c -
+          fi
+          unzip -Z1 donor.zip | tee donor-zip-file-list.txt
+          unzip -Z1 donor.zip | grep -qx 'payload.bin' || {
+            echo "ERROR: payload.bin missing; refusing to continue."
+            exit 1
+          }
+          unzip -p donor.zip payload.bin > payload.bin
+          rm donor.zip
+          test -s payload.bin
+          df -h .
+
+      - name: Download payload-dumper-go
+        run: |
+          set -euo pipefail
+          URL=$(curl -fsSL https://api.github.com/repos/ssut/payload-dumper-go/releases/latest \
+            | jq -er '.assets[] | select(.name | test("linux_amd64\\.tar\\.gz$")) | .browser_download_url' | head -n1)
+          test -n "$URL"
+          curl -fL --retry 3 "$URL" -o pd.tar.gz
+          tar -xzf pd.tar.gz payload-dumper-go
+          chmod +x payload-dumper-go
+
+      - name: Inventory donor payload partitions
+        run: |
+          set -euo pipefail
+          ./payload-dumper-go -l payload.bin | tee donor-payload-partitions.txt
+
+      - name: Extract only portable framework candidate partitions
+        run: |
+          set -euo pipefail
+          mkdir -p donor-out
+          # Never extract or transplant donor boot/vendor/modem/device firmware.
+          ./payload-dumper-go -p system,system_ext,product -o donor-out payload.bin
+          echo "=== IMAGE SIZES ==="
+          find donor-out -maxdepth 1 -type f -name '*.img' -printf '%f %s bytes\n' | sort
+          echo "=== FILESYSTEM TYPES ==="
+          for image in donor-out/*.img; do
+            [ -e "$image" ] || continue
+            file "$image"
+          done | tee donor-filesystem-report.txt
+          echo "=== IMAGE SHA256 ==="
+          find donor-out -maxdepth 1 -type f -name '*.img' -print0 | sort -z | xargs -0 -r sha256sum | tee donor-image-sha256.txt
+          rm -f payload.bin
+          df -h .
+
+      - name: Upload donor inspection bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyperos3-beryl-india-donor-inspection
+          path: |
+            donor-zip-file-list.txt
+            donor-payload-partitions.txt
+            donor-out/
+            donor-filesystem-report.txt
+            donor-image-sha256.txt
+          if-no-files-found: error
+          retention-days: 7
