@@ -386,3 +386,13 @@ No wholesale merge, rebase, force-update or branch deletion was performed.
 
 - `hyperos3-camellia-integration-carryforward` is the sole active source of truth for subsequent work.
 - No commits, merges, cherry-picks, or edits are to be made on `hyperos3-camellia-next-stage`, `hyperos3-camellia-port`, `hyperos3-camellia-integration-workbench`, `hyperos3-camellia-build-integration`, or `hyperos3-camellia-integrated`.
+
+
+## Final carry-forward static validation — Run 48944163420 (#59)
+
+- Trigger commit: `38daaf65b74e7a6ccbf962e01ee44652431a7d15`.
+- Run `48944163420` (#59), workflow `Camellia integration bundle checks`, job `150535928582` — **SUCCESS**.
+- The exact final branch workflow completed all steps successfully: shell/patch syntax; all three device-tree patches checked/applied/reverse-checked with `-p1` at the pinned upstream tree; integration-script invariants; pinned manifest; India product/fingerprint safety gate; India blob/firmware gate; read-only identity-capture helpers; and upstream patch-source checks.
+- The job log explicitly reports PASS for all six shared patches (Bluetooth, two Wi-Fi, Codec2, FMRadio and sensors). No artifact is expected from this validation workflow.
+- Run link: https://github.com/Rvkss/PayloadActions/actions/runs/48944163420
+- The branch remains `hyperos3-camellia-integration-carryforward` as the only active branch. No changes were made to any retired branch.
