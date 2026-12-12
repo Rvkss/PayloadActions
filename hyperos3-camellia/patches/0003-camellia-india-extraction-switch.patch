@@ -8,10 +8,6 @@ CAMELLIA_INDIA_BLOBS=1 is explicitly set, use the separately audited India
 source list. No blobs are copied by this patch; extraction remains an explicit
 user action from the exact India stock source.
 
----
- device/xiaomi/camellia/extract-files.py | 8 ++++++++
- 1 file changed, 8 insertions(+)
-
 diff --git a/device/xiaomi/camellia/extract-files.py b/device/xiaomi/camellia/extract-files.py
 index 0000000..0000000 100755
 --- a/device/xiaomi/camellia/extract-files.py
@@ -38,7 +34,7 @@ index 0000000..0000000 100755
 +    if os.environ.get("CAMELLIA_INDIA_BLOBS") == "1"
 +    else "proprietary-files.txt"
 +)
- 
+
  if __name__ == "__main__":
      utils = ExtractUtils.device(module)
 -- 
