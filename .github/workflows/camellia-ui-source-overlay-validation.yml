@@ -238,7 +238,7 @@ jobs:
             MNT="$RUNNER_TEMP/mnt-$part"
             sudo mkdir -p "$MNT"
             FTYPE="$(file -b "$IMG")"
-            if echo "$FTYPE" | grep -qi "ext4"; then
+            if echo "$FTYPE" | grep -qiE "ext[234]"; then
               sudo mount -t ext4 -o loop,ro,noload "$IMG" "$MNT"
             elif echo "$FTYPE" | grep -qi "EROFS"; then
               sudo mount -t erofs -o loop,ro "$IMG" "$MNT"
