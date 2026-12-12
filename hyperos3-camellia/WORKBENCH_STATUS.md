@@ -58,3 +58,12 @@ Updated: 2026-12-11
 - The current build remains intentionally gated on a qualified x86_64 Linux host (64 GiB RAM, at least 400 GiB fast free storage) and India-specific proprietary blob verification. No server was provisioned and no spending was authorized.
 - Remaining no-cost work: finish donor-to-target framework/service dependency mapping; resolve Gallery native providers; audit India VINTF/IMS/RSC configuration against the exact target tree; prepare a minimal, reviewable integration plan. Any APK/JAR/native transplant remains blocked until signer, API, service, permission, SELinux and hardware dependencies are resolved.
 - Release safety remains unchanged: no Beryl hardware partitions, no flashable package, no user-device flash, and no claim of Jio 5G/VoLTE compatibility until M2103K19I hardware testing passes.
+
+
+## 2026-12-12 kernel regional configuration audit
+
+- Added `KERNEL_SKU_DEFCONFIG_AUDIT_2026-12-12.md` after reading the pinned kernel and device-tree sources.
+- Confirmed the current device tree selects `camellian_gl_defconfig` and uses a separately supplied stock DTB. The kernel tree also contains `camellian_in_eea_defconfig`, but no plain `camellian_in_defconfig` in the inspected defconfig inventory.
+- A normalized Global-vs-India-EEA comparison found 13 option differences. Several Global entries are later LOS-specific filesystem/input changes; the India-EEA config enables appended-DTB generation, which conflicts with the current separate-prebuilt-DTB layout.
+- Decision: retain the current Global-derived LOS config provisionally. Do not switch to the EEA config or change kernel options until exact TKSINXM-to-defconfig evidence and DTB layout are verified.
+- No kernel configuration or boot image was modified. This audit is static only; kernel build and M2103K19I hardware test remain pending.
