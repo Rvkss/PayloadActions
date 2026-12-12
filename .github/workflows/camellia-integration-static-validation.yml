@@ -10,6 +10,7 @@ on:
       - tools/capture-camellia-india-radio-state.sh
       - hyperos3-camellia/local_manifests/camellia.xml
       - hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
+      - hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
       - hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
       - hyperos3-camellia/proprietary-files-india.txt
       - tools/validate-camellia-india-proprietary-list.py
@@ -31,6 +32,7 @@ jobs:
           bash -n tools/capture-camellia-india-identity.sh
           bash -n tools/capture-camellia-india-radio-state.sh
           git apply --stat hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
+          git apply --stat hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
           git apply --stat hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
           python3 -m py_compile tools/validate-camellia-india-proprietary-list.py tools/verify-camellia-india-connectivity-firmware.py
       - name: Check pinned manifest and integration references
@@ -39,6 +41,9 @@ jobs:
       - name: Check India blob selection and firmware gates
         run: |
           set -euo pipefail
+          grep -Fq 'PRODUCT_MODEL := M2103K19I' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
+          grep -Fq 'PRODUCT_VENDOR_PROPERTIES += ro.vendor.build.fingerprint=Redmi/camellia_in/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
+          grep -Fq 'ro.boot.hwc=India' hyperos3-camellia/USER_DEVICE_INDIA_IDENTITY_CAPTURE_2026-12-12.md
           grep -Fq 'CAMELLIA_INDIA_BLOBS' hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
           grep -Fq 'proprietary-files-india.txt' hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
           grep -Fq '1280 entries' tools/validate-camellia-india-proprietary-list.py
