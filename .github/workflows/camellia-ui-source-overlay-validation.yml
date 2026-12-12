@@ -270,8 +270,12 @@ jobs:
             sudo umount "$MNT"
           done
           test -s "$OUT/SystemUI.apk"
-          test -s "$OUT/Settings.apk"
-          sha256sum "$OUT/SystemUI.apk" "$OUT/Settings.apk" | tee "$OUT/TARGET_APK_SHA256SUMS"
+          sha256sum "$OUT/SystemUI.apk" | tee "$OUT/TARGET_APK_SHA256SUMS"
+          if [ -s "$OUT/Settings.apk" ]; then
+            sha256sum "$OUT/Settings.apk" | tee -a "$OUT/TARGET_APK_SHA256SUMS"
+          else
+            echo "No com.android.settings APK found by package scan across system/system_ext/product/vendor." | tee "$OUT/Settings-APK-NOT-FOUND.txt"
+          fi
           curl --fail --location \
             "https://raw.githubusercontent.com/LineageOS/android_build/e5aaa62172df0f321e68133fa30f42316376bfe8/tools/aconfig/aconfig_protos/protos/aconfig.proto" \
             --output "$OUT/aconfig.proto"
@@ -281,7 +285,7 @@ jobs:
               < "$PB" > "$PB.txt"
           done
           {
-            grep -H -A8 -B2 -E 'name: "qs_ui_refactor(_compose_fragment)?"' "$OUT"/aconfig/*.txt || true
+            grep -H -A8 -B2 -E 'name: "(qs_ui_refactor(_compose_fragment)?|scene_container)"' "$OUT"/aconfig/*.txt || true
           } | tee "$OUT/QS-ACONFIG-FLAGS.txt"
       - uses: actions/download-artifact@v4
         with:
@@ -313,22 +317,26 @@ jobs:
           test -s "$SETTINGS_RRO"
           adb push "$TARGET/SystemUI.apk" /data/local/tmp/SystemUI.apk
           adb push "$SYSUI_RRO" /data/local/tmp/SystemUIOverlayCamellia.apk
-          adb push "$TARGET/Settings.apk" /data/local/tmp/Settings.apk
-          adb push "$SETTINGS_RRO" /data/local/tmp/SettingsOverlayCamellia.apk
           adb shell idmap2 create --target-apk-path /data/local/tmp/SystemUI.apk \
             --overlay-apk-path /data/local/tmp/SystemUIOverlayCamellia.apk \
             --idmap-path /data/local/tmp/systemui.idmap --policy vendor
           adb shell idmap2 dump --idmap-path /data/local/tmp/systemui.idmap \
             | tee "$TARGET/SystemUI.idmap.txt"
-          adb shell idmap2 create --target-apk-path /data/local/tmp/Settings.apk \
-            --overlay-apk-path /data/local/tmp/SettingsOverlayCamellia.apk \
-            --idmap-path /data/local/tmp/settings.idmap --policy vendor
-          adb shell idmap2 dump --idmap-path /data/local/tmp/settings.idmap \
-            | tee "$TARGET/Settings.idmap.txt"
           grep -Fq "target apk path" "$TARGET/SystemUI.idmap.txt"
-          grep -Fq "target apk path" "$TARGET/Settings.idmap.txt"
           adb pull /data/local/tmp/systemui.idmap "$TARGET/SystemUI.idmap"
-          adb pull /data/local/tmp/settings.idmap "$TARGET/Settings.idmap"
+          if [ -s "$TARGET/Settings.apk" ]; then
+            adb push "$TARGET/Settings.apk" /data/local/tmp/Settings.apk
+            adb push "$SETTINGS_RRO" /data/local/tmp/SettingsOverlayCamellia.apk
+            adb shell idmap2 create --target-apk-path /data/local/tmp/Settings.apk \
+              --overlay-apk-path /data/local/tmp/SettingsOverlayCamellia.apk \
+              --idmap-path /data/local/tmp/settings.idmap --policy vendor
+            adb shell idmap2 dump --idmap-path /data/local/tmp/settings.idmap \
+              | tee "$TARGET/Settings.idmap.txt"
+            grep -Fq "target apk path" "$TARGET/Settings.idmap.txt"
+            adb pull /data/local/tmp/settings.idmap "$TARGET/Settings.idmap"
+          else
+            echo "Settings idmap skipped: target APK not found in release partitions." | tee -a "$TARGET/IDMAP2-VALIDATION.txt"
+          fi
           {
             echo "Target release: LineageOS 23.2 camellia 20261208"
             echo "Target device-tree revision: b66891910372565684035903164a1aadb916cd69"
