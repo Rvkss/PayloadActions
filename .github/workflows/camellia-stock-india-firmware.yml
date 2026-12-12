@@ -246,6 +246,27 @@ jobs:
           print("Automatic copy allowed:", report["automatic_copy_allowed"])
           PY
 
+      - name: Capture IMS daemon ELF metadata and init service stanzas
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-stock"
+          command -v readelf >/dev/null 2>&1 || sudo apt-get update && sudo apt-get install -y binutils
+          {
+            for f in filesystem/vendor/bin/ipsec_mon filesystem/vendor/bin/atcid filesystem/vendor/bin/audiocmdservice_atci filesystem/vendor/lib64/vendor.mediatek.hardware.atci@1.0.so; do
+              [ -f "$f" ] || continue
+              echo "=== ELF: $f ==="
+              file "$f" || true
+              readelf -h -d "$f" 2>&1 | grep -E 'Class:|Data:|Machine:|Type:|NEEDED|SONAME|RPATH|RUNPATH|Error:' || true
+            done
+            for f in filesystem/vendor/etc/init/ipsec_mon.rc filesystem/vendor/etc/init/atcid.rc filesystem/vendor/etc/init/audiocmdservice_atci.rc filesystem/vendor/etc/init/mtkrild.rc; do
+              [ -f "$f" ] || continue
+              echo "=== INIT: $f ==="
+              sed -n '1,120p' "$f"
+            done
+          } > india-ims-elf-init-review.txt
+          sha256sum india-ims-elf-init-review.txt
+
       - name: Create non-proprietary stock firmware report
         run: |
           set -euo pipefail
@@ -265,7 +286,7 @@ jobs:
             echo "Blob coverage:"
             cat blob-coverage.json
           } > camellia-india-stock-audit.txt
-          sha256sum camellia-india-stock-audit.txt blob-coverage.json stock-file-list.tsv india-build-identity.txt india-audio-param-paths.txt india-regional-blob-source-manifest.json india-rsc-profile-audit.txt india-ims-radio-dependency-audit.json > report-checksums.txt
+          sha256sum camellia-india-stock-audit.txt blob-coverage.json stock-file-list.tsv india-build-identity.txt india-audio-param-paths.txt india-regional-blob-source-manifest.json india-rsc-profile-audit.txt india-ims-radio-dependency-audit.json india-ims-elf-init-review.txt > report-checksums.txt
           df -h /
 
       - name: Upload audit reports only (no proprietary binaries)
@@ -282,4 +303,5 @@ jobs:
             ${{ runner.temp }}/camellia-stock/india-regional-blob-source-manifest.json
             ${{ runner.temp }}/camellia-stock/india-rsc-profile-audit.txt
             ${{ runner.temp }}/camellia-stock/india-ims-radio-dependency-audit.json
+            ${{ runner.temp }}/camellia-stock/india-ims-elf-init-review.txt
           retention-days: 30
