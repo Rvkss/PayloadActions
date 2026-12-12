@@ -82,3 +82,14 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 5. Apply and verify the 4 GB heap patch in the pinned source tree; validate memory behavior in a test build.
 6. Obtain a build environment meeting the measured source-build requirements.
 7. Only then stage a minimal, reviewable integration and build/test on M2103K19I.
+
+
+## Parallel engineering update (2026-12-12)
+
+- Parallel workstreams and exact-device/Jio validation checklist are recorded in `PARALLEL_ENGINEERING_WORKPLAN.md` and `M2103K19I_JIO_VALIDATION_CHECKLIST.md`.
+- `FEATURE_INTEGRATION_TRIAGE.md` prioritizes static wallpaper/preview asset review, holds fonts/audio/icons for licensing and integration checks, blocks the first-wave donor APKs, gates donor overlays on manifest/resource/policy evidence, and prohibits donor hardware/native stack transplantation.
+- The overlay workflow command was corrected in commit `d7f2ef3f10f9b138265592f0542a8e2121f2f8b4`. The corrected extraction run 93 is active at https://github.com/Rvkss/PayloadActions/actions/runs/48920964488; latest observed step was target/donor logical partition extraction. No run-93 artifact is available yet.
+- The two audit-tooling checks after the new triage/workplan commits completed successfully. These validate the scripts and tests, not the ROM itself.
+- The user's supplied runtime properties in the current project conversation include India HWC; the exact SKU/RSC effective radio state and Jio IMS/VoLTE/5G remain device validation gates. The checklist is explicitly NOT TESTED until actual handset logs exist.
+- The 4 GB Dalvik heap patch remains a proposed source patch only; it has not been applied to a complete synced source tree or built. It must be tested for app reload/background retention under memory pressure before release.
+- No source sync, full Android compile, donor component integration, flashable ZIP, flash, or boot test has completed. No donor hardware binary has been copied. Release gates remain closed.
