@@ -335,10 +335,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/rom-work"
-          python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/overlay_static_audit.py" \\
-            --inventory component-inventory.json \\
-            --out-zip overlay-review-bundle.zip \\
-            --out-json overlay-static-audit.json
+          python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/overlay_static_audit.py" --inventory component-inventory.json --out-zip overlay-review-bundle.zip --out-json overlay-static-audit.json
           unzip -t overlay-review-bundle.zip
           sha256sum overlay-review-bundle.zip
 
