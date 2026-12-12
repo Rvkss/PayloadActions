@@ -9,6 +9,7 @@ on:
       - '.github/workflows/camellia-partial-source-sync.yml'
       - 'hyperos3-camellia/local_manifests/camellia.xml'
       - 'hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch'
+      - 'hyperos3-camellia/patches/0002-camellia-india-product-identity.patch'
   workflow_dispatch:
 
 permissions:
@@ -58,7 +59,12 @@ jobs:
           cd "$RUNNER_TEMP/camellia-android16"
           git apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
           git apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+          git apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
+          git apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
           grep -q 'phone-xhdpi-4096-dalvik-heap.mk' device/xiaomi/camellia/device.mk
+          grep -q 'lineage_camellia_in-bp4a-userdebug' device/xiaomi/camellia/AndroidProducts.mk
+          grep -q 'PRODUCT_MODEL := M2103K19I' device/xiaomi/camellia/lineage_camellia_in.mk
+          grep -q 'ro.vendor.build.fingerprint=.*TKSINXM' device/xiaomi/camellia/lineage_camellia_in.mk
 
           patch_base="https://raw.githubusercontent.com/cristidclxvi/android_device_xiaomi_camellia/b66891910372565684035903164a1aadb916cd69/patches"
           apply_patch() {
@@ -91,7 +97,7 @@ jobs:
             echo '# Partial source sync and integration result'
             echo
             echo '## Device product identity defaults'
-            grep -nE 'PRODUCT_(MODEL|NAME|DEVICE)|BuildDesc|BuildFingerprint' device/xiaomi/camellia/lineage_camellia.mk || true
+            grep -nE 'PRODUCT_(MODEL|NAME|DEVICE)|BuildDesc|BuildFingerprint' device/xiaomi/camellia/lineage_camellia.mk device/xiaomi/camellia/lineage_camellia_in.mk device/xiaomi/camellia/AndroidProducts.mk || true
             echo
             echo '## India runtime SKU mapping'
             grep -nE 'India|M2103K19I|camelliain' device/xiaomi/camellia/libinit/init_xiaomi_camellia.cpp device/xiaomi/camellia/configs/rsc/camelliain/ro.prop || true
