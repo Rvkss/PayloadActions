@@ -48,3 +48,11 @@ No wholesale merge, rebase, force-update or branch deletion was performed.
 3. On a qualified persistent build host, full-sync the pinned manifest, apply 0001/0002/0003 plus six shared patches, and extract blobs explicitly with `CAMELLIA_INDIA_BLOBS=1`.
 4. Verify the 1,280-entry India extraction and eight connectivity hashes; then run lunch, VINTF, SELinux, AVB, linker, generated build.prop and package/signature gates.
 5. Do not flash until a real build passes and a spare exact M2103K19I device has a tested stock restore path.
+
+
+## Run 96 — per-partition identity capture expansion — 2026-12-12
+- Expanded both ADB and on-device Termux read-only identity capture helpers to request `ro.product.build.fingerprint`, `ro.product.vendor.build.fingerprint`, `ro.product.mod_device`, `ro.system.build.fingerprint`, `ro.system_ext.build.fingerprint`, `ro.odm.build.fingerprint` and `ro.odm.build.security_patch`, in addition to existing model/HWC/SKU/RSC/product/vendor values. No serial, IMEI, IMSI, ICCID, account or personal file data is requested.
+- Repaired the static validation workflow after a malformed intermediate edit. The malformed workflow run `48940883849` had no jobs and failed at workflow parsing; corrected workflow commit `531cd0f143a9ba90fa2fa955194b51b8ab31f27c` then passed run `48940931880`, job `150525462823` — SUCCESS. All shell/patch syntax, manifest checks, product/fingerprint safety gates, India blob/hash gates, capture privacy checks and upstream patch source checks passed.
+- Integrated branch workbench run `48940744506`, job `150524829909` — SUCCESS; 4GB and India product patch application checks passed in the disposable device-tree checkout.
+- Carry-forward partial selected-project source sync run `48940705447` remained IN_PROGRESS at the latest poll. It has not produced an artifact yet; its sync step is still active. Do not mark it complete until job/artifact results are inspected.
+- The vendor fingerprint conflict remains BLOCKED; the new helper captures both `ro.vendor.build.fingerprint` and `ro.product.vendor.build.fingerprint` so the next device capture can resolve runtime-vs-stock partition identity without guessing.
