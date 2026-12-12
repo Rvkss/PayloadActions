@@ -32,7 +32,7 @@ done
 if [ -r /proc/cmdline ]; then
   echo
   echo '# Boot command line (SKU/HWC-related tokens only)'
-  tr ' ' '\n' < /proc/cmdline | grep -Ei '^(androidboot\.(hwc|rsc|product\.hardware\.sku|sku)|bootconfig)$' || true
+  tr ' ' '\n' < /proc/cmdline | grep -Ei '^(androidboot\.(hwc|rsc|product\.hardware\.sku|sku)=|bootconfig)$' || true
 fi
 
 echo
