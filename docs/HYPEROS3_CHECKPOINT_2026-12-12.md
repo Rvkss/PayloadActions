@@ -85,3 +85,56 @@ Updated: 2026-12-12
 5. Retrieve the focused India `ipsec_mon` workflow artifact and reconcile its ELF/init/SELinux/native dependency report with camellia IMS/RIL.
 6. Build a package-level allowlist from exact APK metadata, signer, ABI, native dependency closure, framework API and permission evidence. No framework/UI direct replacement yet.
 7. No full source build until the 64 GiB RAM / 400 GiB disk host gate is met; no flash until exact India SKU, partition, AVB, recovery, IMS and radio gates pass.
+
+
+## Recovery of historical Actions runs and artifacts — 2026-12-12
+
+The previously unresolved run IDs were found in the recovered project status Library record and then independently queried through GitHub Actions. The following are now verified:
+
+### Run #87 — ROM extraction / static audit
+- Run ID: `48802748638`; job `download-and-extract` completed successfully.
+- Artifact: `camellia-rom-extraction-inventory`, ID `16531932158`, 2,162,059 bytes, GitHub digest `sha256:dd0c5a12a0a7ccb39cdcdd5d6c9ced83cffa5feb890b770c966447e6cfeb87ce`.
+- Downloaded ZIP SHA-256 independently matched that digest.
+- Contains 14 report files: source inventory, component inventory, component diff triage, APK metadata, target/donor static APK metadata, package comparison, candidate policy, review priority, permission/security audit, signer audit, DEX/MIUI API dependency audit, ELF/native dependency audit and donor super layout.
+- Does not contain the original ROM images or extracted filesystem trees.
+- Artifact report counts: target APK 159 (0 parse errors), donor 358 paths (354 parseable + 4 zero-byte stubs); 256 donor-only package IDs; 5 first-wave review, 62 blocked, 180 later review, 64 optional-GApps.
+- Four zero-byte donor stubs: Calendar, messaging, Contacts and MtkCalendar under `mi_ext`.
+- Signer audit: 43 matched package variants, 0 certificate digest matches. This blocks direct package replacement where matching platform/shared UID signatures are required.
+- Permission audit: 8,306 requests, 5,782 not found in target permission-XML inventory. This is not proof they are undefined by Android; framework and package-manager permission definitions still need separate resolution.
+- DEX audit: 146 donor framework JARs vs 45 target; 133 donor APKs reference Xiaomi/MIUI-specific types.
+- ELF audit: 2,800 donor shared-object records; 900 unresolved target dependency records; 114 machine/ABI mismatches. Static findings only; symbol versions, namespaces, APEX/VNDK and runtime resolution remain incomplete.
+- Count discrepancy to resolve: `component-inventory.json` has 9,082 target records, while `rom-source-inventory.txt` reports 8,621 target filesystem files. Both report 6,518 donor files. Do not use the two target counts interchangeably until the inventory scopes are reconciled.
+
+### Run #7 — partial source sync and integration
+- Run ID: `48826772033`; job completed successfully.
+- Artifact: `camellia-partial-source-integration-review`, ID `16544773947`, 2,783 bytes, GitHub digest `sha256:f5caa41bb577c4a63878757077d10196707937bba1a3b74707889255ac52ef5a`.
+- Downloaded ZIP SHA-256 independently matched that digest.
+- Confirms 14 pinned project revisions in a disposable CI source tree, six selected shared patches applied, and 4 GB Dalvik profile inherited. Four patches were deferred.
+- Applied patches: Bluetooth A2DP reconnect; Wi-Fi country-code fallback; Wi-Fi SoftAP share STA channel; frameworks/av Codec2 MTK dequeue-fence leak; FM Radio RDS LP64 struct; hardware/interfaces sensors multihal vendor type.
+- Deferred patches: Bluetooth sniff-subrating, Bluetooth stray-command-response, Wi-Fi MTK configure-chip quirk, LiveDisplay sysfs SE value. Their reasons remain in the workbench's patches README; do not apply blindly.
+- Exact 4 GB patch is one-line `device.mk` change from AOSP 6144 profile to 4096 profile. It was applied in the disposable partial source tree; it is not a full build or runtime memory test.
+
+### Run #40 — workbench validation
+- Run ID: `48911795912`; all reported jobs completed successfully.
+- Passed static shell/XML/patch/safety checks, 4 GB Dalvik patch apply-check, exact product lunch target check, AOSP 4 GB heap profile presence and pinned source revision existence checks.
+- This does not mean a complete source sync or Android build was performed in run #40.
+
+### India SKU source clarification
+- Upstream `libinit/init_xiaomi_camellia.cpp` has an explicit variant mapping for `ro.boot.hwc=India` plus `ro.boot.product.hardware.sku=camellia` to model M2103K19I / Redmi Note 10T 5G.
+- Upstream `configs/rsc/camelliain/ro.prop` exists and configures the India RSC/RAT path.
+- Build-time `PRODUCT_MODEL` default remains M2103K19C and stock fingerprint remains Global TKSMIXM; the upstream source deliberately leaves fingerprint to stock build property policy. Before device testing, read actual HWC, hardware SKU, RSC and resulting properties from the exact handset; do not blindly change fingerprint.
+
+### Documentation commits after artifact recovery
+- Updated compatibility matrix on `hyperos3-camellia-next-stage`: `1901e15c10483fd381e4bbf6bee2485622dea6de`.
+- Corrected source-sync guide on `hyperos3-camellia-integration-workbench`: `0a83128941d1798a116d0e82baa71bfd7a98ddae`.
+- Corrected workbench compatibility matrix: `252ec186bcf946a03749f415fafd306c27500402`.
+- The next-stage checkpoint itself must record these recovered facts before the next continuation.
+
+## Updated next steps
+1. Reconcile target inventory count mismatch (9,082 component records vs 8,621 source-inventory filesystem count) from report schemas.
+2. Recover exact eight India-vs-Global connectivity firmware paths/hashes; the extraction artifact does not include the India stock comparison report.
+3. Review the six applied patches' exact diffs and four deferred patches' upstream tests; keep only the six currently evidenced as applied in the disposable tree.
+4. Capture exact M2103K19I HWC/SKU/RSC/product properties from the handset before any identity or radio change.
+5. Resolve signer, framework, native, permission, Binder, SELinux, VINTF and HAL dependencies candidate-by-candidate. No donor package is approved for direct copy.
+6. Pin payload-dumper-go to immutable version/digest in inspection workflows; validate workflow YAML before any new extraction.
+7. Full Android build remains blocked by 15 GiB RAM / 86 GiB free disk runner; require 64 GiB RAM / 400 GiB free storage host. No flash until all device/radio/AVB/recovery gates pass.
