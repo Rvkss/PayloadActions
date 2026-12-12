@@ -371,3 +371,18 @@ No wholesale merge, rebase, force-update or branch deletion was performed.
 - The script path also matches the existing partial-source-sync workflow trigger. It automatically started run `48943827973` (#53) from the script update.
 - Latest poll: still `IN_PROGRESS` at `Sync selected projects`; patch application has not started and no artifact exists yet.
 - This run is separate from the already completed historical run `48940705447` (#50) and is not used as evidence for the requested static patch validation. No full ROM build is involved.
+
+
+## Imported evidence from requested India stock review run 48943375640
+
+- Run `48943375640` (#4), branch `hyperos3-camellia-port`, job `150533383892` (`inspect-ipsec-mon`) — **FAILURE**. This is recorded as evidence only; no branch merge or wholesale import was performed.
+- Exact failed step: `Capture ipsec_mon ELF, init and policy evidence without exporting binaries`. The stock vendor filesystem extraction step completed, but the evidence-capture shell step terminated with `syntax error near unexpected token '|'` at generated script line 44 (exit code 2).
+- The vendor extraction emitted repeated `Operation not permitted while changing ownership` warnings from `dump_file` / `rdump`; despite those warnings the extract step itself was marked completed. Because the subsequent capture script failed, none of the intended VINTF/IMS/RIL/RSC/SELinux review results can be treated as completed or validated.
+- Artifacts: **none** (artifact upload step skipped). Consequently there is no artifact digest to record for this run.
+- Run link: https://github.com/Rvkss/PayloadActions/actions/runs/48943375640
+- No useful new vendor fingerprint evidence is imported. The India vendor fingerprint reconciliation remains `STATUS: BLOCKED` pending live Run 96 Termux capture output from the actual `M2103K19I` handset and exact stock India `vendor/build.prop`.
+
+## Branch governance
+
+- `hyperos3-camellia-integration-carryforward` is the sole active source of truth for subsequent work.
+- No commits, merges, cherry-picks, or edits are to be made on `hyperos3-camellia-next-stage`, `hyperos3-camellia-port`, `hyperos3-camellia-integration-workbench`, `hyperos3-camellia-build-integration`, or `hyperos3-camellia-integrated`.
