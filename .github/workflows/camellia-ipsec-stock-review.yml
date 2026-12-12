@@ -1,0 +1,150 @@
+name: Camellia India ipsec_mon focused stock review
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - hyperos3-camellia-port
+    paths:
+      - ".github/workflows/camellia-ipsec-stock-review.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-ipsec-mon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout audit project
+        uses: actions/checkout@v4
+
+      - name: Install focused extraction tools
+        run: |
+          set -euo pipefail
+          for source in /etc/apt/sources.list.d/*; do
+            if [ -f "$source" ] && grep -q "packages.microsoft.com" "$source"; then
+              sudo mv "$source" "$source.disabled"
+            fi
+          done
+          sudo apt-get update
+          sudo apt-get install -y aria2 p7zip-full unzip e2fsprogs erofs-utils android-sdk-libsparse-utils file binutils
+
+      - name: Download and verify exact India stock firmware
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ipsec-stock"
+          cd "$RUNNER_TEMP/ipsec-stock"
+          FILE="camellia_in_global_images_V14.0.6.0.TKSINXM_20230922.0000.00_13.0_in_940393ef3c.tgz"
+          PATH_PART="V14.0.6.0.TKSINXM/$FILE"
+          DOWNLOADED=0
+          for HOST in cdnorg.d.miui.com bn.d.miui.com bigota.d.miui.com; do
+            echo "Trying Xiaomi mirror: $HOST"
+            rm -f "$FILE"
+            if aria2c -x 8 -s 8 -k 1M --file-allocation=none --continue=false \
+              --connect-timeout=20 --timeout=90 --max-tries=3 --retry-wait=5 \
+              -o "$FILE" "https://$HOST/$PATH_PART"; then
+              if echo "940393ef3cb6e722b8953ad14247dc16  $FILE" | md5sum -c -; then
+                DOWNLOADED=1
+                break
+              fi
+            fi
+          done
+          test "$DOWNLOADED" -eq 1
+          echo "STOCK_ARCHIVE=$FILE" >> "$GITHUB_ENV"
+
+      - name: Extract only the stock vendor filesystem
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ipsec-stock"
+          curl -fL --retry 4 -o lucky-arch https://github.com/soe1hom-arch/lucky-arch/releases/download/v1.1.0/lucky-arch-linux-amd64
+          echo "35da6128318daee9f45a6264d3d237c2c2572d359a07f3e80cfb20146f31d192  lucky-arch" | sha256sum -c -
+          chmod +x lucky-arch
+          mkdir -p stock extracted-partitions filesystem/vendor
+          tar -xzf "$STOCK_ARCHIVE" -C stock
+          SUPER="$(find stock -type f -name 'super.img' -print -quit)"
+          if [ -z "$SUPER" ]; then
+            mapfile -t CHUNKS < <(find stock -type f -name 'super.img_sparsechunk.*' | sort -V)
+            test "${#CHUNKS[@]}" -gt 0
+            cat "${CHUNKS[@]}" > super_sparse.img
+            SUPER=super_sparse.img
+          fi
+          ./lucky-arch -l "$SUPER" | tee super-partition-list.txt
+          ./lucky-arch -v -o extracted-partitions "$SUPER"
+          VENDOR="$(find extracted-partitions -maxdepth 1 -type f -name 'vendor_a.img' -print -quit)"
+          if [ -z "$VENDOR" ]; then
+            VENDOR="$(find extracted-partitions -maxdepth 1 -type f -name 'vendor.img' -print -quit)"
+          fi
+          test -n "$VENDOR"
+          RAW="$VENDOR"
+          if file "$VENDOR" | grep -qi 'Android sparse image'; then
+            RAW="$RUNNER_TEMP/ipsec-stock/vendor.raw.img"
+            simg2img "$VENDOR" "$RAW"
+          fi
+          KIND="$(file -b "$RAW")"
+          echo "Vendor image: $RAW ($KIND)"
+          if echo "$KIND" | grep -qi 'EROFS'; then
+            ( cd filesystem/vendor && fsck.erofs --extract=. "$RAW" )
+          elif echo "$KIND" | grep -qi 'ext[234] filesystem'; then
+            debugfs -R "rdump / $RUNNER_TEMP/ipsec-stock/filesystem/vendor" "$RAW" >/dev/null
+          else
+            echo "Unsupported vendor filesystem: $KIND" >&2
+            exit 1
+          fi
+
+      - name: Capture ipsec_mon ELF, init and policy evidence without exporting binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ipsec-stock"
+          BIN="filesystem/vendor/bin/ipsec_mon"
+          INIT="filesystem/vendor/etc/init/ipsec_mon.rc"
+          {
+            echo "Source: MIUI 14 V14.0.6.0.TKSINXM"
+            echo "Archive MD5:"
+            md5sum "$STOCK_ARCHIVE"
+            echo
+            echo "=== ipsec_mon binary metadata ==="
+            if [ -f "$BIN" ]; then
+              stat -c 'size_bytes=%s mode=%a owner=%U:%G' "$BIN"
+              sha256sum "$BIN"
+              file "$BIN"
+              readelf -h -d "$BIN" 2>&1 | grep -E 'Class:|Data:|Machine:|Type:|NEEDED|SONAME|RPATH|RUNPATH|Error:' || true
+            else
+              echo "MISSING: $BIN"
+              exit 1
+            fi
+            echo
+            echo "=== exact India init service stanza ==="
+            if [ -f "$INIT" ]; then
+              stat -c 'size_bytes=%s mode=%a owner=%U:%G' "$INIT"
+              sha256sum "$INIT"
+              cat "$INIT"
+            else
+              echo "MISSING: $INIT"
+              exit 1
+            fi
+            echo
+            echo "=== stock vendor SELinux references ==="
+            grep -RniE 'ipsec_mon|ims_ipsec_data_file' filesystem/vendor/etc/selinux 2>/dev/null | sed -n '1,200p' || true
+            echo
+            echo "=== stock init/property references ==="
+            grep -RniE 'ipsec_mon|ims_ipsec_data_file' filesystem/vendor/etc/init filesystem/vendor/etc 2>/dev/null | sed -n '1,200p' || true
+            echo
+            echo "=== vendor-local providers for DT_NEEDED libraries ==="
+            readelf -d "$BIN" 2>/dev/null | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' | while IFS= read -r lib; do
+              printf '%s\t' "$lib"
+              find filesystem/vendor -type f -name "$lib" -printf '%P ' | cut -c1-1000
+              echo
+            done
+          } > ipsec-mon-stock-review.txt
+          sha256sum ipsec-mon-stock-review.txt
+
+      - name: Upload text report only
+        uses: actions/upload-artifact@v4
+        with:
+          name: camellia-india-ipsec-mon-focused-review
+          path: ${{ runner.temp }}/ipsec-stock/ipsec-mon-stock-review.txt
+          retention-days: 30
