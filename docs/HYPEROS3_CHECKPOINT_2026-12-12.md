@@ -138,3 +138,20 @@ The previously unresolved run IDs were found in the recovered project status Lib
 5. Resolve signer, framework, native, permission, Binder, SELinux, VINTF and HAL dependencies candidate-by-candidate. No donor package is approved for direct copy.
 6. Pin payload-dumper-go to immutable version/digest in inspection workflows; validate workflow YAML before any new extraction.
 7. Full Android build remains blocked by 15 GiB RAM / 86 GiB free disk runner; require 64 GiB RAM / 400 GiB free storage host. No flash until all device/radio/AVB/recovery gates pass.
+
+
+## Targeted donor/India-vendor evidence work started
+
+- Recovered run #87's extraction artifact contains reports only, not donor partition image bytes. To make actual user-space feature inspection possible without repeating the earlier full fastboot extraction, a targeted OTA workflow was updated to retain only beryl `system`, `system_ext` and `product` images; no donor hardware partitions are selected.
+- Donor workflow commit `46228d6aea0648570116abd38b0c86ed53cb17e6`: added push trigger on next-stage, pinned payload-dumper-go 2.1.0 to the already verified archive SHA-256 `bbbb53a71955c69272afdef7bc7e83a1bb1770f453d0c21dcaf61a3ba0463c11`, and expanded the 14-day artifact to retain the three image files and checksums.
+- First run `48943283419` (#1) failed at donor OTA download: the bigota mirror returned HTTP 403 on all retries. No payload was extracted and no artifact was uploaded. This is a mirror-access failure, not a checksum mismatch.
+- Added a verified-checksum mirror fallback (cdnorg, bn, bigota, hugeota) using bounded aria2 attempts. Donor workflow fix commit: `c32ee24b614fc96dea5eea6788635117eebf6d15`.
+- Second donor run `48943409986` (#2) was observed in progress at checkpoint time; install step was running, archive download/extraction not yet reported complete.
+- Expanded the India stock vendor review to capture vendor VINTF XML, IMS/RIL init services, radio/RSC properties, SELinux references and permission/service declarations in addition to ipsec_mon ELF/init evidence. Commit on `hyperos3-camellia-port`: `6907121f399435e9f0e009db830352aedc3e51a8`.
+- India stock review run `48943375640` (#4) was observed in progress; firmware download step had started. No artifact or success is claimed yet.
+- The original run #87 donor fastboot archive's scatter file identifies `MT6855`, while camellia is MT6833. This independently reinforces the hardware partition rejection boundary; only the selected Android userspace candidate partitions are being retained for analysis.
+
+## New evidence review corrections
+- The signer audit's 43/43 certificate mismatch result is now recorded as a direct replacement blocker for matched package variants.
+- The 5,782 permission count is explicitly described as "not found in target permission XML inventory", not as proven undefined Android permissions.
+- The 9,082 component-inventory target records and 8,621 workflow-reported target filesystem file count remain unreconciled; preserve both source values and resolve their scope before using one canonical count.
