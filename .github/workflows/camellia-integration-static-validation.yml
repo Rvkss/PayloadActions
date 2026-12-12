@@ -67,8 +67,8 @@ jobs:
           assert 'git -C "$TOP" apply --check -p1 "$patch_file"' in script
           assert 'git -C "$TOP" apply -p1 "$patch_file"' in script
           assert 'git -C "$target" apply' not in script
-          revisions = set(re.findall(r'^\\s*assert_revision\\s+([^\\s]+)', script, re.M))
-          match = re.search(r'for project in ([^;]+); do\\n    git -C "\\$TOP/\\$project" diff --check', script)
+          revisions = set(re.findall(r'^\s*assert_revision\s+(\S+)', script, re.M))
+          match = re.search(r'for project in ([^;]+); do\s+git -C "\$TOP/\$project" diff --check', script)
           assert match, "diff --check project loop missing"
           checked = set(match.group(1).split())
           assert revisions == checked, (sorted(revisions), sorted(checked))
