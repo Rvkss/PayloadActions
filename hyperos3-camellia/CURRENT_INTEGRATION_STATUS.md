@@ -109,3 +109,17 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - GitHub Actions checks completed successfully for the new tool and test (runs 48921611306 and 48921614911); the subsequent documentation/profile update check also completed successfully (run 48921661005).
 - The tool does not run Kconfig, resolve dependencies/defaults, choose a config, or approve a kernel build/flash.
 - The corrected ROM extraction run 93 remains active at the component inventory/comparison step; no artifact has been published yet.
+
+
+## Run 93 extraction and second-wave integration update (2026-12-12; supersedes earlier "run 93 active" note above)
+
+- Corrected ROM extraction workflow run 93 completed successfully. It downloaded and extracted the LineageOS 23.2 Android 16 camellia target and HyperOS 3 Android 16 beryl donor, extracted logical partitions read-only, generated APK metadata, permission/security, signer, DEX/API, ELF/native and overlay inventories, and uploaded the extraction artifact.
+- Artifact inventory SHA-256: 6c33e2dc07db9e9da0e76aba8d9693d737efeaab9b13abd4860fb880d0f33e78. Artifact is temporary and expires 2026-12-26.
+- Second-wave overlay review: target 47, donor 88; 11 relative paths overlap and 0/11 have identical SHA-256. Preserve all target camellia overlays; no donor overlay is approved for direct copy. Carrier, connectivity, beryl device, wallpaper-engine and UI overlays are individually held or require a target-native rebuild after resource/overlayable/signing/policy validation.
+- First-wave APK component manifests parsed without metadata errors. Static component totals: Sound Recorder 67, Theme Manager 164, File Explorer 102, Gallery 212, WallpaperOS3 16. Exported component counts and unprotected exported entries are recorded in RUN93_SECOND_WAVE_COMPONENT_OVERLAY_AUDIT_2026-12-12.md. These are review signals, not vulnerability verdicts.
+- Confirmed first-wave framework blockers: Sound Recorder 9, Theme Manager 23, File Explorer 20, Gallery 37 and WallpaperOS3 19 missing target framework types. Main missing APIs include Xiaomi audio/account/theme, Mirror, MiShare and MiMotion Binder interfaces.
+- Gallery's embedded libvideo_extra_interpolator_mialgo.so has two unresolved dependency names (libmialgo_utils.so and libxmi_slow_motion_mein.so). No donor native libraries or frameworks are approved for copying.
+- India radio evidence and outstanding gates remain as described above: exact India stock RSC/firmware must be preserved; ipsec_mon, MDOTA/ATCI and Jio IMS/VoLTE/5G require exact India-stock/on-device validation. No handset test is marked PASS.
+- Reports: RUN93_PARALLEL_INTEGRATION_TRIAGE_2026-12-12.md and RUN93_SECOND_WAVE_COMPONENT_OVERLAY_AUDIT_2026-12-12.md.
+- Audit tooling workflow run 211 (commit e26a8e6) completed successfully. Run 212 was triggered by the second-wave report commit and was queued at the latest status check; its result must be checked before treating this update's CI validation as complete.
+- Build state is unchanged: full Android 16 source sync and compilation have not started; current hosted runner resources are insufficient. No flashable ZIP, donor integration build, device flash or runtime test has been completed. Release gate remains BLOCKED.
