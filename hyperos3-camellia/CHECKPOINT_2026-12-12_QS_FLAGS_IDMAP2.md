@@ -210,3 +210,57 @@ If the workflow fails, inspect exact failing step/logs and fix only that issue.
 Continue modular Android 16 integration. Preserve stock QS fallback, Jio IMS/VoLTE/5G and camellia hardware. Never flash the phone.
 Update this checkpoint at every pause. Never claim background work.
 ```
+
+
+---
+
+## Continuation update — target image partial extraction and QS flag finding
+
+### Latest branch state
+- Latest verified HEAD before this checkpoint update: `a65122d61a8568e5ef18e0adb79e0a0a22794a2d`.
+- Source patch validation still passes in workflow run `48966228994` (`source-patch-validation` SUCCESS; `overlay-package-build` SUCCESS).
+- Final-target job in run `48966228994` failed only at Settings APK discovery; the release download/checksum verification and SystemUI extraction succeeded.
+- Target artifact `16613437472`: `camellia-final-target-idmap2-api36`.
+
+### Exact target data extracted
+- Release ZIP SHA-256 was verified against the published checksum.
+- Extracted target `SystemUI.apk` from `system_ext/priv-app/SystemUI/SystemUI.apk`.
+- SystemUI target APK size: 41,154,522 bytes.
+- SystemUI target APK SHA-256: `5098896c38c4dfd555a8e92db173ca2517bfda74b06eaaefe2451f2de2d927fc`.
+- No `Settings.apk` was found by the initial exact filename/package scan. Do not invent or substitute a Settings target APK.
+- Artifact contains:
+  - `SystemUI.apk`
+  - `aconfig/system_ext-aconfig_flags.pb` (69,827 bytes)
+  - `aconfig/product-aconfig_flags.pb` (0 bytes)
+  - `aconfig/vendor-aconfig_flags.pb` (0 bytes)
+- No nonempty `system/etc/aconfig_flags.pb` was extracted.
+
+### Effective QS Compose flag finding (clean image defaults)
+- Decoded the nonempty target `system_ext-aconfig_flags.pb` using the matching `android.aconfig.parsed_flags` wire schema.
+- It contains 171 flags, including Settings/Launcher3 flags, but no `com.android.systemui` QS Compose flag and no `scene_container` flag.
+- No target-image entry for `qs_ui_refactor_compose_fragment` was found in the extracted nonempty partition flag values.
+- Pinned source selector is confirmed: `QSComposeFragment.isEnabled()` directly checks `Flags.qsUiRefactorComposeFragment()`; `CentralSurfacesImpl.createDefaultQSFragment()` selects `QSFragmentLegacy` when the Compose gate is false.
+- AOSP feature-launch flags default to DISABLED unless enabled through a release configuration. See https://source.android.com/docs/setup/build/feature-flagging/set-values and https://source.android.com/docs/setup/build/feature-flagging/flip-a-flag
+- AOSP reads partition aconfig defaults from `/system/etc/aconfig_flags.pb`, `/system_ext/etc/aconfig_flags.pb`, `/product/etc/aconfig_flags.pb`, and `/vendor/etc/aconfig_flags.pb`; system-server overrides can additionally come from `/data/system/users/0/settings_config.xml`. See https://android.googlesource.com/platform/frameworks/base/+/5ef07d42e4213fae76296e4edb406e2b935dbc7a/core/java/com/android/internal/pm/pkg/component/AconfigFlags.java
+- Conclusion for the clean release image: Compose QS is NOT shown as enabled by the extracted partition defaults; treat `qs_ui_refactor_compose_fragment` as disabled unless a matching release-config or live `/data` override proves otherwise. The OTA does not contain the live data partition, so do not claim live-device effective values.
+- `scene_container` is a separate architecture flag, not the direct QS fragment selector in this pinned source.
+- New `camellia_hyperos_control_center` flag remains default OFF. Even if Compose QS is later enabled, the custom visual layout remains on the stock branch until this project flag is enabled.
+
+### Settings discovery and SystemUI idmap follow-up
+- Workflow now searches all APKs (case-insensitive and following symlinks) by manifest package `com.android.settings`, rather than assuming a filename `Settings.apk`.
+- SystemUI idmap is now independent: it can run against the extracted SystemUI target APK even if Settings target APK remains unresolved.
+- Settings idmap is conditionally skipped, with explicit diagnostic output, if no exact target package APK is found.
+- Artifact upload is configured to retain partial target APK/aconfig/idmap diagnostics even when a later step fails.
+- Latest workflow edits are in branch HEAD `a65122d61a8568e5ef18e0adb79e0a0a22794a2d`; a fresh run for these edits has not yet been observed.
+- The workflow supports manual dispatch. If no push-triggered run appears, open https://github.com/Rvkss/PayloadActions/actions/workflows/camellia-ui-source-overlay-validation.yml, select branch `hyperos3-camellia-integration-carryforward`, and press **Run workflow**.
+- No `idmap2 create` or `idmap2 dump` result has passed yet. The extracted SystemUI target APK is ready for the next run; Settings target is still unresolved.
+
+### Safety and next actions
+1. Verify current branch HEAD and this checkpoint.
+2. Run the latest workflow manually if it did not trigger for HEAD `a65122d`.
+3. Confirm SystemUI idmap2 create/dump against target APK hash above.
+4. Inspect `Settings-APK-CANDIDATES.txt` and find the exact `com.android.settings` target package; never use a donor or guessed Settings APK.
+5. Decode and report QS flag values as image defaults; do not infer live `/data` overrides.
+6. Only after idmap success, continue with Kotlin/SystemUI compilation and later runtime testing.
+7. Keep both Compose QS and project HyperOS Control Center flags OFF until tested; preserve `QSFragmentLegacy` fallback.
+8. No handset install, activation, recovery operation or flash.
