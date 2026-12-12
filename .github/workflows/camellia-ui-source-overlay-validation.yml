@@ -258,7 +258,9 @@ jobs:
               fi
             fi
             if [ ! -f "$OUT/Settings.apk" ]; then
-              mapfile -d '' SETTINGS_CANDIDATES < <(sudo find "$MNT" -type f -name Settings.apk -print0)
+              mapfile -d '' SETTINGS_CANDIDATES < <(sudo find -L "$MNT" -type f -iname '*.apk' -print0)
+            echo "Settings package scan: $part candidates=${#SETTINGS_CANDIDATES[@]}"
+            if [ ${#SETTINGS_CANDIDATES[@]} -gt 0 ]; then printf '%s\n' "${SETTINGS_CANDIDATES[@]}" >> "$OUT/Settings-APK-CANDIDATES.txt"; fi
               for APK in "${SETTINGS_CANDIDATES[@]}"; do
                 if sudo "$BT/aapt2" dump badging "$APK" 2>/dev/null | grep -Fq "package: name='com.android.settings'"; then
                   sudo install -m 0644 "$APK" "$OUT/Settings.apk"
