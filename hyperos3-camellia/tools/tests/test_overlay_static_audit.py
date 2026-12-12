@@ -1,9 +1,19 @@
 import json, pathlib, sys, tempfile, unittest
 from unittest.mock import patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from overlay_static_audit import build
+from overlay_static_audit import build, run_dump
 
 class OverlayStaticAuditTests(unittest.TestCase):
+    @patch("overlay_static_audit.subprocess.run")
+    def test_xmltree_dump_targets_manifest_file(self, run):
+        from unittest.mock import Mock
+        run.return_value = Mock(returncode=0, stdout="manifest")
+        with tempfile.TemporaryDirectory() as td:
+            apk = pathlib.Path(td) / "overlay.apk"
+            apk.touch()
+            run_dump("aapt", "xmltree", apk)
+        self.assertEqual(run.call_args.args[0][-1], "AndroidManifest.xml")
+
     @patch("overlay_static_audit.run_dump")
     def test_bundles_nonempty_overlay_and_skips_empty(self, dump):
         dump.return_value = {"exit_code": 0, "output": "ok", "truncated": False}
