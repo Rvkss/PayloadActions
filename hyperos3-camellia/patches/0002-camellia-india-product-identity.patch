@@ -16,15 +16,15 @@ real Android 16 build before release; do not treat this patch as runtime
 or certification proof.
 
 ---
- device/xiaomi/camellia/AndroidProducts.mk |  7 ++++++-
+ device/xiaomi/camellia/AndroidProducts.mk |  8 ++++++--
  device/xiaomi/camellia/lineage_camellia_in.mk | 25 +++++++++++++++++++++++++
- 2 files changed, 31 insertions(+), 1 deletion(-)
+ 2 files changed, 31 insertions(+), 2 deletions(-)
 
 diff --git a/device/xiaomi/camellia/AndroidProducts.mk b/device/xiaomi/camellia/AndroidProducts.mk
 index 0000000..0000000 100644
 --- a/device/xiaomi/camellia/AndroidProducts.mk
 +++ b/device/xiaomi/camellia/AndroidProducts.mk
-@@ -8,10 +8,16 @@
+@@ -7,8 +7,12 @@
  
  PRODUCT_MAKEFILES := \
 -    $(LOCAL_DIR)/lineage_camellia.mk
