@@ -29,6 +29,8 @@ jobs:
         run: |
           git apply --numstat hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
           git apply --numstat hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
+          git apply --numstat hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
+          python3 -m py_compile tools/validate-camellia-india-proprietary-list.py tools/verify-camellia-india-connectivity-firmware.py
       - name: Verify safety gates remain explicit
         run: |
           grep -q 'Never import Beryl boot/vendor' hyperos3-camellia/INTEGRATION_WORKBENCH.md
@@ -52,6 +54,11 @@ jobs:
           git apply -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
           git apply --check -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
           git apply -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
+          git apply --check -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch"
+          git apply -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch"
+          install -m 0644 "$GITHUB_WORKSPACE/hyperos3-camellia/proprietary-files-india.txt" "$RUNNER_TEMP/camellia-device/proprietary-files-india.txt"
+          python3 "$GITHUB_WORKSPACE/tools/validate-camellia-india-proprietary-list.py" --base "$RUNNER_TEMP/camellia-device/proprietary-files.txt" --india "$RUNNER_TEMP/camellia-device/proprietary-files-india.txt"
+          grep -q 'CAMELLIA_INDIA_BLOBS' "$RUNNER_TEMP/camellia-device/extract-files.py"
       - name: Verify exact product lunch target
         run: |
           grep -q 'lineage_camellia-bp4a-userdebug' "$RUNNER_TEMP/camellia-device/AndroidProducts.mk"
