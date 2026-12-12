@@ -47,3 +47,14 @@ Do **not** merge either branch wholesale. The next consolidation should create a
 ## Safety and status
 
 No branch was force-updated, merged, rebased or deleted in this audit. No source binary, kernel, vendor, modem, firmware or partition was modified. No ROM build, flashable ZIP, flash or device runtime test was performed.
+
+
+## Updated topology — integrated build line
+
+- `hyperos3-camellia-port`: `ea1ec5c939c0f2f5e3bbf6b39342b050b52a6eed`, analysis/audit base.
+- `hyperos3-camellia-integrated`: `d1a0d2e455049308839d70d940b47151458dfc56` at checkpoint creation; direct descendant of the port head, **49 ahead / 0 behind**, merge base exactly `ea1ec5c939c0f2f5e3bbf6b39342b050b52a6eed`. This is the active source-integration line.
+- `hyperos3-camellia-build-integration`: staging branch from an earlier port head; preserve as history, do not merge wholesale.
+- `hyperos3-camellia-integration-carryforward`: alternate staging branch; its successful India extraction-selector preflight was reused, but the branch is not canonical.
+- `hyperos3-camellia-integration-workbench`: still separate/divergent; preserve as evidence, do not merge wholesale.
+
+No branch was force-updated, rebased, merged or deleted. The clean integrated branch carries the current port audits plus reviewed source-sync tooling, India product identity candidate, manual-only India proprietary list and hard blob-hash build gate. See `CHECKPOINT_2026-12-12_INTEGRATED_BRANCH.md` for current run IDs and blockers.
