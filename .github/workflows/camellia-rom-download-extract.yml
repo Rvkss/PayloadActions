@@ -286,6 +286,47 @@ jobs:
             find extracted/donor-hyperos3 -type f | sort
           } > rom-source-inventory.txt
 
+      - name: Build resource-only HyperOS asset review pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/rom-work"
+          python3 - <<'PY'
+          import json, pathlib, zipfile, hashlib
+          root=pathlib.Path("donor-fs")
+          out=pathlib.Path("hyperos3-resource-review.zip")
+          rows=[]
+          allowed={".png",".jpg",".jpeg",".webp",".avif",".ogg",".mp3",".wav",".m4a",".flac",".ttf",".otf"}
+          tokens=("wallpaper","wallpapers","lockscreen","ringtone","ringtones",
+                  "notification","notifications","alarm","alarms","ui_sound",
+                  "audio","font","fonts","theme")
+          max_file=32*1024*1024
+          max_total=300*1024*1024
+          total=0
+          with zipfile.ZipFile(out,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+              if root.exists():
+                  for p in sorted(root.rglob("*")):
+                      if not p.is_file() or p.suffix.lower() not in allowed: continue
+                      rel=p.relative_to(root).as_posix()
+                      if not any(t in rel.lower() for t in tokens): continue
+                      size=p.stat().st_size
+                      if size<=0 or size>max_file or total+size>max_total: continue
+                      data=p.read_bytes()
+                      z.writestr(rel,data)
+                      rows.append({"path":rel,"size":size,"sha256":hashlib.sha256(data).hexdigest(),"extension":p.suffix.lower()})
+                      total+=size
+          report={"mode":"resource_only_review_no_system_copy","files":len(rows),
+                  "uncompressed_bytes":total,"max_file_bytes":max_file,
+                  "max_total_bytes":max_total,"resources":rows,
+                  "safety":{"apk_included":False,"jar_included":False,
+                            "native_library_included":False,"firmware_included":False,
+                            "flashable_zip_created":False,"compatibility_proven":False}}
+          pathlib.Path("hyperos3-resource-review.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps({k:report[k] for k in ("mode","files","uncompressed_bytes","safety")},indent=2))
+          PY
+          unzip -t hyperos3-resource-review.zip
+          sha256sum hyperos3-resource-review.zip
+
       - name: Upload extraction inventory
         uses: actions/upload-artifact@v4
         with:
@@ -304,6 +345,8 @@ jobs:
             ${{ runner.temp }}/rom-work/apk-signer-audit.json
             ${{ runner.temp }}/rom-work/miui-api-dependency-audit.json
             ${{ runner.temp }}/rom-work/elf-native-dependency-audit.json
+            ${{ runner.temp }}/rom-work/hyperos3-resource-review.zip
+            ${{ runner.temp }}/rom-work/hyperos3-resource-review.json
             ${{ runner.temp }}/rom-work/donor-super-layout.txt
             ${{ runner.temp }}/rom-work/target-zip-layout.txt
           retention-days: 14
