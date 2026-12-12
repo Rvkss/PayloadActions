@@ -123,3 +123,12 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - Reports: RUN93_PARALLEL_INTEGRATION_TRIAGE_2026-12-12.md and RUN93_SECOND_WAVE_COMPONENT_OVERLAY_AUDIT_2026-12-12.md.
 - Audit tooling workflow run 211 (commit e26a8e6) completed successfully. Run 212 was triggered by the second-wave report commit and was queued at the latest status check; its result must be checked before treating this update's CI validation as complete.
 - Build state is unchanged: full Android 16 source sync and compilation have not started; current hosted runner resources are insufficient. No flashable ZIP, donor integration build, device flash or runtime test has been completed. Release gate remains BLOCKED.
+
+
+## Fail-closed release gate hardening (2026-12-12)
+
+- Strengthened `tools/integration_release_gate.py` to schema v2. In addition to APK scan and India blob provenance checks, it now requires explicit true evidence for selected-component review, framework/service dependency resolution, signer/permission approval, overlay validation, native dependency resolution, completed reproducible build, exact-device boot test, and verified recovery/stock-restore path.
+- Missing integration/device/build evidence is a hard BLOCKED result; static scan success and a populated Jio test claim alone cannot authorize a release. The gate still forbids automatic donor merge.
+- Replaced the release-gate unit tests with four cases: missing evidence blocks, unresolved India blobs block, static scans alone block, and only a complete explicit evidence fixture passes.
+- The first CI run after the gate-only commit failed because the test update had not yet landed; the follow-up run on the combined code+test commit passed. Verified Run 215, commit `967502c9da99d4417119c137d50baaa59f43472f`, all compile and test steps successful: https://github.com/Rvkss/PayloadActions/actions/runs/48923250929.
+- This is tooling validation only. Actual integration, full source sync/build, M2103K19I boot, recovery restore and Jio IMS/VoLTE/5G tests remain NOT DONE; release gate remains BLOCKED.
