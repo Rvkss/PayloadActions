@@ -1,6 +1,6 @@
 # HyperOS 3 camellia integration workbench
 
-This branch is a separate, isolated work area for integration engineering. It is based on the audited `hyperos3-camellia-port` branch; it does not alter that branch.
+This branch is a separate, isolated work area for integration engineering. It was created from an earlier shared history with `hyperos3-camellia-port` and does not alter that branch. The two branches have since diverged; compare them before consolidation and never merge either wholesale without review.
 
 ## Objective
 Build an Android 16 LineageOS 23.2 base for Redmi Note 10T 5G India (`camellia`, M2103K19I), then selectively integrate HyperOS 3 user-space components from the Redmi Note 14 5G India donor (`beryl`, OS3.0.303.0.WOQINXM). The donor is **not** a hardware base.
