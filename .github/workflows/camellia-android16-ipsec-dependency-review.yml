@@ -71,6 +71,12 @@ jobs:
             echo '## ipsec_mon init references, imports and service collisions'
             grep -RniE 'ipsec_mon|import .*init|service .*ipsec' device/xiaomi/camellia vendor/mediatek/ims hardware/mediatek 2>/dev/null | head -300 || true
             echo
+            echo '## Android init vendor rc import and class-start semantics'
+            grep -RniE '/vendor/etc/init|vendor/etc/init|class_start main|class_start' system/core/init system/core/rootdir 2>/dev/null | head -250 || true
+            echo
+            echo '## Target init configuration service declarations'
+            grep -RniE 'service .*ipsec|ipsec_mon|class main|class_start main|on property:.*(ims|epdg|xfrm)' device/xiaomi/camellia/rootdir device/xiaomi/camellia 2>/dev/null | head -250 || true
+            echo
             echo '## SELinux domain and file-context references'
             grep -RniE 'ipsec_mon|ims_ipsec_data_file|xfrm' device/mediatek/sepolicy_vndr device/xiaomi/camellia 2>/dev/null | head -300 || true
             echo
