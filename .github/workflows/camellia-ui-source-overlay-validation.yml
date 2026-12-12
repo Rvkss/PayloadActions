@@ -108,3 +108,47 @@ jobs:
           name: camellia-hyperos-ui-source-validation
           path: ${{ runner.temp }}/ui-source-validation.txt
           retention-days: 14
+
+  overlay-package-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare Android SDK build tools
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --licenses <<< "$(printf 'y\\n%.0s' {1..20})" >/dev/null
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Compile and sign both RRO APKs
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          AAPT2="$BT/aapt2"
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          OUT="$RUNNER_TEMP/camellia-rro-apks"
+          mkdir -p "$OUT"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/camellia-overlay-test.jks" -storepass android -keypass android -alias camellia-overlay -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Camellia RRO Test"
+          for module in SystemUIOverlayCamellia SettingsOverlayCamellia; do
+            SRC="overlays/hyperos3-rro/$module"
+            DEST="$OUT/$module"
+            mkdir -p "$DEST/compiled"
+            "$AAPT2" compile --dir "$SRC/res" -o "$DEST/compiled"
+            "$AAPT2" link -o "$DEST/unsigned.apk" -I "$ANDROID_JAR" --manifest "$SRC/AndroidManifest.xml" --min-sdk-version 35 --target-sdk-version 35 --auto-add-overlay --no-resource-removal -R "$DEST"/compiled/*.flat
+            "$BT/zipalign" -f 4 "$DEST/unsigned.apk" "$DEST/aligned.apk"
+            "$BT/apksigner" sign --ks "$RUNNER_TEMP/camellia-overlay-test.jks" --ks-key-alias camellia-overlay --ks-pass pass:android --key-pass pass:android --out "$DEST/$module.apk" "$DEST/aligned.apk"
+            "$BT/apksigner" verify --verbose "$DEST/$module.apk"
+            "$AAPT2" dump xmltree "$DEST/$module.apk" --file AndroidManifest.xml > "$DEST/manifest-tree.txt"
+            sha256sum "$DEST/$module.apk" | tee "$DEST/SHA256SUMS"
+          done
+          grep -Fq "com.android.systemui" "$OUT/SystemUIOverlayCamellia/manifest-tree.txt"
+          grep -Fq "CamelliaHyperOSStyleSystemUI" "$OUT/SystemUIOverlayCamellia/manifest-tree.txt"
+          grep -Fq "com.android.settings" "$OUT/SettingsOverlayCamellia/manifest-tree.txt"
+          grep -Fq "CamelliaHyperOSStyleSettings" "$OUT/SettingsOverlayCamellia/manifest-tree.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camellia-hyperos-style-rro-apks
+          path: ${{ runner.temp }}/camellia-rro-apks/*/*.apk
+          retention-days: 14

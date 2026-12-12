@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="search_bar_corner_radius">28dp</dimen>
+    <dimen name="homepage_preference_min_height">88sp</dimen>
+    <dimen name="contextual_card_corner_radius">24dp</dimen>
+    <dimen name="contextual_card_vertical_margin">8dp</dimen>
+    <dimen name="settings_panel_corner_radius">28dp</dimen>
+    <dimen name="dream_item_corner_radius">24dp</dimen>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="homepage_network_background">#DCEBFF</color>
+    <color name="homepage_connected_device_background">#DCEBFF</color>
+    <color name="homepage_apps_background">#E4E7FF</color>
+    <color name="homepage_notification_background">#FFE0E8</color>
+    <color name="homepage_sound_background">#FFE0E8</color>
+    <color name="homepage_display_background">#FFF0D5</color>
+    <color name="homepage_battery_background">#DFF5E3</color>
+    <color name="homepage_system_background">#E9EAF0</color>
+</resources>
