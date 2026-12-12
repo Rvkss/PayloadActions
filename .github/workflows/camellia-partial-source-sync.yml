@@ -10,6 +10,9 @@ on:
       - 'hyperos3-camellia/local_manifests/camellia.xml'
       - 'hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch'
       - 'hyperos3-camellia/patches/0002-camellia-india-product-identity.patch'
+      - 'hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch'
+      - 'hyperos3-camellia/proprietary-files-india.txt'
+      - 'tools/validate-camellia-india-proprietary-list.py'
   workflow_dispatch:
 
 permissions:
@@ -65,6 +68,11 @@ jobs:
           grep -q 'lineage_camellia_in-bp4a-userdebug' device/xiaomi/camellia/AndroidProducts.mk
           grep -q 'PRODUCT_MODEL := M2103K19I' device/xiaomi/camellia/lineage_camellia_in.mk
           grep -q 'ro.vendor.build.fingerprint=.*TKSINXM' device/xiaomi/camellia/lineage_camellia_in.mk
+          git apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch"
+          git apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch"
+          install -m 0644 "$GITHUB_WORKSPACE/hyperos3-camellia/proprietary-files-india.txt" device/xiaomi/camellia/proprietary-files-india.txt
+          python3 "$GITHUB_WORKSPACE/tools/validate-camellia-india-proprietary-list.py" --base device/xiaomi/camellia/proprietary-files.txt --india device/xiaomi/camellia/proprietary-files-india.txt
+          grep -q 'CAMELLIA_INDIA_BLOBS' device/xiaomi/camellia/extract-files.py
 
           patch_base="https://raw.githubusercontent.com/cristidclxvi/android_device_xiaomi_camellia/b66891910372565684035903164a1aadb916cd69/patches"
           apply_patch() {
