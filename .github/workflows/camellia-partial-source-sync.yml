@@ -6,6 +6,8 @@ on:
       - '.github/workflows/camellia-partial-source-sync.yml'
       - 'hyperos3-camellia/local_manifests/camellia.xml'
       - 'hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch'
+      - 'hyperos3-camellia/patches/0002-camellia-india-product-identity.patch'
+      - 'hyperos3-camellia/USER_DEVICE_INDIA_IDENTITY_CAPTURE_2026-12-12.md'
       - 'hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch'
       - 'hyperos3-camellia/proprietary-files-india.txt'
       - 'tools/validate-camellia-india-proprietary-list.py'
@@ -44,6 +46,12 @@ jobs:
           git apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
           git apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
           grep -q 'phone-xhdpi-4096-dalvik-heap.mk' device/xiaomi/camellia/device.mk
+          git apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
+          git apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
+          grep -Fq 'lineage_camellia_in-bp4a-userdebug' device/xiaomi/camellia/AndroidProducts.mk
+          grep -Fq 'PRODUCT_MODEL := M2103K19I' device/xiaomi/camellia/lineage_camellia_in.mk
+          grep -Fq 'ro.vendor.build.fingerprint=Redmi/camellia_in/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys' device/xiaomi/camellia/lineage_camellia_in.mk
+          grep -Fq 'ro.boot.hwc=India' "$GITHUB_WORKSPACE/hyperos3-camellia/USER_DEVICE_INDIA_IDENTITY_CAPTURE_2026-12-12.md"
           patch_base="https://raw.githubusercontent.com/cristidclxvi/android_device_xiaomi_camellia/b66891910372565684035903164a1aadb916cd69/patches"
           apply_patch() {
             project="$1"; name="$2"; file="$RUNNER_TEMP/$2"
