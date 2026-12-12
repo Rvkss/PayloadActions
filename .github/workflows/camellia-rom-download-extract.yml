@@ -20,6 +20,8 @@ on:
       - "hyperos3-camellia/tools/apk_signer_audit.py"
       - "hyperos3-camellia/tools/apk_permission_security_audit.py"
       - "hyperos3-camellia/tools/tests/test_elf_native_dependency_audit.py"
+      - "hyperos3-camellia/tools/overlay_static_audit.py"
+      - "hyperos3-camellia/tools/tests/test_overlay_static_audit.py"
 
 permissions:
   contents: read
@@ -328,6 +330,18 @@ jobs:
           unzip -t hyperos3-resource-review.zip
           sha256sum hyperos3-resource-review.zip
 
+      - name: Build read-only overlay manifest review bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/rom-work"
+          python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/overlay_static_audit.py" \\
+            --inventory component-inventory.json \\
+            --out-zip overlay-review-bundle.zip \\
+            --out-json overlay-static-audit.json
+          unzip -t overlay-review-bundle.zip
+          sha256sum overlay-review-bundle.zip
+
       - name: Upload extraction inventory
         uses: actions/upload-artifact@v4
         with:
@@ -348,6 +362,8 @@ jobs:
             ${{ runner.temp }}/rom-work/elf-native-dependency-audit.json
             ${{ runner.temp }}/rom-work/hyperos3-resource-review.zip
             ${{ runner.temp }}/rom-work/hyperos3-resource-review.json
+            ${{ runner.temp }}/rom-work/overlay-review-bundle.zip
+            ${{ runner.temp }}/rom-work/overlay-static-audit.json
             ${{ runner.temp }}/rom-work/donor-super-layout.txt
             ${{ runner.temp }}/rom-work/target-zip-layout.txt
           retention-days: 14
