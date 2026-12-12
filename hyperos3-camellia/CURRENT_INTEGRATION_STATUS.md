@@ -149,3 +149,13 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - Path-based candidate buckets: 87 wallpaper-named, 108 theme-preview, 219 icon/launcher-named, 58 font-named and 267 audio-named paths. These are overlapping taxonomy buckets, not compatibility approvals.
 - Wallpaper images are the lowest-coupling candidate for a future optional user-selectable resource package, but metadata, masks, editor references, licensing and device QA remain to be checked. Fonts/audio/icons remain held. Theme preview images do not supply the theme engine.
 - Detailed report: `RUN93_RESOURCE_ONLY_ASSET_REVIEW_2026-12-12.md`. No resource was copied into the ROM.
+
+
+## India stock firmware audit Run 31 — completed (2026-12-12)
+
+- Exact India MIUI V14.0.6.0.TKSINXM archive downloaded, MD5 verified and stock logical partitions extracted read-only. Run 31 completed successfully: https://github.com/Rvkss/PayloadActions/actions/runs/48923442889.
+- Device-tree proprietary path coverage is 1,280/1,280 (100%), with 0 unresolved; counts are 1,268 present/unhashed, 4 regional aliases and 8 regional hash differences. All eight differences are Bluetooth/Wi-Fi SOC2 firmware images and remain review-only.
+- Confirmed India RSC profile `camelliain`, RAT `N/Lf/Lt/W/G`, MD1 support 22, C2K disabled and India default network property. Preserve this regional configuration; do not substitute beryl or another region's RSC.
+- Identified 19 IMS/IPsec/ATCI/MDOTA candidate paths/references. `vendor/bin/ipsec_mon` and its init rc exist in India stock but are not in the current proprietary list. ATCI daemon, audio daemon, HIDL library, VINTF declarations and permission entries also exist but are not in the list; `vendor/etc/init/mtkrild.rc` is already listed and references an ATCI socket.
+- Decision: do not transplant ATCI; do not add ipsec_mon until Android 16 target IMS stack, ELF dependencies, init, SELinux and VINTF are traced. Jio VoLTE/IMS/5G remains untested on the physical phone.
+- Detailed report: `RUN31_INDIA_STOCK_IMS_RADIO_AUDIT_2026-12-12.md`. Artifact ID 16594299410 contains only reports/metadata, not proprietary binaries.
