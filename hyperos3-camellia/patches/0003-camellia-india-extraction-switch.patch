@@ -25,6 +25,9 @@ index 0000000..0000000 100755
 +
  from extract_utils.fixups_blob import (
 @@ -209,7 +211,13 @@
+ module = ExtractUtilsModule(
+     "camellia",
+     "xiaomi",
      blob_fixups=blob_fixups,
      lib_fixups=lib_fixups,
      namespace_imports=namespace_imports,
