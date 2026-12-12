@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
-  <!-- Reproducible source pins for the UI overlay patch-validation workflow. -->
+  <!-- Reproducible source pins for the sparse UI overlay patch-validation workflow. -->
   <extend-project name="LineageOS/android_frameworks_base" path="frameworks/base" revision="9267ac4a5fd7a2480466c486f956b5c1698b147d" />
   <extend-project name="LineageOS/android_packages_apps_Settings" path="packages/apps/Settings" revision="252409ee930c9f002fe63f7abc339cb61897e63a" />
 </manifest>

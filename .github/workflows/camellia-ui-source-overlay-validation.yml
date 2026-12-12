@@ -24,11 +24,11 @@ jobs:
           ROOT="$RUNNER_TEMP/camellia-ui-source"
           mkdir -p "$ROOT/frameworks" "$ROOT/packages/apps" "$ROOT/device/xiaomi"
           git clone --depth=1 --filter=blob:none --sparse --branch lineage-23.2 https://github.com/LineageOS/android_frameworks_base.git "$ROOT/frameworks/base"
-          git -C "$ROOT/frameworks/base" sparse-checkout set packages/SystemUI/res/values packages/SystemUI/AndroidManifest.xml packages/SystemUI/src/com/android/systemui/qs
+          git -C "$ROOT/frameworks/base" sparse-checkout set --skip-checks packages/SystemUI/res/values packages/SystemUI/AndroidManifest.xml packages/SystemUI/src/com/android/systemui/qs
           git clone --depth=1 --filter=blob:none --sparse --branch lineage-23.2 https://github.com/LineageOS/android_packages_apps_Settings.git "$ROOT/packages/apps/Settings"
-          git -C "$ROOT/packages/apps/Settings" sparse-checkout set AndroidManifest.xml res/values
+          git -C "$ROOT/packages/apps/Settings" sparse-checkout set --skip-checks AndroidManifest.xml res/values
           git clone --depth=1 --filter=blob:none --sparse --branch lineage-23.2 https://github.com/cristidclxvi/android_device_xiaomi_camellia.git "$ROOT/device/xiaomi/camellia"
-          git -C "$ROOT/device/xiaomi/camellia" sparse-checkout set device.mk rro_overlays/SystemUIOverlayCamellia rro_overlays/SettingsOverlayCamellia
+          git -C "$ROOT/device/xiaomi/camellia" sparse-checkout set --skip-checks device.mk rro_overlays/SystemUIOverlayCamellia rro_overlays/SettingsOverlayCamellia
           test "$(git -C "$ROOT/frameworks/base" rev-parse HEAD)" = "9267ac4a5fd7a2480466c486f956b5c1698b147d"
           test "$(git -C "$ROOT/packages/apps/Settings" rev-parse HEAD)" = "252409ee930c9f002fe63f7abc339cb61897e63a"
           test "$(git -C "$ROOT/device/xiaomi/camellia" rev-parse HEAD)" = "b66891910372565684035903164a1aadb916cd69"
