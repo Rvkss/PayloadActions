@@ -23,6 +23,11 @@ Updated: 2026-12-12
 - Added docs/HYPEROS3_COMPONENT_COMPATIBILITY_MATRIX.md with explicit portable / patch-required / device-bound / reject gates, subsystem review criteria, and integration exit criteria.
 - Commit: 8fc761bcc35ea5dbf3a32aae6d913dc751ec88cf on hyperos3-camellia-next-stage.
 - The new matrix is a planning/evidence gate, not an integration or build result.
+- Follow-up recheck on 2026-12-12 confirmed this checkpoint exists only on hyperos3-camellia-next-stage; it is not present on main or the other historical branches. The compatibility matrix is also on next-stage only.
+- Current main history now includes d37be7b, d4c2013 and 7bcaf19; six camellia branches remain visible.
+- Re-read main audit and confirmed no merged ROM or India M2103K19I validation. Workflow definitions were inspected for the pinned beryl donor and focused stock ipsec_mon review.
+- `fetch_commit_workflow_runs` returned no records for the latest sampled commit for push, workflow_dispatch, schedule or pull_request event filters. This is not a complete repository-wide Actions history query; workflow run/artifact IDs remain unresolved.
+- Existing workflow definitions are not execution evidence. The focused ipsec_mon workflow captures stock binary ELF metadata, exact init stanza, vendor SELinux references and DT_NEEDED provider names, but its run/result is not verified.
 
 ## Outstanding work — exact next steps
 1. Retrieve the original workbench inspection artifacts and reconcile every APK/library finding by exact path, SHA-256, signer, ABI, dependency closure, permissions and framework APIs.
