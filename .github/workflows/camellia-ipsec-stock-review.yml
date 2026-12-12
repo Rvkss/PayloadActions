@@ -129,10 +129,31 @@ jobs:
             fi
             echo
             echo "=== stock vendor SELinux references ==="
-            grep -RniE 'ipsec_mon|ims_ipsec_data_file' filesystem/vendor/etc/selinux 2>/dev/null | sed -n '1,200p' || true
+            grep -RniE 'ipsec_mon|ims_ipsec_data_file|ims|radio|ril' filesystem/vendor/etc/selinux 2>/dev/null | sed -n '1,300p' || true
+            echo
+            echo "=== India vendor radio/RSC properties ==="
+            for prop in filesystem/vendor/build.prop filesystem/vendor/etc/build.prop; do
+              if [ -f "$prop" ]; then
+                echo "--- $prop"
+                grep -nEi 'ro\\.vendor\\.(mtk|mediatek)|ro\\.telephony|rsc|ims|radio|ril' "$prop" | sed -n '1,240p' || true
+              fi
+            done
+            echo
+            echo "=== vendor VINTF manifests and compatibility matrices ==="
+            if [ -d filesystem/vendor/etc/vintf ]; then
+              find filesystem/vendor/etc/vintf -type f -name '*.xml' -print -exec sed -n '1,260p' {} \\; | sed -n '1,1200p'
+            else
+              echo "MISSING: filesystem/vendor/etc/vintf"
+            fi
+            echo
+            echo "=== vendor init services and radio/IMS triggers ==="
+            grep -RniE 'ipsec_mon|ims|radio|ril|mediatek.hardware.(ims|radio)|IRadio' filesystem/vendor/etc/init 2>/dev/null | sed -n '1,400p' || true
+            echo
+            echo "=== vendor permissions and service declarations ==="
+            grep -RniE 'ims|radio|ril|mediatek.hardware.(ims|radio)|IRadio' filesystem/vendor/etc/permissions filesystem/vendor/etc/vintf 2>/dev/null | sed -n '1,400p' || true
             echo
             echo "=== stock init/property references ==="
-            grep -RniE 'ipsec_mon|ims_ipsec_data_file' filesystem/vendor/etc/init filesystem/vendor/etc 2>/dev/null | sed -n '1,200p' || true
+            grep -RniE 'ipsec_mon|ims_ipsec_data_file|ims|radio|ril' filesystem/vendor/etc/init filesystem/vendor/etc 2>/dev/null | sed -n '1,300p' || true
             echo
             echo "=== vendor-local providers for DT_NEEDED libraries ==="
             readelf -d "$BIN" 2>/dev/null | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' | while IFS= read -r lib; do
