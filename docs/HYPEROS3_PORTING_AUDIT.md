@@ -55,10 +55,11 @@ Treat HyperOS 3 as a donor for framework/UI and selected system applications onl
 6. Build a flashable test package only after the source merge passes static checks.
 7. Test boot, telephony/IMS, Jio VoLTE/5G, Wi-Fi, Bluetooth, camera, fingerprint, audio, display, sensors, encryption and OTA/sideload behavior on the exact M2103K19I handset.
 
-## Current blockers
+## Current blockers and execution status
 
-- A verified HyperOS 3 Android 16 donor ROM archive and its checksum have not yet been attached to this project workflow.
-- The updated preparation workflow extracts and inventories the pinned LineageOS 23.2 Android 16 base; it does not merge HyperOS components or compile a ROM.
+- The HyperOS 3.1 India donor URL and published MD5 are now pinned in the donor-inspection workflow. This is a declared checksum, not yet a runtime verification: the workflow must complete successfully before the downloaded archive can be called verified.
+- Both the LineageOS base-inspection workflow and the HyperOS donor-inspection workflow are prepared, but their extraction artifacts have not yet been reviewed. A workflow file existing in the repository is not evidence that its job has run.
+- The base preparation workflow only inventories/extracts the Android 16 base; it does not merge HyperOS components or compile a ROM.
 - A GitHub Actions Ubuntu runner is not automatically a suitable full Android build host. Build RAM, disk, time limits and artifact quotas must be measured before attempting a full source build.
 - The India M2103K19I handset still needs real-device validation. Do not label the result fully tested based on M2103K19C reports.
 
