@@ -32,8 +32,8 @@ jobs:
       - name: Apply-check guarded India extraction selector
         run: |
           set -euo pipefail
-          git -C "$RUNNER_TEMP/camellia-device" apply --check -p4 hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
-          git -C "$RUNNER_TEMP/camellia-device" apply -p4 hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
+          git -C "$RUNNER_TEMP/camellia-device" apply --check -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch"
+          git -C "$RUNNER_TEMP/camellia-device" apply -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch"
           python3 -m py_compile "$RUNNER_TEMP/camellia-device/extract-files.py"
           grep -Fq 'CAMELLIA_INDIA_BLOBS' "$RUNNER_TEMP/camellia-device/extract-files.py"
           grep -Fq 'skip_main_proprietary_file=True' "$RUNNER_TEMP/camellia-device/extract-files.py"
