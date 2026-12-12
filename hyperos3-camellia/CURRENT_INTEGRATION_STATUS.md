@@ -101,3 +101,11 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - No explicit `camellian_in_defconfig` was found in the enumerated config set. GL vs IN_EEA differs in 16 Kconfig entries, including ZRAM writeback, log buffer size, VOW dual-mic support, USB NCM and EROFS/appended-DTB options. GL vs ID differs in 15; GL vs generic differs in 39.
 - Decision: do not change the GL defconfig based only on the India HWC. Exact India stock kernel config is not yet established. Compare `/proc/config.gz` or the exact stock boot image config before changing; test only on a spare exact-SKU device.
 - Full evidence and limitations: `INDIA_SKU_KERNEL_DEFCONFIG_COMPARISON_2026-12-12.md`.
+
+
+## Reproducible kernel config audit tooling (2026-12-12)
+
+- Added `tools/kernel_defconfig_compare.py` and unit tests under `tools/tests/test_kernel_defconfig_compare.py`. The tool parses enabled, disabled and unset Kconfig symbols and emits an explicit non-approval JSON report.
+- GitHub Actions checks completed successfully for the new tool and test (runs 48921611306 and 48921614911); the subsequent documentation/profile update check also completed successfully (run 48921661005).
+- The tool does not run Kconfig, resolve dependencies/defaults, choose a config, or approve a kernel build/flash.
+- The corrected ROM extraction run 93 remains active at the component inventory/comparison step; no artifact has been published yet.
