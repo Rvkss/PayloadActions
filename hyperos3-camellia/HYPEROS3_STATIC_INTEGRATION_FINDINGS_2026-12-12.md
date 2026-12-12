@@ -58,3 +58,17 @@ Run 88: https://github.com/Rvkss/PayloadActions/actions/runs/48914406783
 - No flashable ZIP or Magisk module produced.
 - Full Android 16 source sync/build has not completed; measured GitHub runner capacity is insufficient for the documented 64 GiB RAM / 400 GiB free disk gate.
 - India runtime identity, Jio 5G/VoLTE/IMS, Wi-Fi, Bluetooth, GPS and camera tests remain outstanding.
+
+## First-wave permission reference counts
+
+The static permission audit records the following manifest permission-reference totals for the same five review candidates. The third column counts requests not defined by the target permission inventory; it is not a count of permissions proven necessary at runtime.
+
+| App | Permission references | Not defined by target inventory |
+|---|---:|---:|
+| Sound Recorder | 61 | 44 |
+| Theme Manager | 72 | 53 |
+| File Explorer | 76 | 60 |
+| Gallery | 85 | 75 |
+| WallpaperOS3 | 53 | 40 |
+
+The aggregate audit reports 8,306 requests across 354 APKs, with 5,782 references absent from the target permission inventory. Static audit flags no privileged or signature-protected requests in these five rows; that result must not be read as permission safety because package signing, MIUI Binder APIs, provider services, SELinux domains and runtime behavior remain unresolved. In particular, manifest names may be vendor-defined, malformed, or declared by the donor only.
