@@ -218,3 +218,15 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - This run includes APK signer certificate comparison, APK permission/privileged policy audit, DEX Xiaomi/MIUI API type-reference audit, ELF DT_NEEDED dependency inventory, and a bounded resource-only review ZIP for wallpapers/fonts/sounds/theme assets. The resource pack explicitly excludes APKs, JARs, native libraries and firmware; it is not a flashable package.
 - At the first status check, the runner was installing archive tools; ROM downloads, extraction and audits were still pending. Do not claim any of these expanded audits passed until the artifact and job logs are reviewed.
 - No Android source build, ROM modification, flashable ZIP, device flash or M2103K19I/Jio validation has occurred.
+
+## 2026-12-12 — Run 89 completed and static audit reviewed
+- Run 89 completed successfully: https://github.com/Rvkss/PayloadActions/actions/runs/48917497607. Artifact ID `16591334583`, SHA-256 `f24b0b2273a50a035f25fe39e11671357518ae61d9d22aa533b51f9a60403631`.
+- Detailed review committed as `hyperos3-camellia/RUN89_STATIC_AUDIT_REVIEW.md`, commit `bc58c6a92ef0ffdb02057ff9f1176e16b629e53d`.
+- Inventory: target 9,082 files, donor 6,518, 6,335 donor-only review items. Path inventory reports APK 112/209, framework JAR 45/75, overlay 47/88, permission XML 115/71, native libraries 2,347/956 and init/config 165/58 (target/donor).
+- APK metadata comparison is complete for its scan scope (159 target, 287 donor; no parse errors), but signer audit covers 159 target and 354 donor APKs. All were cryptographically verified; among 43 matched package variants, zero certificate digests match. No donor APK is approved for direct replacement.
+- DEX audit found 133 donor APKs with Xiaomi/MIUI vendor type references and substantial missing donor framework class providers in the target framework. Framework JARs and MIUI service stack are not drop-in.
+- ELF audit inventoried 2,368 target and 2,800 donor shared objects; flags 900 donor libraries with missing target dependencies, 114 machine/ABI mismatches and 853 device-critical named libraries. No donor native library copying approved.
+- Permission audit processed 8,306 permission requests; 5,782 permission names are not defined in the target permission XML inventory. Two donor removable-APK XML files failed parsing due to multiple document roots. This is static policy triage, not runtime enforcement proof.
+- Resource-only pack contains 739 resources / 234,188,788 uncompressed bytes and excludes APK, JAR, native libraries and firmware. It is not flashable and proves no compatibility.
+- Policy release gate remains automatic merge=false and flashable ZIP=false. No build, flash, boot, camera, modem/IMS, Jio VoLTE, fingerprint, Wi-Fi/BT or stability test has been performed.
+- Next: investigate scan-scope/count differences and zero-byte APK stubs; review the five first-wave APK candidates one by one; map overlay/resource dependencies; keep telephony, IMS, security, SystemUI, Settings, launcher, camera, native and hardware-facing components blocked until device-specific evidence exists.
