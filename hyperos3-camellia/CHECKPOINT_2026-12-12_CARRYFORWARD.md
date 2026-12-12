@@ -715,3 +715,14 @@ Safety: no phone flash, bootloader relock, donor hardware binary transplant, gue
 - No qualified Linux build host or full LineageOS 23.2 source checkout is attached/available through this GitHub-only session. Therefore no source sync, host-side project HEAD verification, or actual `m sepolicy`/neverallow compile was run. Gate remains PREPARED / NOT EXECUTED; compile remains BLOCKED / NOT RUN, not PASS.
 - No new workflow was created or dispatched; no paid host provisioned. Existing Run 43/93 and all listed prior audits were not repeated. No policy, proprietary manifest, ipsec_mon, kernel, DTBO, vendor, modem or firmware changes; no flashing or relock.
 - Current next action remains: when a qualified host is made available, full-sync the LineageOS 23.2 tree with this manifest, verify the three project HEADs, run the existing gate only, and archive the complete log and source SHAs. Until then, preserve all blockers and continue only non-redundant, safe source-level work.
+
+
+## Continuation verification — 2026-12-12 (current handoff from HEAD 40d206e)
+
+- Verified exactly one matching branch: `hyperos3-camellia-integration-carryforward`. GitHub compare against supplied HEAD `40d206ee2990471b92a3a69ca26d27a188d8fecf` reports `identical`, 0 ahead / 0 behind. No branch switch, merge, or force update.
+- Re-fetched this checkpoint. Blob SHA is `55b8ed4fb8f6e11fa6c7c9acc5a35aa9b03c28ea`, matching the previously recorded checkpoint blob `55b8ed4fb8f6e11fa6c7c9acc5a35aa9b03c28ea`.
+- Re-fetched local manifest and existing SELinux gate. Manifest still pins device/xiaomi/camellia `b66891910372565684035903164a1aadb916cd69`, device/mediatek/sepolicy_vndr `b1c50f4903504168e7bd0e32b44c72d139d38d09`, and system/sepolicy `885cc500f6078a766d1f6def5ce4c06c55841773`. Gate expects the same three exact SHAs and invokes only `m sepolicy` after preflight.
+- No qualified Linux build host or full LineageOS 23.2 source checkout is available in this session. No host-side source sync, resolved project HEAD capture, or actual `m sepolicy`/neverallow compile was run. SELinux gate remains PREPARED / NOT EXECUTED; compile remains BLOCKED / NOT RUN, not PASS.
+- Existing SystemUI/Settings source-review result remains source-level only; no overlay compile/idmap/runtime evidence. Existing Run 43/93 and all explicitly listed completed audits were not repeated. No new workflow was created or dispatched.
+- No paid host provisioned; no policy, proprietary manifest, ipsec_mon, kernel, DTBO, vendor, modem or firmware changes; no flashing or bootloader relock.
+- Next resume point unchanged: obtain a qualified host (>=64 GiB RAM and 400–500 GiB fast SSD, without paid provisioning absent approval), full-sync LineageOS 23.2 using this manifest, verify all three pinned project HEADs, run the existing gate only, and archive full logs plus exact SHAs. Until then, preserve all blockers and do only non-redundant safe source-level work.
