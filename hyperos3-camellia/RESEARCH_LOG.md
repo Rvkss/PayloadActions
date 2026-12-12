@@ -261,3 +261,12 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - Workflow updated to include both paths, run the overlay audit, package non-empty target/donor overlay APKs into a separate read-only ZIP, and capture `aapt dump badging` plus `aapt dump xmltree` manifest output. Zero-byte placeholders are explicitly skipped. No APK is installed or copied into a ROM image.
 - Workflow update commit: `a4da7b5c4f6d386c4a9e3e958a55282e3bf07fdf`.
 - Run 90 triggered: https://github.com/Rvkss/PayloadActions/actions/runs/48920001752. Initial poll: job started; tool checkout passed; dependency installation was in progress; no artifact yet. Wait for actual completion and inspect both overlay bundle and JSON before drawing manifest-level conclusions.
+
+
+## 2026-12-12 — Overlay manifest command hardening and follow-up runs
+- During review of the new overlay tool, corrected the `aapt dump xmltree` invocation to explicitly request `AndroidManifest.xml`; the initial implementation omitted this required argument. Fix commit: `1acb3add843f070b497fb5044424d950b0f00664`.
+- Added a unit test asserting the XML tree command targets `AndroidManifest.xml`; test commit: `a80271333a34980a3e7d901b0d6fa8fbea4df81d`. Both overlay-tool unit tests passed locally after the fix.
+- Workflow run 90 (older tool revision): https://github.com/Rvkss/PayloadActions/actions/runs/48920001752 — in progress at last poll; it may produce incomplete manifest XML-tree output because it checked out before the fix.
+- Workflow run 91 (fixed tool): https://github.com/Rvkss/PayloadActions/actions/runs/48920073829 — in progress at last poll.
+- Workflow run 92 (fixed tool plus explicit test): https://github.com/Rvkss/PayloadActions/actions/runs/48920096605 — in progress at last poll.
+- Run 91 and 92 are duplicate extraction jobs triggered by sequential fixes; prefer Run 92 as the final authoritative artifact if it completes successfully. Inspect run 90 only for baseline comparison. No device image modifications, flashable package or phone-side tests are involved.
