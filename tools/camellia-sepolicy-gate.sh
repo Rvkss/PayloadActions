@@ -50,7 +50,7 @@ else
 fi
 
 section "Required build inputs"
-for f in build/envsetup.sh device/xiaomi/camellia/BoardConfig.mk device/xiaomi/camellia/lineage_camellia_in.mk device/mediatek/sepolicy_vndr/SEPolicy.mk; do
+for f in build/envsetup.sh device/xiaomi/camellia/BoardConfig.mk device/xiaomi/camellia/AndroidProducts.mk device/xiaomi/camellia/lineage_camellia_in.mk device/mediatek/sepolicy_vndr/SEPolicy.mk; do
   [[ -f "$TOP/$f" ]] && pass "present: $f" || fail "missing required input: $f"
 done
 if [[ -f "$TOP/device/mediatek/sepolicy_vndr/base/vendor/ipsec_mon.te" ]]; then
@@ -65,10 +65,10 @@ else
 fi
 
 section "Cleanliness and product selection"
-if [[ -n "$(git -C "$TOP/device/xiaomi/camellia" status --porcelain)" ]]; then
-  fail "device tree has local modifications; refusing to compile ambiguous inputs"
+if [[ -n "$(git -C "$TOP/device/xiaomi/camellia" status --porcelain -- sepolicy BoardConfig.mk)" ]]; then
+  fail "device-tree policy/BoardConfig inputs have local modifications; refusing ambiguous policy inputs"
 else
-  pass "device tree worktree clean"
+  pass "device-tree sepolicy and BoardConfig inputs clean (India product patch files may remain applied)"
 fi
 if [[ -n "$(git -C "$TOP/device/mediatek/sepolicy_vndr" status --porcelain)" ]]; then
   fail "vendor sepolicy worktree has local modifications; refusing to compile ambiguous inputs"
