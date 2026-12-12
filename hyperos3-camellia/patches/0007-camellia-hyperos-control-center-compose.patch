@@ -20,13 +20,14 @@ diff --git a/packages/SystemUI/aconfig/systemui.aconfig b/packages/SystemUI/acon
 index 000000000000..000000000000 100644
 --- a/packages/SystemUI/aconfig/systemui.aconfig
 +++ b/packages/SystemUI/aconfig/systemui.aconfig
-@@ -1,2 +1,7 @@
+@@ -1,2 +1,8 @@
  package: "com.android.systemui"
  container: "system"
 +flag {
 +    name: "camellia_hyperos_control_center"
 +    namespace: "systemui"
 +    description: "Use the project-owned HyperOS-inspired expanded Quick Settings presentation on camellia. Disabled by default."
++    bug: "<none>"
 +}
 
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
