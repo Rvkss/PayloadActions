@@ -19,3 +19,10 @@ Updated: 2026-12-11
 - A read-only ADB helper now captures India model/SKU, stock build, vendor fingerprint, hardware/RSC and boot-state properties without collecting serial numbers or changing partitions: `tools/capture-camellia-india-identity.sh`.
 - Successful partial source integration run and artifact: https://github.com/Rvkss/PayloadActions/actions/runs/48820634112.
 - The orchestration script intentionally stops rather than attempting a full source sync/build on an undersized host. It also requires proprietary blobs from the exact India M2103K19I stock firmware/device.
+
+
+## 2026-12-12 integrated component gate
+- Added `COMPONENT_SIGNER_PERMISSION_GATE_2026-12-12.md`, combining the latest extraction artifact's DEX, signer, permission and ELF evidence for Sound Recorder, Theme Manager, File Explorer, Gallery, WallpaperOS3, Settings, SystemUI, HyperOS Launcher and Security Center.
+- The report keeps every donor component review-only or blocked; no APK/JAR/native library/permission/init/overlay copy is authorized.
+- Target Settings and SystemUI donor counterparts have signer mismatches; 43 matched package variants in the full signer audit have zero certificate matches. The donor-only candidate apps verify against their own certificates but have no target package counterpart, so this is not platform-signature compatibility.
+- Full source compilation, flashable ZIP and device tests remain not completed. Do not flash.
