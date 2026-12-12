@@ -55,7 +55,7 @@ jobs:
           set -euo pipefail
           ! grep -Eiq 'ro\.serialno|ro\.boot\.serialno|gsm\.imei|persist\.radio\.imei|iccid|imsi' tools/capture-camellia-india-identity-termux.sh tools/capture-camellia-india-identity.sh tools/capture-camellia-india-radio-state.sh
           grep -Fq '/proc/bootconfig' tools/capture-camellia-india-identity-termux.sh
-          grep -Fq 'product\\.hardware\\.sku' tools/capture-camellia-india-identity-termux.sh
+          grep -Fq 'product\.hardware\.sku' tools/capture-camellia-india-identity-termux.sh
           echo "PASS: no phone identifiers requested; bootconfig tokens include their values"
       - name: Check upstream patch sources
         run: |
