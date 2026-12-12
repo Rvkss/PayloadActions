@@ -421,3 +421,11 @@ No wholesale merge, rebase, force-update or branch deletion was performed.
 - Previously completed static integration validation run `48944163420` remains valid for its tested commit; do not rerun old tests without a changed-input reason.
 - Next resume point: verify the new push-triggered static workflow and focused IPsec workflow on `hyperos3-camellia-integration-carryforward`; inspect the text artifact for exact stock vendor fingerprint, VINTF/IMS/RIL/RSC/SELinux and ELF dependency evidence. Keep fingerprint gate blocked until the stock/runtime mismatch is explained.
 - Latest known commit made in this continuation: `ead077cccf4a15441701645e9a0652803fc4c831`.
+
+
+### CI follow-up — confirmed after checkpoint write
+- Static validation run `48944793781` (#60), job `150537934177` — **SUCCESS**. The `Check shell and patch syntax` step passed after adding `tools/capture-camellia-ipsec-stock-review.py` to `python3 -m py_compile`. All previously existing carryforward checks also passed. This is static validation only; no ROM build.
+- Focused IPsec stock review run `48944769989` (#5) is now **IN_PROGRESS** on the active carryforward branch. Job `150537858129`: checkout, tool installation, exact India stock firmware download/MD5 verification all passed; stock vendor filesystem extraction is currently running. The Python capture and artifact upload have not started yet.
+- Do not start a duplicate IPsec run while #5 is active. Resume by polling run `48944769989`; inspect the resulting text artifact and independently record its artifact digest. The vendor fingerprint remains BLOCKED until that artifact's exact `vendor/build.prop` value is reconciled with the handset capture.
+- Static validation run URL: https://github.com/Rvkss/PayloadActions/actions/runs/48944793781
+- Focused IPsec run URL: https://github.com/Rvkss/PayloadActions/actions/runs/48944769989
