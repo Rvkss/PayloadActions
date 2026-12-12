@@ -67,3 +67,12 @@ Inspection of the pinned upstream lineage-23.2 source found a more specific resu
 - The India RSC and runtime model mapping are positive, but they do not prove India vendor/odm/mi_ext/modem/firmware equivalence. Eight connectivity firmware hashes were already found to differ between India and Global pins.
 
 **Required before producing a user build:** capture actual M2103K19I boot HWC/SKU and the exact TKSINXM system/vendor fingerprints; compare India-vs-Global vendor, odm, mi_ext, firmware and modem files by hashes and configuration. Do not alter fingerprint, PRODUCT_MODEL or libinit without verified source values and a safe per-SKU strategy. No flash until this is resolved. See `INDIA_IDENTITY_DEEP_REVIEW.md`.
+
+
+## Recovered execution evidence correction (2026-12-12)
+
+The 4 GB Dalvik profile is no longer merely a prepared patch:
+- Exact patch: `patches/0001-camellia-4gb-dalvik-heap.patch`, one-line change in `device.mk` from `phone-xhdpi-6144-dalvik-heap.mk` to `phone-xhdpi-4096-dalvik-heap.mk`.
+- Partial source sync/integration run `48826772033` applied this profile in a disposable CI source tree.
+- Workbench validation run `48911795912` passed the clean-apply check against the pinned device tree and verified the AOSP 4 GB profile file exists.
+- This is not a full Android build and does not establish effective runtime heap values, zRAM/LMKD behavior, app retention, thermal behavior or India SKU boot stability. Do not describe it as device-tested.
