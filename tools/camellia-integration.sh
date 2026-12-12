@@ -22,7 +22,7 @@ preflight() {
   disk_kb="$(df -Pk "$disk_path" | awk 'NR==2 {print $4}')"
   printf 'Host: %s %s\n' "$(uname -s)" "$(uname -m)"
   printf 'RAM: %.1f GiB\n' "$(awk -v n="$mem_kb" 'BEGIN {print n/1048576}')"
-  printf 'Free disk at HOME: %.1f GiB\n' "$(awk -v n="$disk_kb" 'BEGIN {print n/1048576}')"
+  printf 'Free disk at source path: %.1f GiB\n' "$(awk -v n="$disk_kb" 'BEGIN {print n/1048576}')"
   (( mem_kb >= 67108864 )) || die "Need at least 64 GiB RAM; refusing full source sync/build."
   (( disk_kb >= 419430400 )) || die "Need at least 400 GiB free disk; refusing full source sync/build."
   [[ -f "$MANIFEST" ]] || die "Pinned camellia local manifest missing: $MANIFEST"
