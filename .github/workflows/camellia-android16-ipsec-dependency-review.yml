@@ -1,0 +1,88 @@
+name: Camellia Android 16 ipsec_mon dependency closure review
+# No proprietary binaries are uploaded. This resolves source-side providers and init/policy references only.
+
+on:
+  push:
+    branches:
+      - hyperos3-camellia-port
+    paths:
+      - '.github/workflows/camellia-android16-ipsec-dependency-review.yml'
+      - 'hyperos3-camellia/local_manifests/camellia.xml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install repo tool
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Sync only pinned Android 16 source dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/camellia-ipsec-source"
+          cd "$RUNNER_TEMP/camellia-ipsec-source"
+          repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs
+          mkdir -p .repo/local_manifests
+          cp "$GITHUB_WORKSPACE/hyperos3-camellia/local_manifests/camellia.xml" .repo/local_manifests/camellia.xml
+          repo sync -c --no-clone-bundle --no-tags -j8 \
+            device/xiaomi/camellia \
+            device/mediatek/sepolicy_vndr \
+            hardware/mediatek \
+            vendor/mediatek/ims \
+            system/core \
+            system/sepolicy \
+            system/linkerconfig \
+            bionic \
+            frameworks/native
+      - name: Trace ipsec libraries, init imports and policy source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-ipsec-source"
+          REPORT="$RUNNER_TEMP/camellia-android16-ipsec-dependency-review.txt"
+          {
+            echo '# Android 16 ipsec_mon source dependency review'
+            echo 'Scope: pinned source-side static review; India stock binary remains external and unchanged.'
+            echo
+            echo '## Source revisions'
+            for p in device/xiaomi/camellia device/mediatek/sepolicy_vndr hardware/mediatek vendor/mediatek/ims system/core system/sepolicy system/linkerconfig bionic frameworks/native; do
+              printf '%s %s\n' "$p" "$(git -C "$p" rev-parse HEAD)"
+            done
+            echo
+            echo '## Exact DT_NEEDED names from India stock'
+            printf '%s\n' libforkexecwrap.so libifcutils_mtk.so libcutils.so liblog.so libc++.so libc.so libm.so libdl.so
+            echo
+            echo '## Source declarations/providers for MTK-specific libraries'
+            grep -RniE 'libforkexecwrap|libifcutils_mtk' device/xiaomi/camellia hardware/mediatek vendor/mediatek/ims 2>/dev/null | head -250 || true
+            echo
+            echo '## Linker namespace configuration and relevant library paths'
+            find system/linkerconfig device/xiaomi/camellia vendor/mediatek/ims -type f \( -name '*.json' -o -name '*.xml' -o -name '*.mk' -o -name '*.bp' -o -name '*.rc' \) -print0 2>/dev/null | xargs -0 grep -nEi 'namespace|vendor_available|vendor: true|libforkexecwrap|libifcutils_mtk|search.paths|permitted.paths' 2>/dev/null | head -300 || true
+            echo
+            echo '## ipsec_mon init references, imports and service collisions'
+            grep -RniE 'ipsec_mon|import .*init|service .*ipsec' device/xiaomi/camellia vendor/mediatek/ims hardware/mediatek 2>/dev/null | head -300 || true
+            echo
+            echo '## SELinux domain and file-context references'
+            grep -RniE 'ipsec_mon|ims_ipsec_data_file|xfrm' device/mediatek/sepolicy_vndr device/xiaomi/camellia 2>/dev/null | head -300 || true
+            echo
+            echo '## Limits'
+            echo '- Source declarations are not proof that the exact India stock ELF can load.'
+            echo '- Runtime linker namespace, symbol-version, init trigger/lifecycle and compiled neverallow checks remain required.'
+            echo '- This job does not extract, upload, modify or transplant proprietary India binaries.'
+          } > "$REPORT"
+          cat "$REPORT"
+      - name: Upload text-only review
+        uses: actions/upload-artifact@v4
+        with:
+          name: camellia-android16-ipsec-dependency-review
+          path: ${{ runner.temp }}/camellia-android16-ipsec-dependency-review.txt
+          retention-days: 30
