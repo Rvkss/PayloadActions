@@ -20,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y curl unzip file erofs-utils xz-utils android-sdk-libsparse-utils
+          sudo apt-get install -y aria2 curl unzip file erofs-utils xz-utils android-sdk-libsparse-utils
 
       - name: Resolve pinned HyperOS donor
         id: donor
@@ -31,20 +31,32 @@ jobs:
           echo "Pinned donor: OS3.0.303.0.WOQINXM / beryl India / Android 16"
 
       - name: Download and verify donor archive
-        env:
-          DONOR_URL: ${{ steps.donor.outputs.url }}
         run: |
           set -euo pipefail
-          curl -fL --retry 3 --retry-all-errors "$DONOR_URL" -o donor.zip
-          unzip -tq donor.zip
-          echo "ec2e1f86e6513e25a040d09e48f88f8f  donor.zip" | md5sum -c -
-          unzip -Z1 donor.zip | tee donor-zip-file-list.txt
-          unzip -Z1 donor.zip | grep -qx 'payload.bin' || {
+          FILE="donor.zip"
+          DONOR_PATH="OS3.0.303.0.WOQINXM/beryl_in_global-ota_full-OS3.0.303.0.WOQINXM-user-16.0-ec2e1f86e6.zip"
+          DOWNLOADED=0
+          for HOST in cdnorg.d.miui.com bn.d.miui.com bigota.d.miui.com hugeota.d.miui.com; do
+            echo "Trying pinned India OTA mirror: $HOST"
+            rm -f "$FILE"
+            if timeout 18m aria2c -x 8 -s 8 -k 1M --file-allocation=none --continue=false \
+              --connect-timeout=20 --timeout=90 --max-tries=2 --retry-wait=5 \
+              -o "$FILE" "https://$HOST/$DONOR_PATH"; then
+              if echo "ec2e1f86e6513e25a040d09e48f88f8f  $FILE" | md5sum -c -; then
+                DOWNLOADED=1
+                break
+              fi
+            fi
+          done
+          test "$DOWNLOADED" -eq 1
+          unzip -tq "$FILE"
+          unzip -Z1 "$FILE" | tee donor-zip-file-list.txt
+          unzip -Z1 "$FILE" | grep -qx 'payload.bin' || {
             echo "ERROR: payload.bin missing; refusing to continue."
             exit 1
           }
-          unzip -p donor.zip payload.bin > payload.bin
-          rm donor.zip
+          unzip -p "$FILE" payload.bin > payload.bin
+          rm "$FILE"
           test -s payload.bin
           df -h .
 
