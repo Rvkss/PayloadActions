@@ -1,5 +1,9 @@
 name: Camellia parallel Android 16 API and linker source review
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:

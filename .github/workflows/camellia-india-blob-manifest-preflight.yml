@@ -1,14 +1,11 @@
 name: Camellia India blob manifest preflight
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 on:
-  push:
-    branches: [hyperos3-camellia-integration-carryforward]
-    paths:
-      - '.github/workflows/camellia-india-blob-manifest-preflight.yml'
-      - 'hyperos3-camellia/proprietary-files-india.txt'
-      - 'hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch'
-      - 'tools/validate-camellia-india-proprietary-list.py'
-      - 'tools/verify-camellia-india-connectivity-firmware.py'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

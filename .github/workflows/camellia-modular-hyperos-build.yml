@@ -1,96 +1,302 @@
-name: Camellia modular HyperOS-style integration
+name: Camellia modular HyperOS 3 integration pipeline
 on:
   push:
     branches: [hyperos3-camellia-integration-carryforward]
     paths:
+      - '.github/workflows/camellia-modular-hyperos-build.yml'
+      - 'overlays/hyperos3-rro/**'
       - 'launcher/**'
-      - '.github/workflows/camellia-integration-static-validation.yml'
-      - 'hyperos3-camellia/local_manifests/camellia.xml'
+      - 'magisk/camellia-hyperos3-module/**'
+      - 'hyperos3-camellia/patches/0007-camellia-hyperos-control-center-compose.patch'
+      - 'hyperos3-camellia/local_manifests/camellia-ui.xml'
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
-  static-validation:
+  rro-build-api36:
+    name: Stage 1A - Build and sign three RRO APKs
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Validate manifest and safe integration boundaries
+      - uses: android-actions/setup-android@v3
+      - name: Install API 36 build tools
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import re
-          import xml.etree.ElementTree as ET
-          from pathlib import Path
-          root = ET.parse("hyperos3-camellia/local_manifests/camellia.xml").getroot()
-          projects = root.findall("project")
-          extends = root.findall("extend-project")
-          assert len(projects) == 8, len(projects)
-          assert len(extends) == 8, len(extends)
-          assert len({p.attrib["path"] for p in projects}) == len(projects)
-          assert all(re.fullmatch(r"[0-9a-f]{40}", p.attrib["revision"]) for p in extends)
-          main = Path("launcher/app/src/main/java/com/rvkss/miuioneui/MainActivity.kt").read_text()
-          forbidden = ("miui-framework.jar", "miui-services.jar", "SystemUI.apk", "Settings.apk", "MiuiHome.apk")
-          assert all(x not in main for x in forbidden)
-          print("PASS: manifest pins and donor/system-package safety boundaries")
-          PY
-          git diff --check
+          sdkmanager --licenses <<< "$(printf 'y\\n%.0s' {1..20})" >/dev/null
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+      - name: Compile, align and sign overlays
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          AAPT2="$BT/aapt2"
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar"
+          OUT="$RUNNER_TEMP/camellia-rro-apks"
+          mkdir -p "$OUT"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/camellia-overlay-test.jks" -storepass android -keypass android -alias camellia-overlay -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Camellia Overlay Build"
+          for module in SystemUIOverlayCamellia SettingsOverlayCamellia FrameworkOverlayCamellia; do
+            SRC="overlays/hyperos3-rro/$module"
+            DEST="$OUT/$module"
+            mkdir -p "$DEST/compiled"
+            if [ -d "$SRC/res" ]; then "$AAPT2" compile --dir "$SRC/res" -o "$DEST/compiled"; fi
+            if compgen -G "$DEST/compiled/*.flat" >/dev/null; then
+              "$AAPT2" link -o "$DEST/unsigned.apk" -I "$ANDROID_JAR" --manifest "$SRC/AndroidManifest.xml" --min-sdk-version 36 --target-sdk-version 36 --auto-add-overlay --no-resource-removal -R "$DEST"/compiled/*.flat
+            else
+              "$AAPT2" link -o "$DEST/unsigned.apk" -I "$ANDROID_JAR" --manifest "$SRC/AndroidManifest.xml" --min-sdk-version 36 --target-sdk-version 36
+            fi
+            "$BT/zipalign" -f 4 "$DEST/unsigned.apk" "$DEST/aligned.apk"
+            "$BT/apksigner" sign --ks "$RUNNER_TEMP/camellia-overlay-test.jks" --ks-key-alias camellia-overlay --ks-pass pass:android --key-pass pass:android --out "$DEST/$module.apk" "$DEST/aligned.apk"
+            "$BT/apksigner" verify --verbose "$DEST/$module.apk"
+            "$AAPT2" dump xmltree "$DEST/$module.apk" --file AndroidManifest.xml > "$DEST/manifest-tree.txt"
+            ! grep -Fq "targetName" "$DEST/manifest-tree.txt"
+            sha256sum "$DEST/$module.apk" | tee "$DEST/SHA256SUMS"
+          done
+          grep -Fq "com.android.systemui" "$OUT/SystemUIOverlayCamellia/manifest-tree.txt"
+          grep -Fq "com.android.settings" "$OUT/SettingsOverlayCamellia/manifest-tree.txt"
+          grep -Fq "android" "$OUT/FrameworkOverlayCamellia/manifest-tree.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camellia-rro-apks-api36
+          path: |
+            ${{ runner.temp }}/camellia-rro-apks/SystemUIOverlayCamellia/SystemUIOverlayCamellia.apk
+            ${{ runner.temp }}/camellia-rro-apks/SettingsOverlayCamellia/SettingsOverlayCamellia.apk
+            ${{ runner.temp }}/camellia-rro-apks/FrameworkOverlayCamellia/FrameworkOverlayCamellia.apk
+          retention-days: 14
+
   launcher-build:
+    name: Stage 1B - Build existing launcher on SDK 36
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-      - name: Prepare Android SDK packages
-        run: |
-          set -euo pipefail
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          test -x "$SDKMANAGER"
-          "$SDKMANAGER" --licenses <<< "$(printf 'y\n%.0s' {1..20})" >/dev/null
-          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
-      - name: Build launcher APK
-        working-directory: launcher
-        run: gradle --no-daemon :app:assembleDebug
-      - name: Record APK checksum
+          gradle-version: "8.11.1"
+      - name: Install API 36
+        run: |
+          sdkmanager --licenses <<< "$(printf 'y\\n%.0s' {1..20})" >/dev/null
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+      - name: Build and verify launcher APK
         run: |
           set -euo pipefail
-          apk=launcher/app/build/outputs/apk/debug/app-debug.apk
-          test -s "$apk"
-          sha256sum "$apk" | tee launcher-apk.sha256
+          gradle -p launcher --no-daemon :app:assembleDebug --stacktrace
+          APK="launcher/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          sha256sum "$APK" | tee "$RUNNER_TEMP/launcher-apk.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: camellia-hyperos-style-launcher-debug
+          name: camellia-hyperos-launcher-api36
           path: |
             launcher/app/build/outputs/apk/debug/app-debug.apk
-            launcher-apk.sha256
+            ${{ runner.temp }}/launcher-apk.sha256
+          if-no-files-found: error
           retention-days: 14
-  rro-readiness:
+
+  extract-prebuilt-targets:
+    name: Stage 1C - Reuse cached LineageOS 23.2 target APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v3
+      - uses: actions/cache@v4
+        id: target-cache
+        with:
+          path: ${{ runner.temp }}/camellia-target-cache
+          key: lineage-camellia-23.2-20261208-01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af-v1
+      - name: Download and extract pinned target on cache miss only
+        if: steps.target-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y e2fsprogs erofs-utils
+          ZIP="$RUNNER_TEMP/lineage-23.2-20261208-UNOFFICIAL-camellia.zip"
+          curl --fail --location --retry 3 --retry-delay 5 "https://github.com/cristidclxvi/android_device_xiaomi_camellia/releases/download/23.2-20261208/lineage-23.2-20261208-UNOFFICIAL-camellia.zip" --output "$ZIP"
+          echo "01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af  $ZIP" | sha256sum -c -
+          go install github.com/ssut/payload-dumper-go@latest
+          mkdir -p "$RUNNER_TEMP/camellia-target-partitions" "$RUNNER_TEMP/camellia-target-cache"
+          "$HOME/go/bin/payload-dumper-go" -p system,system_ext,product -o "$RUNNER_TEMP/camellia-target-partitions" "$ZIP"
+          OUT="$RUNNER_TEMP/camellia-target-cache"
+          for part in system system_ext product; do
+            IMG="$RUNNER_TEMP/camellia-target-partitions/$part.img"
+            [ -f "$IMG" ] || continue
+            if file "$IMG" | grep -qi "Android sparse image"; then
+              "$ANDROID_HOME/build-tools/36.0.0/simg2img" "$IMG" "$RUNNER_TEMP/camellia-target-partitions/$part.raw.img"
+              IMG="$RUNNER_TEMP/camellia-target-partitions/$part.raw.img"
+            fi
+            MNT="$RUNNER_TEMP/mnt-$part"
+            sudo mkdir -p "$MNT"
+            FTYPE="$(file -b "$IMG")"
+            if echo "$FTYPE" | grep -qiE "ext[234]"; then
+              sudo mount -t ext4 -o loop,ro,noload "$IMG" "$MNT"
+            elif echo "$FTYPE" | grep -qi "EROFS"; then
+              sudo mount -t erofs -o loop,ro "$IMG" "$MNT"
+            else
+              echo "Unsupported filesystem $part: $FTYPE" >&2; exit 1
+            fi
+            if [ "$part" = product ] || [ "$part" = system_ext ]; then sudo df -h "$MNT" | tee -a "$OUT/PARTITION-FREE-SPACE.txt"; fi
+            if [ "$part" = system ]; then
+              FW="$(sudo find "$MNT" -type f -path '*/framework/framework-res.apk' -print -quit)"
+              test -n "$FW"; sudo install -m 0644 "$FW" "$OUT/framework-res.apk"
+            fi
+            if [ ! -f "$OUT/SystemUI.apk" ]; then
+              SYS="$(sudo find "$MNT" -type f -name SystemUI.apk -print -quit)"
+              if [ -n "$SYS" ]; then sudo install -m 0644 "$SYS" "$OUT/SystemUI.apk"; fi
+            fi
+            if [ ! -f "$OUT/Settings.apk" ]; then
+              mapfile -d '' CANDIDATES < <(sudo find -L "$MNT" -type f -iname '*.apk' -print0)
+              for APK in "${CANDIDATES[@]}"; do
+                if sudo "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$APK" 2>/dev/null | grep -Fq "package: name='com.android.settings'"; then
+                  sudo install -m 0644 "$APK" "$OUT/Settings.apk"; break
+                fi
+              done
+            fi
+            sudo umount "$MNT"
+          done
+          test -s "$OUT/SystemUI.apk"; test -s "$OUT/Settings.apk"; test -s "$OUT/framework-res.apk"
+          printf 'Target: LineageOS 23.2 camellia 20261208\\nPinned release SHA256: 01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af\\n' > "$OUT/TARGET-INFO.txt"
+          sha256sum "$OUT"/*.apk >> "$OUT/TARGET-INFO.txt"
+      - name: Assert cache is complete
+        run: |
+          set -euo pipefail
+          for f in SystemUI.apk Settings.apk framework-res.apk PARTITION-FREE-SPACE.txt TARGET-INFO.txt; do test -s "$RUNNER_TEMP/camellia-target-cache/$f"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camellia-lineage-23.2-prebuilt-targets
+          path: ${{ runner.temp }}/camellia-target-cache/
+          retention-days: 14
+
+  static-checks:
+    name: Stage 1D - Fast static and safety checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Publish fail-closed RRO readiness result
+      - name: Validate manifests, Compose handoff and safety
         run: |
-          mkdir -p rro-readiness
-          cat > rro-readiness/RESULT.txt <<'EOF'
-          RRO STATUS: SOURCE PATCH + AAPT2 APK BUILD PASSED; RUNTIME NOT VERIFIED
-          Exact source pins:
-            frameworks/base: 9267ac4a5fd7a2480466c486f956b5c1698b147d
-            packages/apps/Settings: 252409ee930c9f002fe63f7abc339cb61897e63a
-            device/xiaomi/camellia: b66891910372565684035903164a1aadb916cd69
-          Patch 0004 adds 12 vendor-overlayable SystemUI QS resources; patch 0005 adds 14 vendor-overlayable Settings resources; patch 0006 updates existing camellia RRO modules.
-          Workflow 48963578678 passed source patch application/resource checks and AAPT2/zipalign/apksigner packaging.
-          Artifact IDs: RRO APKs 16612127243; source validation 16612092663.
-          No idmap2, OverlayManager activation or on-device test has been performed. Framework android overlays and a full HyperOS Control Center implementation remain out of scope.
-          EOF
-          cat rro-readiness/RESULT.txt
+          set -euo pipefail
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          root = Path("overlays/hyperos3-rro")
+          expected = {"SystemUIOverlayCamellia":"com.android.systemui","SettingsOverlayCamellia":"com.android.settings","FrameworkOverlayCamellia":"android"}
+          ns = "{http://schemas.android.com/apk/res/android}"
+          for name, target in expected.items():
+              overlay = ET.parse(root/name/"AndroidManifest.xml").getroot().find("overlay")
+              assert overlay is not None and overlay.attrib[ns+"targetPackage"] == target
+              assert ns+"targetName" not in overlay.attrib
+          patch = Path("hyperos3-camellia/patches/0007-camellia-hyperos-control-center-compose.patch").read_text()
+          assert 'bug: "0"' in patch and 'brightness = { BrightnessSlider() }' in patch
+          assert 'brightnessVisible = viewModel.isBrightnessSliderVisible' in patch and "brightnessContent" not in patch
+          props = Path("magisk/camellia-hyperos3-module/system.prop").read_text()
+          assert "dalvik.vm.heapgrowthlimit=192m" in props and "dalvik.vm.heapsize=512m" in props
+          print("PASS: SDK36 overlay manifests, Compose patch handoff, and 4GB Dalvik profile")
+          PY
+          ! grep -RniE 'beryl|MiuiHome.apk|miui-framework.jar|miui-services.jar' launcher overlays/hyperos3-rro magisk/camellia-hyperos3-module
+          git diff --check
+
+  idmap2-verify:
+    name: Stage 2E - Map prebuilt target resources with idmap2
+    needs: [rro-build-api36, extract-prebuilt-targets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27.0"
+      - uses: android-actions/setup-android@v3
+      - name: Install API 36 emulator and tools
+        run: |
+          set -euo pipefail
+          sdkmanager --licenses <<< "$(printf 'y\\n%.0s' {1..20})" >/dev/null
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
+      - uses: actions/download-artifact@v4
+        with:
+          name: camellia-rro-apks-api36
+          path: ${{ runner.temp }}/rro-apks
+      - uses: actions/download-artifact@v4
+        with:
+          name: camellia-lineage-23.2-prebuilt-targets
+          path: ${{ runner.temp }}/target-apks
+      - name: Boot emulator with KVM when available and assert mapped resources
+        run: |
+          set -euo pipefail
+          echo "no" | avdmanager create avd --name camellia-idmap-api36 --package "system-images;android-36;google_apis;x86_64" --device pixel_2 --force
+          ACCEL=off; if [ -e /dev/kvm ]; then ACCEL=on; fi
+          echo "KVM acceleration: $ACCEL"
+          emulator -avd camellia-idmap-api36 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel "$ACCEL" > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 600 adb wait-for-device
+          for attempt in $(seq 1 120); do BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')"; [ "$BOOTED" = "1" ] && break; sleep 5; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1"
+          TARGET="$RUNNER_TEMP/target-apks"; RRO="$RUNNER_TEMP/rro-apks"
+          mkdir -p "$RUNNER_TEMP/idmap-results/verified-overlays"
+          for app in SystemUI Settings; do
+            if [ "$app" = SystemUI ]; then OVERLAY=SystemUIOverlayCamellia; else OVERLAY=SettingsOverlayCamellia; fi
+            adb push "$TARGET/$app.apk" "/data/local/tmp/$app.apk"
+            adb push "$RRO/$OVERLAY/$OVERLAY.apk" "/data/local/tmp/$OVERLAY.apk"
+            adb shell idmap2 create --target-apk-path "/data/local/tmp/$app.apk" --overlay-apk-path "/data/local/tmp/$OVERLAY.apk" --idmap-path "/data/local/tmp/$app.idmap" --policy vendor
+            adb shell idmap2 dump --idmap-path "/data/local/tmp/$app.idmap" | tee "$RUNNER_TEMP/idmap-results/$app.idmap.txt"
+            grep -Eq '0x7f[0-9a-f]{6} ->' "$RUNNER_TEMP/idmap-results/$app.idmap.txt"
+            COUNT="$(grep -Eoc '0x7f[0-9a-f]{6} ->' "$RUNNER_TEMP/idmap-results/$app.idmap.txt")"
+            test "$COUNT" -gt 0
+            echo "$app mapped resource entries: $COUNT" | tee -a "$RUNNER_TEMP/idmap-results/IDMAP2-MAPPED-COUNTS.txt"
+            adb pull "/data/local/tmp/$app.idmap" "$RUNNER_TEMP/idmap-results/$app.idmap"
+            cp "$RRO/$OVERLAY/$OVERLAY.apk" "$RUNNER_TEMP/idmap-results/verified-overlays/$OVERLAY.apk"
+          done
+          cp "$TARGET/TARGET-INFO.txt" "$RUNNER_TEMP/idmap-results/"
+          cp "$TARGET/PARTITION-FREE-SPACE.txt" "$RUNNER_TEMP/idmap-results/"
+          cat "$RUNNER_TEMP/idmap-results/IDMAP2-MAPPED-COUNTS.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: camellia-rro-readiness-review
-          path: rro-readiness/RESULT.txt
+          name: camellia-idmap2-verified-rro-api36
+          path: ${{ runner.temp }}/idmap-results/
+          if-no-files-found: error
+          retention-days: 14
+
+  package-magisk-module:
+    name: Stage 2F - Package verified overlays and launcher into Magisk ZIP
+    needs: [rro-build-api36, launcher-build, extract-prebuilt-targets, idmap2-verify]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: camellia-idmap2-verified-rro-api36
+          path: ${{ runner.temp }}/idmap2
+      - uses: actions/download-artifact@v4
+        with:
+          name: camellia-hyperos-launcher-api36
+          path: ${{ runner.temp }}/launcher
+      - name: Assemble reversible module and checksum
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/camellia-hyperos3-magisk"
+          mkdir -p "$ROOT/system/product/overlay" "$ROOT/system/product/priv-app/MIUIOneUILauncher"
+          cp "$RUNNER_TEMP/idmap2/verified-overlays/SystemUIOverlayCamellia.apk" "$ROOT/system/product/overlay/"
+          cp "$RUNNER_TEMP/idmap2/verified-overlays/SettingsOverlayCamellia.apk" "$ROOT/system/product/overlay/"
+          APK="$(find "$RUNNER_TEMP/launcher" -type f -name app-debug.apk -print -quit)"; test -s "$APK"
+          cp "$APK" "$ROOT/system/product/priv-app/MIUIOneUILauncher/MIUIOneUILauncher.apk"
+          cp magisk/camellia-hyperos3-module/module.prop "$ROOT/module.prop"
+          cp magisk/camellia-hyperos3-module/system.prop "$ROOT/system.prop"
+          cp magisk/camellia-hyperos3-module/README.md "$ROOT/README.md"
+          cp "$RUNNER_TEMP/idmap2/IDMAP2-MAPPED-COUNTS.txt" "$ROOT/idmap2-mapped-counts.txt"
+          (cd "$ROOT" && zip -r "$RUNNER_TEMP/Camellia-HyperOS3-Magisk-v0.2.zip" .)
+          unzip -l "$RUNNER_TEMP/Camellia-HyperOS3-Magisk-v0.2.zip"
+          sha256sum "$RUNNER_TEMP/Camellia-HyperOS3-Magisk-v0.2.zip" | tee "$RUNNER_TEMP/Camellia-HyperOS3-Magisk-v0.2.zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camellia-hyperos3-magisk-module-v0.2
+          path: |
+            ${{ runner.temp }}/Camellia-HyperOS3-Magisk-v0.2.zip
+            ${{ runner.temp }}/Camellia-HyperOS3-Magisk-v0.2.zip.sha256
+          if-no-files-found: error
           retention-days: 14

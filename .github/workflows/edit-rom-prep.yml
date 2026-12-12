@@ -1,5 +1,9 @@
 name: LineageOS 23.2 Inspect & Prep
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
     inputs:

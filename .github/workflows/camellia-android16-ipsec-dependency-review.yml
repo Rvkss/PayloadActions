@@ -1,4 +1,8 @@
 name: Camellia Android 16 ipsec_mon dependency closure review
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 # No proprietary binaries are uploaded. This resolves source-side providers and init/policy references only.
 
 on:

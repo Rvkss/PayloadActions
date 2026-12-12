@@ -1,14 +1,12 @@
 name: Camellia India ipsec_mon focused stock review
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 # Narrow follow-up: captures only the exact stock ipsec_mon ELF/init evidence missing from Run 31's artifact.
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - hyperos3-camellia-integration-carryforward
-    paths:
-      - ".github/workflows/camellia-ipsec-stock-review.yml"
-      - "tools/capture-camellia-ipsec-stock-review.py"
 
 permissions:
   contents: read

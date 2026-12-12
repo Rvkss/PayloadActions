@@ -1,20 +1,12 @@
 name: Camellia UI source overlay validation
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 # Includes OFF-by-default camellia HyperOS Compose Control Center patch validation.
 on:
-  push:
-    branches: [hyperos3-camellia-integration-carryforward]
-    paths:
-      - '.github/workflows/camellia-ui-source-overlay-validation.yml'
-      - 'hyperos3-camellia/local_manifests/camellia-ui.xml'
-      - 'hyperos3-camellia/patches/0004-systemui-vendor-overlayable-ui-style.patch'
-      - 'hyperos3-camellia/patches/0005-settings-vendor-overlayable-ui-style.patch'
-      - 'hyperos3-camellia/patches/0006-camellia-hyperos-style-rro-resources.patch'
-      - 'hyperos3-camellia/patches/0007-camellia-hyperos-control-center-compose.patch'
-      - 'overlays/hyperos3-rro/SystemUIOverlayCamellia/**'
-      - 'overlays/hyperos3-rro/SettingsOverlayCamellia/**'
-      - 'launcher/**'
-      - 'magisk/camellia-hyperos3-module/**'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

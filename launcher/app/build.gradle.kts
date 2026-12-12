@@ -5,14 +5,15 @@ plugins {
 
 android {
     namespace = "com.rvkss.miuioneui"
-    compileSdk = 35
+    compileSdk = 36
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "com.rvkss.miuioneui"
         minSdk = 26
         targetSdk = 35
-        versionCode = 23
-        versionName = "2.3-hyperos-style"
+        versionCode = 24
+        versionName = "2.4-hyperos3-style"
     }
 
     buildFeatures { buildConfig = true }

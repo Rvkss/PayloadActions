@@ -1,6 +1,10 @@
 
 name: Extract Redmi Note 10T 5G Stock Images
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
 

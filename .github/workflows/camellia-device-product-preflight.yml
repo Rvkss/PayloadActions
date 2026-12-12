@@ -1,11 +1,11 @@
 name: Camellia exact product and 4GB preflight
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 on:
-  push:
-    branches: [hyperos3-camellia-integration-carryforward]
-    paths:
-      - '.github/workflows/camellia-device-product-preflight.yml'
-      - 'hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
