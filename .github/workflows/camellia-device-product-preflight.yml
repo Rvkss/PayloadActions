@@ -37,6 +37,14 @@ jobs:
           grep -Fq 'phone-xhdpi-4096-dalvik-heap.mk' device.mk
           ! grep -Fq 'phone-xhdpi-6144-dalvik-heap.mk' device.mk
           echo 'PASS: 4GB heap profile patch applies cleanly to the pinned device tree.'
+      - name: Verify the AOSP 4GB heap profile exists
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/LineageOS/android_frameworks_native/lineage-23.2/build/phone-xhdpi-4096-dalvik-heap.mk -o "$RUNNER_TEMP/phone-xhdpi-4096-dalvik-heap.mk"
+          grep -Fq '4GB phone' "$RUNNER_TEMP/phone-xhdpi-4096-dalvik-heap.mk"
+          grep -Fq 'dalvik.vm.heapgrowthlimit?=192m' "$RUNNER_TEMP/phone-xhdpi-4096-dalvik-heap.mk"
+          grep -Fq 'dalvik.vm.heapsize?=512m' "$RUNNER_TEMP/phone-xhdpi-4096-dalvik-heap.mk"
+          echo 'PASS: pinned LineageOS 23.2 branch contains the intended AOSP 4GB heap profile.'
       - name: Assert India product identity remains gated
         run: |
           set -euo pipefail
