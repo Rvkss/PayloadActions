@@ -55,14 +55,21 @@ Treat HyperOS 3 as a donor for framework/UI and selected system applications onl
 6. Build a flashable test package only after the source merge passes static checks.
 7. Test boot, telephony/IMS, Jio VoLTE/5G, Wi-Fi, Bluetooth, camera, fingerprint, audio, display, sensors, encryption and OTA/sideload behavior on the exact M2103K19I handset.
 
-## Current blockers and execution status
+## Completed inspection work and current blockers
 
-- The HyperOS 3.1 India donor URL and published MD5 are now pinned in the donor-inspection workflow. This is a declared checksum, not yet a runtime verification: the workflow must complete successfully before the downloaded archive can be called verified.
-- Both the LineageOS base-inspection workflow and the HyperOS donor-inspection workflow are prepared, but their extraction artifacts have not yet been reviewed. A workflow file existing in the repository is not evidence that its job has run.
-- The base preparation workflow only inventories/extracts the Android 16 base; it does not merge HyperOS components or compile a ROM.
-- A GitHub Actions Ubuntu runner is not automatically a suitable full Android build host. Build RAM, disk, time limits and artifact quotas must be measured before attempting a full source build.
-- The India M2103K19I handset still needs real-device validation. Do not label the result fully tested based on M2103K19C reports.
+The earlier HyperOS integration workbench run completed the read-only ROM inspection stage. The recorded results are:
+- LineageOS 23.2 / Android 16 camellia base extracted; approximately 9,082 files inventoried.
+- HyperOS 3.1 / Android 16 beryl donor extracted; approximately 6,518 files inventoried.
+- Eight logical partitions identified and audited.
+- APK/framework comparison, dependency checks, permissions audit, signer digest/signature verification, manifest validation, and extraction audit tooling completed.
+- The earlier Actions run passed 26 project checks. Recorded comparison findings included MIUI-specific framework dependencies, 133 vendor API references, 900 missing native dependency references, 114 architecture mismatches, four zero-byte APKs, and 739 non-executable resource entries. These are donor compatibility findings, not a statement that all donor APKs are usable.
+- Prior workbench commits recorded in the project history include `e50f3a0` and `176d4ea`; the detailed inspection outputs and later workbench commits must be used as the source of truth before repeating extraction.
 
+The inspection workflows added later on `main` are supplemental reproducibility workflows, not evidence that extraction had never happened. Do not rerun or repeat the completed extraction merely because those newer workflow artifacts have not yet been reviewed.
+
+Remaining work starts after inspection: reconcile the completed partition/APK audit outputs into one compatibility matrix; classify donor components into portable, patch-required, device-bound, and reject; then begin controlled integration of selected framework/resources and apps. No merged ROM has been compiled or validated on the India M2103K19I handset. Full build, boot, telephony/IMS, Jio VoLTE/5G, Wi-Fi, Bluetooth, camera, fingerprint, audio, display, sensors, encryption and OTA/sideload testing remain pending.
+
+The India M2103K19I SKU remains untested upstream; M2103K19C reports do not establish India-device compatibility.
 ## Safety rule
 
 Do not flash an experimental build on the daily-use phone. First produce and inspect complete artifacts, checksums, partition-size checks, recovery/fastboot restore instructions, and a test matrix. Never relock the bootloader on an unofficial/test-key build.
