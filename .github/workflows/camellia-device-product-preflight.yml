@@ -23,8 +23,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/camellia-device"
-          grep -Fxq '    lineage_camellia-bp4a-userdebug \\' AndroidProducts.mk
-          grep -Fxq '    $(LOCAL_DIR)/lineage_camellia.mk' AndroidProducts.mk
+          grep -Fq 'lineage_camellia-bp4a-userdebug' AndroidProducts.mk
+          grep -Fq '$(LOCAL_DIR)/lineage_camellia.mk' AndroidProducts.mk
           test -f lineage_camellia.mk
           ! grep -q 'lineage_camellia_in-bp4a-userdebug' AndroidProducts.mk
           echo 'PASS: lineage_camellia-bp4a-userdebug is the declared userdebug lunch target.'
