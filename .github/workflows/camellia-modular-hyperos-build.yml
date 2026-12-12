@@ -290,8 +290,16 @@ jobs:
       - name: Boot emulator with KVM when available and assert mapped resources
         run: |
           set -euo pipefail
-          echo "no" | avdmanager create avd --name camellia-idmap-api36 --package "system-images;android-36;google_apis;x86_64" --device pixel_2 --force
-          ACCEL=off; if [ -e /dev/kvm ]; then ACCEL=auto; fi
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\\n' | avdmanager create avd --name camellia-idmap-api36 --package "system-images;android-36;google_apis;x86_64" --device pixel_2 --force
+          test -s "$ANDROID_AVD_HOME/camellia-idmap-api36.ini"
+          emulator -list-avds | grep -Fxq camellia-idmap-api36
+          ACCEL=off
+          if [ -e /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm
+            ACCEL=on
+          fi
           echo "Emulator acceleration: $ACCEL"
           adb start-server
           emulator -avd camellia-idmap-api36 -no-window -no-audio -no-boot-anim -no-snapshot -no-snapshot-load -no-snapshot-save -no-metrics -wipe-data -gpu swiftshader -accel "$ACCEL" -memory 2048 -cores 2 -verbose > "$RUNNER_TEMP/emulator.log" 2>&1 &
