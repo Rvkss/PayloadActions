@@ -24,6 +24,9 @@
            remote="aosp" revision="refs/tags/android-12.1.0_r27"
            clone-depth="1" />
 
+  <!-- Freeze the resolved LineageOS 23.2 target policy revision used by the SELinux gate. -->
+  <extend-project name="LineageOS/android_system_sepolicy" path="system/sepolicy" revision="885cc500f6078a766d1f6def5ce4c06c55841773" />
+
   <!-- Pin every shared project patched by the six-patch integration pass.
        Revisions are from successful disposable source sync run 48826772033. -->
   <extend-project name="LineageOS/android_packages_modules_Bluetooth" path="packages/modules/Bluetooth" revision="52cfc06f1464df726c11b47b7ad764ebc5b8f0bf" />
