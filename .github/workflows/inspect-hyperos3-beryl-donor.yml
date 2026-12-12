@@ -2,6 +2,11 @@ name: Inspect HyperOS 3.1 India donor (beryl)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - hyperos3-camellia-next-stage
+    paths:
+      - ".github/workflows/inspect-hyperos3-beryl-donor.yml"
 
 permissions:
   contents: read
@@ -15,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y curl unzip jq file erofs-utils xz-utils android-sdk-libsparse-utils
+          sudo apt-get install -y curl unzip file erofs-utils xz-utils android-sdk-libsparse-utils
 
       - name: Resolve pinned HyperOS donor
         id: donor
@@ -43,23 +48,26 @@ jobs:
           test -s payload.bin
           df -h .
 
-      - name: Download payload-dumper-go
+      - name: Download pinned payload-dumper-go 2.1.0
         run: |
           set -euo pipefail
-          URL=$(curl -fsSL https://api.github.com/repos/ssut/payload-dumper-go/releases/latest \
-            | jq -er '.assets[] | select(.name | test("linux_amd64\\.tar\\.gz$")) | .browser_download_url' | head -n1)
-          test -n "$URL"
-          curl -fL --retry 3 "$URL" -o pd.tar.gz
-          tar -xzf pd.tar.gz payload-dumper-go
-          chmod +x payload-dumper-go
-          sha256sum payload-dumper-go | tee payload-dumper-go-sha256.txt
+          URL="https://github.com/ssut/payload-dumper-go/releases/download/2.1.0/payload-dumper-go_2.1.0_linux_amd64.tar.gz"
+          curl -fL --retry 4 "$URL" -o payload-dumper-go.tar.gz
+          echo "bbbb53a71955c69272afdef7bc7e83a1bb1770f453d0c21dcaf61a3ba0463c11  payload-dumper-go.tar.gz" | sha256sum -c -
+          mkdir -p payload-dumper-bin
+          tar -xzf payload-dumper-go.tar.gz -C payload-dumper-bin
+          DUMPER="$(find payload-dumper-bin -type f -name 'payload-dumper-go' -print -quit)"
+          test -n "$DUMPER"
+          chmod +x "$DUMPER"
+          cp "$DUMPER" ./payload-dumper-go
+          sha256sum payload-dumper-go.tar.gz payload-dumper-go | tee payload-dumper-checksums.txt
 
       - name: Inventory donor payload partitions
         run: |
           set -euo pipefail
           ./payload-dumper-go -l payload.bin | tee donor-payload-partitions.txt
 
-      - name: Extract only portable framework candidate partitions
+      - name: Extract only framework candidate partitions
         run: |
           set -euo pipefail
           mkdir -p donor-out
@@ -84,16 +92,16 @@ jobs:
           rm -f payload.bin
           df -h .
 
-      - name: Upload donor inspection bundle
+      - name: Upload donor partition analysis bundle
         uses: actions/upload-artifact@v4
         with:
-          name: hyperos3-beryl-india-donor-inspection
+          name: hyperos3-beryl-india-donor-partitions
           path: |
             donor-zip-file-list.txt
             donor-payload-partitions.txt
             donor-out/
             donor-filesystem-report.txt
             donor-image-sha256.txt
-            payload-dumper-go-sha256.txt
+            payload-dumper-checksums.txt
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
