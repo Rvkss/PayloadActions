@@ -214,3 +214,15 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - Run 32 confirms the static India-stock facts, not Android 16 integration readiness. Linker namespace closure, full init lifecycle, compiled target policy, selected IMS/ePDG requirement and Jio runtime tests remain outstanding. Do not add ipsec_mon yet.
 - The audit tooling validation runs for the latest documentation commits passed (Runs 48926874314, 48926881781 and 48926925130). These validate audit scripts/docs, not ROM integration or build.
 - No further India stock extraction is needed unless source firmware or audit logic changes.
+
+
+## Run 94 continuation update — 2026-12-12
+
+- Current integration branch: `hyperos3-camellia-integration-carryforward`; checkpoint/report: `CHECKPOINT_2026-12-12_CARRYFORWARD.md` and `RUN94_INDIA_BLOB_SELECTOR_PRODUCT_PREFLIGHT_2026-12-12.md`.
+- Exact upstream product/lunch preflight passed: run 48939126500. The only declared userdebug lunch target is `lineage_camellia-bp4a-userdebug`; the 4GB Dalvik patch applies to pinned device tree revision b66891910372565684035903164a1aadb916cd69. Product makefile still identifies Global M2103K19C/TKSMIXM; India identity is not fixed.
+- India proprietary list preflight passed: run 48939450262. Exactly 1,280 entries are derived from the pinned upstream Global list with only 8 audited India connectivity firmware SHA1 overrides and 3 audio source/destination remaps. Guarded selector patch compiles and only opts in when `CAMELLIA_INDIA_BLOBS=1`.
+- extract-utils is now pinned to `44e3b07397a339c2721c637e40cb73159c78ad46`; source confirms output root `vendor/xiaomi/camellia/proprietary` and required selector APIs.
+- Hardened `tools/camellia-integration.sh`: exact proprietary output path required; 1,280-entry list validated before selector application; all 8 regional firmware hashes checked before build; generic `vendor/xiaomi` acceptance removed; extract-utils revision asserted.
+- Static integration bundle run 48939600244 passed, including shell syntax, both patch formats, seven pinned manifest extensions, India blob gates, and identifier-minimal read-only capture helpers.
+- Partial source sync run 48939566441 is still IN_PROGRESS at this status update, syncing the newly pinned extract-utils project with the selected Android 16 sources. Do not duplicate; inspect its artifact after completion.
+- None of this is a full Android 16 source sync, ROM compile, flashable ZIP, handset test, or flash. Exact India blob extraction has not run. Build remains blocked by host capacity (at least 64 GiB RAM and 400 GiB free disk required).
