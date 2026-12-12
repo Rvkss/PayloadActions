@@ -37,5 +37,6 @@ index 0000000..0000000 100755
 
  if __name__ == "__main__":
      utils = ExtractUtils.device(module)
+     utils.run()
 -- 
 2.43.0
