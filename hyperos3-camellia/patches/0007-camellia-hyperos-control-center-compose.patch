@@ -13,7 +13,7 @@ coordination remain owned by QSFragmentCompose.
 
 ---
  packages/SystemUI/aconfig/systemui.aconfig        |  6 ++++++
- .../qs/composefragment/QSFragmentCompose.kt       | 87 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ .../qs/composefragment/QSFragmentCompose.kt       | 99 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
  2 files changed, 105 insertions(+), 10 deletions(-)
 
 diff --git a/packages/SystemUI/aconfig/systemui.aconfig b/packages/SystemUI/aconfig/systemui.aconfig
@@ -80,7 +80,7 @@ index 000000000000..000000000000 100644
 +                                )
 +                            }
                          }
-@@ -1578,5 +1590,92 @@ fun QuickSettingsLayout(
+@@ -1581,1 +1593,88 @@ private object ResIdTags {
      }
  }
  
