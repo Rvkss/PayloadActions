@@ -1,0 +1,78 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Camellia HyperOS 3 Integration <rom-build@local.invalid>
+Date: Sat, 12 Dec 2026 00:00:00 +0000
+Subject: [PATCH] camellia: add India M2103K19I Android 16 product variant
+
+Keep the shared camellia product for other SKUs. Add a separate India
+product target so M2103K19I does not inherit the Global/C model and
+Android 13 TKSMIXM BuildDesc/Fingerprint overrides.
+
+Let the Android 16 build generate the system/product fingerprint. Preserve
+the exact India stock vendor fingerprint (Android 12 vendor partition) and
+product mod-device identity for the India variant only.
+
+This is a source candidate. Validate generated partition build.prop from a
+real Android 16 build before release; do not treat this patch as runtime
+or certification proof.
+
+---
+ device/xiaomi/camellia/AndroidProducts.mk |  7 ++++++-
+ device/xiaomi/camellia/lineage_camellia_in.mk | 25 +++++++++++++++++++++++++
+ 2 files changed, 31 insertions(+), 1 deletion(-)
+
+diff --git a/device/xiaomi/camellia/AndroidProducts.mk b/device/xiaomi/camellia/AndroidProducts.mk
+index 0000000..0000000 100644
+--- a/device/xiaomi/camellia/AndroidProducts.mk
++++ b/device/xiaomi/camellia/AndroidProducts.mk
+@@ -8,10 +8,16 @@
+ 
+ PRODUCT_MAKEFILES := \
+-    $(LOCAL_DIR)/lineage_camellia.mk
++    $(LOCAL_DIR)/lineage_camellia.mk \
++    $(LOCAL_DIR)/lineage_camellia_in.mk
+ 
+ COMMON_LUNCH_CHOICES := \
+     lineage_camellia-bp4a-user \
+     lineage_camellia-bp4a-userdebug \
+-    lineage_camellia-bp4a-eng
++    lineage_camellia-bp4a-eng \
++    lineage_camellia_in-bp4a-user \
++    lineage_camellia_in-bp4a-userdebug \
++    lineage_camellia_in-bp4a-eng
+diff --git a/device/xiaomi/camellia/lineage_camellia_in.mk b/device/xiaomi/camellia/lineage_camellia_in.mk
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/device/xiaomi/camellia/lineage_camellia_in.mk
+@@ -0,0 +1,25 @@
++#
++# Copyright (C) 2026 The LineageOS Project
++# SPDX-License-Identifier: Apache-2.0
++#
++
++# Inherit the common camellia hardware/product configuration first.
++$(call inherit-product, device/xiaomi/camellia/lineage_camellia.mk)
++
++# India retail identity. Hardware remains the shared camellia MT6833 target.
++PRODUCT_NAME := lineage_camellia_in
++PRODUCT_DEVICE := camellia
++PRODUCT_MANUFACTURER := Xiaomi
++PRODUCT_BRAND := Redmi
++PRODUCT_MODEL := M2103K19I
++
++# The shared product inherited Global/C Android 13 BuildDesc/Fingerprint.
++# Remove those exact literals and let Android 16 generate system/product
++# build identity. Keep the inherited DeviceProduct=camellia override.
++PRODUCT_BUILD_PROP_OVERRIDES := $(subst BuildDesc="camellia-user 13 TP1A.220624.014 V14.0.6.0.TKSMIXM release-keys",,$(PRODUCT_BUILD_PROP_OVERRIDES))
++PRODUCT_BUILD_PROP_OVERRIDES := $(subst BuildFingerprint=Redmi/camellia/camellia:13/TP1A.220624.014/V14.0.6.0.TKSMIXM:user/release-keys,,$(PRODUCT_BUILD_PROP_OVERRIDES))
++PRODUCT_BUILD_PROP_OVERRIDES := $(strip $(PRODUCT_BUILD_PROP_OVERRIDES))
++
++# Preserve the India stock partition's regional product identity.
++PRODUCT_PRODUCT_PROPERTIES += ro.product.mod_device=camellia_in_global
++
++# Preserve the exact India stock vendor partition fingerprint; do not replace
++# it with the Android 16 system/product fingerprint.
++PRODUCT_VENDOR_PROPERTIES += ro.vendor.build.fingerprint=Redmi/camellia/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys
++
+-- 
+2.43.0
