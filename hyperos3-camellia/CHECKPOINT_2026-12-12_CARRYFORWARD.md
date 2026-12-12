@@ -364,3 +364,10 @@ No wholesale merge, rebase, force-update or branch deletion was performed.
 1. Obtain the live Run 96 identity-capture output and exact stock India `vendor/build.prop`; resolve the vendor fingerprint mismatch without guessing.
 2. Keep the vendor fingerprint reconciliation BLOCKED until both evidence sources and the generated Android 16 vendor build.prop agree.
 3. Only after a clean vanilla India boot, prepare and review ZRAM/LKMD PSI tuning and compile/verify clean-room RROs with AAPT2/idmap2. Do not flash the daily handset.
+
+
+## Incidental workflow triggered by the script change
+
+- The script path also matches the existing partial-source-sync workflow trigger. It automatically started run `48943827973` (#53) from the script update.
+- Latest poll: still `IN_PROGRESS` at `Sync selected projects`; patch application has not started and no artifact exists yet.
+- This run is separate from the already completed historical run `48940705447` (#50) and is not used as evidence for the requested static patch validation. No full ROM build is involved.
