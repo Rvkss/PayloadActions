@@ -32,8 +32,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/camellia-device"
-          git apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
-          git apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+          git apply --check -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+          git apply -p4 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
           grep -Fq 'phone-xhdpi-4096-dalvik-heap.mk' device.mk
           ! grep -Fq 'phone-xhdpi-6144-dalvik-heap.mk' device.mk
           echo 'PASS: 4GB heap profile patch applies cleanly to the pinned device tree.'
