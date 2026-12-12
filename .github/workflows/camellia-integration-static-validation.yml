@@ -28,6 +28,10 @@ jobs:
           manifest = ET.parse(root/'hyperos3-camellia/local_manifests/camellia.xml').getroot()
           projects = manifest.findall('project')
           assert len(projects) == 8, f'expected 8 pinned projects, got {len(projects)}'
+extends = manifest.findall('extend-project')
+assert len(extends) == 6, f'expected 6 pinned shared-project revisions, got {len(extends)}'
+for p in extends:
+    assert re.fullmatch(r'[0-9a-f]{40}', p.attrib.get('revision','')), p.attrib
           paths = [p.attrib['path'] for p in projects]
           assert len(paths) == len(set(paths)), 'duplicate manifest paths'
           for p in projects:
@@ -46,7 +50,7 @@ jobs:
           missing = [x for x in required if x not in script]
           assert not missing, f'integration script missing contract items: {missing}'
           assert '67108864' in script and '419430400' in script, '64GiB/400GiB host gate missing'
-          print(f'PASS: {len(projects)} pinned projects, unique paths, six patch contracts and 4GB profile')
+          print(f'PASS: {len(projects)} manifest projects + {len(extends)} pinned shared revisions, unique paths, six patch contracts and 4GB profile')
           PY
       - name: Validate workflow YAML syntax
         run: ruby -e "require 'yaml'; YAML.load_file('.github/workflows/camellia-partial-source-sync.yml'); YAML.load_file('.github/workflows/camellia-integration-static-validation.yml'); puts 'PASS: workflow YAML parsed'"
