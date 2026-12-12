@@ -307,3 +307,60 @@ No wholesale merge, rebase, force-update or branch deletion was performed.
 - Integrated branch workbench run `48940744506`, job `150524829909` — SUCCESS; 4GB and India product patch application checks passed in the disposable device-tree checkout.
 - Carry-forward partial selected-project source sync run `48940705447` remained IN_PROGRESS at the latest poll. It has not produced an artifact yet; its sync step is still active. Do not mark it complete until job/artifact results are inspected.
 - The vendor fingerprint conflict remains BLOCKED; the new helper captures both `ro.vendor.build.fingerprint` and `ro.product.vendor.build.fingerprint` so the next device capture can resolve runtime-vs-stock partition identity without guessing.
+
+
+# Run 97 — Independent audit fixes and partial-sync reconciliation — 2026-12-12
+
+## Requested script corrections
+
+1. **Device patch strip-level contract made explicit.**
+   - Re-read the actual `tools/camellia-integration.sh` at carry-forward commit `1a0d5dde666153c6aa71a5ae4e76a3debb7f1106`.
+   - Important source discrepancy: that checked-in version was already invoking `git apply` from the Android source root `$TOP`, not from `$TOP/device/xiaomi/camellia`. Therefore the correct strip level for its headers `a/device/xiaomi/camellia/...` is `-p1`; `-p4` would only be correct if the command ran with the device-tree directory as its working directory.
+   - Replaced three separate implicit-strip-level blocks with one idempotent `apply_device_patch()` helper. It uses `git -C "$TOP" apply --check -p1`, `git -C "$TOP" apply -p1`, and reverse-apply checks with the same `-p1` root-relative contract for patches 0001, 0002 and 0003.
+   - Script commit: `0e470c95e427e8bf7cc3687380ce76b93103061e`; final script blob after explanatory comment: `2a7020222aba143583afd1f6a89d4061bb28c44c`.
+
+2. **Duplicate India mod-device assertion removed.**
+   - The consecutive duplicate `grep -Fq 'ro.product.mod_device=camellia_in_global'` in `build_tree()` is now a single explicit assertion.
+
+3. **Whitespace validation loop aligned with pinned project assertions.**
+   - The `git diff --check` loop now checks all seven projects asserted by `assert_revision`: Bluetooth, Wi-Fi, frameworks/av, FMRadio, hardware/lineage/interfaces, hardware/interfaces and tools/extract-utils.
+   - This includes the previously omitted `hardware/lineage/interfaces` and `tools/extract-utils`.
+
+## Static validation and actual patch application
+
+- Extended the existing `.github/workflows/camellia-integration-static-validation.yml`; no new workflow was added.
+- The workflow now checks the three device patches against the exact pinned upstream device-tree revision `b66891910372565684035903164a1aadb916cd69`, placed under the same Android source-root path `device/xiaomi/camellia` used by the integration script.
+- CI executes `git apply --check -p1`, applies each patch in order, reverse-checks all three with `-p1`, and runs `git diff --check`. It also asserts the script's single mod-device guard, root-relative apply helper and equality between the revision-asserted projects and the diff-check list.
+- First test run `48943746306` (#53) failed because the initial CI fixture cloned the device-tree repository at its own root, while the patches intentionally carry full Android-source-root paths. This was a test-fixture path error; the script itself was not executed against that incorrect root. The fixture was corrected to nest the clone at `android-source/device/xiaomi/camellia`.
+- Corrected validation run `48943827932` (#56), job `150534839553` — **SUCCESS**. All workflow steps passed. The job log confirms 0001, 0002 and 0003 each passed apply-check, application and reverse-apply check at `-p1`; the script-invariant check, manifest checks, India fingerprint safety gate, regional firmware gate and capture-helper checks also passed. No artifact is expected from this validation workflow.
+- Workflow content is retained at blob `f013c539a714c70c46cd847ac08ab54eec31c045`; the final workflow cleanup removed a duplicate fixture `mkdir` line without changing the tested workflow content.
+
+## Run 48940705447 — final result and artifact
+
+- Partial source sync run `48940705447` (#52) is now **SUCCESS**, job `150524703721`.
+- Selected-project `repo sync` succeeded, including `tools/extract-utils` at pinned revision `44e3b07397a339c2721c637e40cb73159c78ad46`.
+- Job log confirms the 4GB heap patch (0001) passed apply-check and was applied; the India product identity candidate (0002) passed apply-check and was applied; six shared Bluetooth/Wi-Fi/Codec2/FMRadio/sensors patches were applied; the selected patch projects passed the workflow's `git diff --check` loop. The run's existing workflow did not apply patch 0003; the corrected static validation run above verifies 0003 separately.
+- Artifact: `camellia-partial-source-integration-review`, ID `16601934950`, GitHub digest `sha256:c227bc9736acf67007dbe9c91a46fc3f6a363f20e9b18bc0500bc882f1dd93ad`.
+- Downloaded artifact ZIP SHA-256 independently computed as `c227bc9736acf67007dbe9c91a46fc3f6a363f20e9b18bc0500bc882f1dd93ad` — exact match.
+- Artifact contents: `applied-patches.txt` (six shared patches) and `source-sync-revisions.txt` (15 pinned project revisions). It is a small evidence bundle, not a source archive or ROM.
+- Run link: https://github.com/Rvkss/PayloadActions/actions/runs/48940705447
+- Artifact download expires 2026-12-26 06:20:59 UTC.
+
+## Optional clutter check
+
+- Root `edit-rom-prep.yml.txt` and `.github/workflows/edit-rom-prep.yml.txt` are byte-identical (same blob SHA `de6590daf2be2781b14d9010a3fec8102714958f`).
+- Both end in `.txt`, so GitHub Actions does not treat the copy under `.github/workflows/` as an active workflow. They are legacy/inert drafts; left untouched rather than deleting optional files during the requested bug-fix pass.
+
+## Safety state — unchanged
+
+- `INDIA_VENDOR_FINGERPRINT_RECONCILIATION_2026-12-12.md` remains `STATUS: BLOCKED`. No vendor fingerprint is hardcoded or approved. Wait for the actual live Run 96 identity-capture output and reconcile it against exact stock `V14.0.6.0.TKSINXM` `vendor/build.prop` and the captured `ro.vendor.build.fingerprint` / `ro.product.vendor.build.fingerprint`.
+- Keep camellia stock kernel, boot/recovery, DTBO, vendor, modem, firmware and HAL stack untouched. Do not transplant any beryl hardware partitions or binaries. Stock DTBO MD5 remains `69f38af3796c4b8512eef0aa8910eaeb`.
+- HyperOS 3 work remains limited to future static resources and clean-room Android 16 RROs after a vanilla India `lineage_camellia_in-bp4a-userdebug` build boots cleanly.
+- 0001 only changes Dalvik heap selection; it does not implement 4GB ZRAM/LMKD tuning. ZRAM/PSI tuning remains a reviewed post-vanilla-boot candidate, not an applied patch.
+- No full Android build, flashable ZIP, device boot, Jio VoLTE/5G test or handset flash occurred in these runs. No flashing or bootloader relocking is authorized.
+
+## Next exact action
+
+1. Obtain the live Run 96 identity-capture output and exact stock India `vendor/build.prop`; resolve the vendor fingerprint mismatch without guessing.
+2. Keep the vendor fingerprint reconciliation BLOCKED until both evidence sources and the generated Android 16 vendor build.prop agree.
+3. Only after a clean vanilla India boot, prepare and review ZRAM/LKMD PSI tuning and compile/verify clean-room RROs with AAPT2/idmap2. Do not flash the daily handset.
