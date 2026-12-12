@@ -58,3 +58,30 @@ Updated: 2026-12-12
 5. Retrieve the focused India ipsec_mon workflow artifact; reconcile stock init, SELinux and native providers with Android 16 camellia vendor/IMS/RIL.
 6. Build a package-level allowlist only after reviewing candidate APK signer, manifest, SDK, ABI, permissions, shared libraries, framework classes and native dependency closure.
 7. No full ROM build until a host meeting the recorded RAM/disk gate is available. No device flash until exact India SKU, partition, AVB, recovery and radio/IMS gates pass.
+
+
+## Follow-up continuation — target archive verification hardening
+
+- Rechecked all six known camellia project branches, the latest visible commit list, the compatibility matrix and the prior checkpoint before making changes.
+- Inspected the separate `hyperos3-camellia-port` source workspace and its actual Python tooling:
+  - `hyperos3-camellia/tools/audit_rom_inputs.py`
+  - `hyperos3-camellia/tools/rom_inventory.py`
+  - `hyperos3-camellia/tools/compare_inventories.py`
+  - `hyperos3-camellia/COMPATIBILITY_MATRIX.md`
+  - `hyperos3-camellia/README.md`
+- Found a safety gap in `audit_rom_inputs.py`: it calculated and reported the target ZIP SHA-256 but did not compare it with the pinned Android 16 target digest; it also did not stop when target `payload.bin` was absent.
+- Fixed the read-only audit script to compare against the pinned target SHA-256 `01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af`, record `expected_sha256` and `checksum_ok`, and fail closed on target checksum mismatch or missing `payload.bin`. Existing donor fastboot TGZ MD5 check remains separate and unchanged.
+- Source commit on `hyperos3-camellia-port`: `546514d14da22c4359fed8b3d60283eda718b769`.
+- GitHub Actions push run triggered by this tool change: run ID `48942913062`, run number `286`; job `checks` completed with conclusion `success`. Steps verified successful: checkout, Python setup, compile audit and port-policy tools, and project tests. No artifact was produced by this run. This is a tooling/test result only, not a ROM build.
+- The separate project health-check workflow exists on main and schedules daily, but its latest run was not identified. The push run above is the actual run associated with the audit-tool change.
+- Re-read of the port README confirms the India stock archive is the correct firmware audit source and the beryl fastboot TGZ is separate from the beryl recovery OTA ZIP used by the other workflow.
+- No ROM extraction, integration, full Android build, device flash or handset test was performed in this continuation.
+
+## Current next tasks
+1. Retrieve original run-82 / Run 31 artifacts and exact eight India-vs-Global firmware paths/hashes; connector still lacks repository-wide workflow-run listing and no historical run IDs have been established.
+2. Retrieve the prepared 4 GB Dalvik patch source and review exact diff before applying it to a separate work branch.
+3. Extend inventory coverage for APEX, VINTF, init, SELinux, permissions, linker namespaces and HAL service declarations only after reviewing existing tests and schema compatibility.
+4. Pin payload-dumper-go to an immutable release and verified checksum in both inspection workflows; current workflow captures its binary hash per run but selects moving latest.
+5. Retrieve the focused India `ipsec_mon` workflow artifact and reconcile its ELF/init/SELinux/native dependency report with camellia IMS/RIL.
+6. Build a package-level allowlist from exact APK metadata, signer, ABI, native dependency closure, framework API and permission evidence. No framework/UI direct replacement yet.
+7. No full source build until the 64 GiB RAM / 400 GiB disk host gate is met; no flash until exact India SKU, partition, AVB, recovery, IMS and radio gates pass.
