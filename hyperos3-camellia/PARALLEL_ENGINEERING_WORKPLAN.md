@@ -41,3 +41,12 @@ Integrate selected HyperOS 3 user-facing components into the Android 16 LineageO
 - **NOT TESTED**: requires the physical M2103K19I handset or Jio SIM.
 
 A workflow being green means its stated automation succeeded; it does not prove ROM compatibility or device functionality.
+
+
+## Release-gate hardening batch (2026-12-12)
+
+- Hardened the automated release gate so it cannot pass on static extraction inventories or unverified device-test claims alone.
+- Explicit gates now require selected-component review, framework/service dependency closure, signer/permission approval, overlay policy/resource validation, native dependency closure, reproducible build completion, exact-device boot PASS and tested recovery/stock restore.
+- Unit tests prove that missing integration evidence and unresolved India blob paths remain BLOCKED. Only a complete explicit evidence fixture can produce PASS.
+- CI Run 215 passed after the code and tests were both committed. This confirms audit-tool correctness, not ROM compatibility.
+- Next parallel batch: inspect the India stock source for `ipsec_mon`, its init rc and mdota/ATCI files against the pinned camellia device tree; separately produce a minimal target-native feature shortlist that avoids donor framework dependencies. Exact handset/Jio tests and full Android source build remain externally blocked.
