@@ -108,3 +108,13 @@ Before starting new analysis, the existing integration-workbench history and art
 5. **Build/release:** still blocked pending completed static integration and a qualified host; no server spend yet.
 
 Status remains: no full source sync, no HyperOS integration build, no flashable ZIP, no device flash, no Jio runtime PASS.
+
+
+## Parallel batch update — 2026-12-12 (Run 35 + API/linker source review)
+
+- Rechecked latest port branch and previous audit run before starting; ROM audit tooling run 48928002961 completed SUCCESS.
+- Reused the already-extracted India stock Run 31/32 audit outputs; no firmware extraction was repeated.
+- Added `RUN35_INDIA_IMS_IPSEC_STARTUP_CHAIN_REVIEW_2026-12-12.md`. It records the exact India-stock ipsec_mon binary/rc hashes, the existing netutils_wrapper-to-ipsec_mon SELinux netlink relationship, and the limits of the available startup-chain evidence. The retained candidate index does not prove a direct IMS/ePDG service consumer; do not import ipsec_mon yet.
+- Added workflow `.github/workflows/camellia-parallel-android16-review.yml` and started Run 48929682681. It syncs pinned Android 16 framework, telephony, Settings/Launcher, connectivity, linkerconfig, init, sepolicy and bionic source projects in parallel with the already-completed IMS source review. Its purpose is API/provider ownership and linkerconfig-generator input mapping; it cannot produce the generated product linker namespace or prove binary loading without a full build.
+- Current parallel queues: (a) Android 16 framework/Binder API and linker source review — RUNNING; (b) India IMS/IPsec dependency and stock startup-chain review — static pass recorded, direct consumer still unresolved; (c) app signer/permission/framework review — prior static evidence retained, all donor APKs still blocked; (d) India SKU/kernel and eight firmware delta gates — unchanged and preserved; (e) build/release — blocked pending static closure and qualified host.
+- No proprietary binaries copied, no donor hardware stack imported, no kernel/vendor/modem/RSC changes, no full ROM compile, no flashable ZIP, no device flash or Jio runtime PASS.
