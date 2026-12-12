@@ -39,19 +39,21 @@ jobs:
       - name: Validate device patches against pinned upstream tree
         run: |
           set -euo pipefail
-          DEVICE_TREE="$RUNNER_TEMP/camellia-device-tree"
+          SOURCE_ROOT="$RUNNER_TEMP/android-source"
+          DEVICE_TREE="$SOURCE_ROOT/device/xiaomi/camellia"
           DEVICE_REV=b66891910372565684035903164a1aadb916cd69
+          mkdir -p "$SOURCE_ROOT/device/xiaomi"
           git clone --filter=blob:none --no-checkout https://github.com/cristidclxvi/android_device_xiaomi_camellia.git "$DEVICE_TREE"
           git -C "$DEVICE_TREE" fetch --depth 1 origin "$DEVICE_REV"
           git -C "$DEVICE_TREE" checkout --detach "$DEVICE_REV"
           for patch in 0001-camellia-4gb-dalvik-heap.patch 0002-camellia-india-product-identity.patch 0003-camellia-india-extraction-switch.patch; do
             file="$GITHUB_WORKSPACE/hyperos3-camellia/patches/$patch"
-            echo "Checking root-relative patch paths with -p1: $patch"
-            git -C "$DEVICE_TREE" apply --check -p1 "$file"
-            git -C "$DEVICE_TREE" apply -p1 "$file"
+            echo "Checking Android-source-root paths with explicit -p1: $patch"
+            git -C "$SOURCE_ROOT" apply --check -p1 "$file"
+            git -C "$SOURCE_ROOT" apply -p1 "$file"
           done
           for patch in 0001-camellia-4gb-dalvik-heap.patch 0002-camellia-india-product-identity.patch 0003-camellia-india-extraction-switch.patch; do
-            git -C "$DEVICE_TREE" apply --reverse --check -p1 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/$patch"
+            git -C "$SOURCE_ROOT" apply --reverse --check -p1 "$GITHUB_WORKSPACE/hyperos3-camellia/patches/$patch"
           done
           git -C "$DEVICE_TREE" diff --check
           echo "PASS: all three device-tree patches apply cleanly and reverse-check at the pinned upstream revision."
