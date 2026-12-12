@@ -32,5 +32,6 @@
   <extend-project name="LineageOS/android_packages_apps_FMRadio" path="packages/apps/FMRadio" revision="04898d4503ca755be7fa12022cc84a00968aee45" />
   <extend-project name="LineageOS/android_hardware_lineage_interfaces" path="hardware/lineage/interfaces" revision="805d25348106e8cc6f378c0b153789f3cf8da667" />
   <extend-project name="LineageOS/android_hardware_interfaces" path="hardware/interfaces" revision="82c9b52a80f1a7bd9cd6797d52d586334bfa6a0d" />
+  <extend-project name="LineageOS/android_tools_extract-utils" path="tools/extract-utils" revision="44e3b07397a339c2721c637e40cb73159c78ad46" />
 
 </manifest>
