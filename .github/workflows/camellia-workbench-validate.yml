@@ -61,10 +61,11 @@ jobs:
           grep -q 'CAMELLIA_INDIA_BLOBS' "$RUNNER_TEMP/camellia-device/extract-files.py"
       - name: Verify India product lunch target
         run: |
-          grep -q 'lineage_camellia-bp4a-userdebug' "$RUNNER_TEMP/camellia-device/AndroidProducts.mk"
-          grep -q 'lineage_camellia_in-bp4a-userdebug' "$RUNNER_TEMP/camellia-device/AndroidProducts.mk"
-          grep -q 'PRODUCT_MODEL := M2103K19I' "$RUNNER_TEMP/camellia-device/lineage_camellia_in.mk"
-          grep -q 'ro.vendor.build.fingerprint=.*TKSINXM' "$RUNNER_TEMP/camellia-device/lineage_camellia_in.mk"
+          grep -Fq 'lineage_camellia-bp4a-userdebug' "$RUNNER_TEMP/camellia-device/AndroidProducts.mk"
+          grep -Fq 'lineage_camellia_in-bp4a-userdebug' "$RUNNER_TEMP/camellia-device/AndroidProducts.mk"
+          grep -Fq 'PRODUCT_MODEL := M2103K19I' "$RUNNER_TEMP/camellia-device/lineage_camellia_in.mk"
+          grep -Fq 'ro.vendor.build.fingerprint=' "$RUNNER_TEMP/camellia-device/lineage_camellia_in.mk"
+          grep -Fq 'V14.0.6.0.TKSINXM:user/release-keys' "$RUNNER_TEMP/camellia-device/lineage_camellia_in.mk"
       - name: Verify AOSP 4GB heap profile exists
         run: |
           curl -fsSL https://raw.githubusercontent.com/LineageOS/android_frameworks_native/lineage-23.2/build/phone-xhdpi-4096-dalvik-heap.mk | grep -q '4GB phone'
