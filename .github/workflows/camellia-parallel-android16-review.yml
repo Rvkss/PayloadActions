@@ -74,7 +74,7 @@ jobs:
             grep -RniE 'namespace|visible|search.paths|permitted.paths|vendor.*(available|namespace)|system.*namespace|linkerconfig' system/linkerconfig system/core device/xiaomi/camellia 2>/dev/null | head -1200 || true
             echo
             echo '## Linker configuration templates and target vendor library declarations'
-            find device/xiaomi/camellia system/linkerconfig system/core -type f -print0 2>/dev/null | xargs -0 grep -nEi 'vendor/lib64|vendor_available|libforkexecwrap|libifcutils_mtk|namespace.default|namespace.vndk' 2>/dev/null | head -700 || true
+            while IFS= read -r -d '' f; do grep -nEi 'vendor/lib64|vendor_available|libforkexecwrap|libifcutils_mtk|namespace.default|namespace.vndk' "$f" 2>/dev/null || true; done < <(find device/xiaomi/camellia system/linkerconfig system/core -type f -print0) | head -700
             echo
             echo '## Limits and next gates'
             echo '- This is source ownership and linkerconfig-generator input review, not a generated /linkerconfig/ld.config.txt.'
