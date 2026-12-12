@@ -295,3 +295,10 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - Found no explicit India-only `camellian_in_defconfig` in the enumerated set. GL vs IN_EEA differs in 16 entries, including ZRAM writeback, log buffer, VOW dual-mic, USB NCM and EROFS/appended-DTB settings.
 - Kept upstream GL config unchanged pending exact stock India config evidence. See `INDIA_SKU_KERNEL_DEFCONFIG_COMPARISON_2026-12-12.md`.
 - No kernel build or flash performed.
+
+
+### 2026-12-12 — Reproducible kernel defconfig tooling
+- Added `tools/kernel_defconfig_compare.py` plus unit tests for parsing Kconfig enabled/disabled symbols and reporting static diffs.
+- GitHub Actions tooling checks passed (runs 48921611306, 48921614911 and 48921661005).
+- The tool deliberately does not resolve Kconfig defaults/dependencies or select/approve a kernel config.
+- Corrected extraction run 93 remains in progress at component inventory/comparison; no overlay artifact is available yet.
