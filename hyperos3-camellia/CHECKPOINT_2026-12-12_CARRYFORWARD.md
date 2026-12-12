@@ -726,3 +726,14 @@ Safety: no phone flash, bootloader relock, donor hardware binary transplant, gue
 - Existing SystemUI/Settings source-review result remains source-level only; no overlay compile/idmap/runtime evidence. Existing Run 43/93 and all explicitly listed completed audits were not repeated. No new workflow was created or dispatched.
 - No paid host provisioned; no policy, proprietary manifest, ipsec_mon, kernel, DTBO, vendor, modem or firmware changes; no flashing or bootloader relock.
 - Next resume point unchanged: obtain a qualified host (>=64 GiB RAM and 400–500 GiB fast SSD, without paid provisioning absent approval), full-sync LineageOS 23.2 using this manifest, verify all three pinned project HEADs, run the existing gate only, and archive full logs plus exact SHAs. Until then, preserve all blockers and do only non-redundant safe source-level work.
+
+
+## Continuation verification — 2026-12-12 (handoff from 8afbcf9)
+
+- Searched the repository for the only active branch name and found exactly one matching branch: `hyperos3-camellia-integration-carryforward`.
+- Compared supplied HEAD `8afbcf9a9b051289742cdd9530d00f6977cff8a9` with the active branch. GitHub reports `identical`, 0 ahead / 0 behind; no branch switch, merge, or force update.
+- Re-fetched this checkpoint; blob SHA matched `1444e31b4eb3be604c0de92bfd2a7c7969b104f1` before this update.
+- Re-fetched `hyperos3-camellia/local_manifests/camellia.xml` and `tools/camellia-sepolicy-gate.sh`. The manifest and gate agree on the frozen revisions: camellia device tree `b66891910372565684035903164a1aadb916cd69`, MediaTek vendor sepolicy `b1c50f4903504168e7bd0e32b44c72d139d38d09`, and system/sepolicy `885cc500f6078a766d1f6def5ce4c06c55841773`.
+- No qualified Linux host (minimum 64 GiB RAM and 400–500 GB fast SSD) or full LineageOS 23.2 source checkout is available through this session. Consequently, no full source sync, host-side project HEAD verification, or actual `m sepolicy`/neverallow compile was run. Gate remains PREPARED / NOT EXECUTED; compile remains BLOCKED / NOT RUN, not PASS.
+- No paid host provisioned; no new workflow or redundant static audit dispatched; no completed audit repeated. No policy rules, proprietary manifest, ipsec_mon binary/init, kernel, DTBO, vendor, modem, or firmware changed. No flashing or bootloader relock.
+- Current status and resume point are unchanged: when a qualified host is available, full-sync LineageOS 23.2 using the pinned manifest, verify all three project HEADs, run the existing gate only, and archive the full log, exact SHAs, and result. Until then, preserve all blockers and do not represent compile or build as passed.
