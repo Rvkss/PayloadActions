@@ -199,7 +199,7 @@ jobs:
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           echo "AVDMANAGER=$AVDMANAGER" >> "$GITHUB_ENV"
           sudo apt-get update
-          sudo apt-get install -y e2fsprogs
+          sudo apt-get install -y e2fsprogs protobuf-compiler
           df -h /
       - name: Download and verify pinned camellia Android 16 release
         run: |
@@ -222,7 +222,7 @@ jobs:
           BT="$ANDROID_HOME/build-tools/36.0.0"
           OUT="$RUNNER_TEMP/camellia-idmap-inputs"
           mkdir -p "$OUT"
-          for part in system system_ext product; do
+          for part in system system_ext product vendor; do
             IMG="$RUNNER_TEMP/camellia-target-partitions/$part.img"
             [ -f "$IMG" ] || continue
             if file "$IMG" | grep -qi "Android sparse image"; then
@@ -239,6 +239,10 @@ jobs:
             else
               echo "Unsupported partition filesystem: $part: $FTYPE" >&2
               exit 1
+            fi
+            if [ -f "$MNT/etc/aconfig_flags.pb" ]; then
+              mkdir -p "$OUT/aconfig"
+              cp "$MNT/etc/aconfig_flags.pb" "$OUT/aconfig/$part-aconfig_flags.pb"
             fi
             if [ ! -f "$OUT/SystemUI.apk" ]; then
               SYS="$(find "$MNT" -type f -name SystemUI.apk -print -quit)"
@@ -258,6 +262,17 @@ jobs:
           test -s "$OUT/SystemUI.apk"
           test -s "$OUT/Settings.apk"
           sha256sum "$OUT/SystemUI.apk" "$OUT/Settings.apk" | tee "$OUT/TARGET_APK_SHA256SUMS"
+          curl --fail --location \
+            "https://raw.githubusercontent.com/LineageOS/android_build/e5aaa62172df0f321e68133fa30f42316376bfe8/tools/aconfig/aconfig_protos/protos/aconfig.proto" \
+            --output "$OUT/aconfig.proto"
+          for PB in "$OUT"/aconfig/*-aconfig_flags.pb; do
+            [ -s "$PB" ] || continue
+            protoc --proto_path="$OUT" --decode=android.aconfig.parsed_flags "$OUT/aconfig.proto" \
+              < "$PB" > "$PB.txt"
+          done
+          {
+            grep -H -A8 -B2 -E 'name: "qs_ui_refactor(_compose_fragment)?"' "$OUT"/aconfig/*.txt || true
+          } | tee "$OUT/QS-ACONFIG-FLAGS.txt"
       - uses: actions/download-artifact@v4
         with:
           name: camellia-hyperos-style-rro-apks
@@ -309,6 +324,7 @@ jobs:
             echo "Target device-tree revision: b66891910372565684035903164a1aadb916cd69"
             echo "Pinned frameworks/base revision as of 2026-12-08: 9267ac4a5fd7a2480466c486f956b5c1698b147d"
             echo "Pinned Settings revision as of 2026-12-08: 252409ee930c9f002fe63f7abc339cb61897e63a"
+            echo "QS flag values: decoded from target image partition aconfig_flags.pb files; no /data runtime override is included in an OTA image."
             echo "idmap2 execution: Android 16 API 36 emulator, vendor policy supplied explicitly"
             echo "This validates target resource mapping and vendor overlayable policy; it does not test OverlayManager placement or handset runtime activation."
           } | tee "$TARGET/IDMAP2-VALIDATION.txt"
