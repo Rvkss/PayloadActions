@@ -8,6 +8,7 @@ TOP="$(pwd -P)"
 REPORT="${SEPOLICY_GATE_REPORT:-$TOP/camellia-sepolicy-gate.txt}"
 EXPECTED_DEVICE_TREE="b66891910372565684035903164a1aadb916cd69"
 EXPECTED_VENDOR_SEPOLICY="b1c50f4903504168e7bd0e32b44c72d139d38d09"
+EXPECTED_SYSTEM_SEPOLICY="885cc500f6078a766d1f6def5ce4c06c55841773"
 PRODUCT="lineage_camellia_in-bp4a-userdebug"
 FAILED=0
 
@@ -41,12 +42,9 @@ actual_vendor_policy="$(git -C "$TOP/device/mediatek/sepolicy_vndr" rev-parse HE
 [[ "$actual_vendor_policy" == "$EXPECTED_VENDOR_SEPOLICY" ]] && pass "MediaTek vendor sepolicy pinned revision" || fail "vendor sepolicy revision mismatch: expected $EXPECTED_VENDOR_SEPOLICY got ${actual_vendor_policy:-MISSING}"
 
 actual_system_policy="$(git -C "$TOP/system/sepolicy" rev-parse HEAD 2>/dev/null || true)"
-if [[ -z "${SYSTEM_SEPOLICY_SHA:-}" ]]; then
-  fail "SYSTEM_SEPOLICY_SHA is not supplied; system/sepolicy was branch-tracked in the manifest, so capture and freeze its resolved SHA before claiming exact reproducibility (actual=$actual_system_policy)"
-elif [[ "$actual_system_policy" != "$SYSTEM_SEPOLICY_SHA" ]]; then
-  fail "system/sepolicy SHA mismatch: expected $SYSTEM_SEPOLICY_SHA got ${actual_system_policy:-MISSING}"
-else
-  pass "system/sepolicy exact resolved revision"
+[[ "$actual_system_policy" == "$EXPECTED_SYSTEM_SEPOLICY" ]] && pass "system/sepolicy pinned revision" || fail "system/sepolicy revision mismatch: expected $EXPECTED_SYSTEM_SEPOLICY got ${actual_system_policy:-MISSING}"
+if [[ -n "${SYSTEM_SEPOLICY_SHA:-}" && "$SYSTEM_SEPOLICY_SHA" != "$EXPECTED_SYSTEM_SEPOLICY" ]]; then
+  fail "supplied SYSTEM_SEPOLICY_SHA conflicts with manifest pin $EXPECTED_SYSTEM_SEPOLICY"
 fi
 
 section "Required build inputs"
