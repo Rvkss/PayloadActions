@@ -105,7 +105,18 @@ jobs:
       - name: Build and verify launcher APK
         run: |
           set -euo pipefail
-          gradle -p launcher --no-daemon :app:assembleDebug --stacktrace
+          BUILD_OK=0
+          for attempt in 1 2 3 4; do
+            echo "Launcher Gradle attempt $attempt/4"
+            if gradle -p launcher --no-daemon --max-workers=2 :app:assembleDebug --stacktrace; then
+              BUILD_OK=1
+              break
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              sleep "$((attempt * 20))"
+            fi
+          done
+          test "$BUILD_OK" = "1"
           APK="launcher/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
@@ -280,12 +291,118 @@ jobs:
         run: |
           set -euo pipefail
           echo "no" | avdmanager create avd --name camellia-idmap-api36 --package "system-images;android-36;google_apis;x86_64" --device pixel_2 --force
-          ACCEL=off; if [ -e /dev/kvm ]; then ACCEL=on; fi
-          echo "KVM acceleration: $ACCEL"
-          emulator -avd camellia-idmap-api36 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel "$ACCEL" > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 600 adb wait-for-device
-          for attempt in $(seq 1 120); do BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')"; [ "$BOOTED" = "1" ] && break; sleep 5; done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1"
+          ACCEL=off; if [ -e /dev/kvm ]; then ACCEL=auto; fi
+          echo "Emulator acceleration: $ACCEL"
+          adb start-server
+          emulator -avd camellia-idmap-api36 -no-window -no-audio -no-boot-anim -no-snapshot -no-snapshot-load -no-snapshot-save -no-metrics -wipe-data -gpu swiftshader -accel "$ACCEL" -memory 2048 -cores 2 -verbose > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          EMULATOR_PID=$!
+          DEVICE_READY=0
+          for attempt in $(seq 1 120); do
+            if adb devices | grep -qE '^emulator-[0-9]+[[:space:]]+device
+          TARGET="$RUNNER_TEMP/target-apks"; RRO="$RUNNER_TEMP/rro-apks"
+          mkdir -p "$RUNNER_TEMP/idmap-results/verified-overlays"
+          for app in SystemUI Settings; do
+            if [ "$app" = SystemUI ]; then OVERLAY=SystemUIOverlayCamellia; else OVERLAY=SettingsOverlayCamellia; fi
+            adb push "$TARGET/$app.apk" "/data/local/tmp/$app.apk"
+            adb push "$RRO/$OVERLAY/$OVERLAY.apk" "/data/local/tmp/$OVERLAY.apk"
+            adb shell idmap2 create --target-apk-path "/data/local/tmp/$app.apk" --overlay-apk-path "/data/local/tmp/$OVERLAY.apk" --idmap-path "/data/local/tmp/$app.idmap" --policy product
+            adb shell idmap2 dump --idmap-path "/data/local/tmp/$app.idmap" | tee "$RUNNER_TEMP/idmap-results/$app.idmap.txt"
+            grep -Eq '0x7f[0-9a-f]{6} ->' "$RUNNER_TEMP/idmap-results/$app.idmap.txt"
+            COUNT="$(grep -Eoc '0x7f[0-9a-f]{6} ->' "$RUNNER_TEMP/idmap-results/$app.idmap.txt")"
+            test "$COUNT" -gt 0
+            echo "$app mapped resource entries: $COUNT" | tee -a "$RUNNER_TEMP/idmap-results/IDMAP2-MAPPED-COUNTS.txt"
+            adb pull "/data/local/tmp/$app.idmap" "$RUNNER_TEMP/idmap-results/$app.idmap"
+            cp "$RRO/$OVERLAY/$OVERLAY.apk" "$RUNNER_TEMP/idmap-results/verified-overlays/$OVERLAY.apk"
+          done
+          cp "$TARGET/TARGET-INFO.txt" "$RUNNER_TEMP/idmap-results/"
+          cp "$TARGET/PARTITION-FREE-SPACE.txt" "$RUNNER_TEMP/idmap-results/"
+          cat "$RUNNER_TEMP/idmap-results/IDMAP2-MAPPED-COUNTS.txt"
+      - name: Preserve emulator diagnostics
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/emulator.log" ]; then
+            mkdir -p "$RUNNER_TEMP/emulator-diagnostics"
+            cp "$RUNNER_TEMP/emulator.log" "$RUNNER_TEMP/emulator-diagnostics/"
+            adb devices -l > "$RUNNER_TEMP/emulator-diagnostics/adb-devices.txt" 2>&1 || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: camellia-idmap2-verified-rro-api36
+          path: ${{ runner.temp }}/idmap-results/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: camellia-idmap-emulator-diagnostics
+          path: ${{ runner.temp }}/emulator-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  package-magisk-module:
+    name: Stage 2F - Package verified overlays and launcher into Magisk ZIP
+    needs: [rro-build-api36, launcher-build, extract-prebuilt-targets, idmap2-verify]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: camellia-idmap2-verified-rro-api36
+          path: ${{ runner.temp }}/idmap2
+      - uses: actions/download-artifact@v4
+        with:
+          name: camellia-hyperos-launcher-api36
+          path: ${{ runner.temp }}/launcher
+      - name: Assemble reversible module and checksum
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/camellia-hyperos3-magisk"
+          mkdir -p "$ROOT/system/product/overlay" "$ROOT/system/product/app/MIUIOneUILauncher"
+          cp "$RUNNER_TEMP/idmap2/verified-overlays/SystemUIOverlayCamellia.apk" "$ROOT/system/product/overlay/"
+          cp "$RUNNER_TEMP/idmap2/verified-overlays/SettingsOverlayCamellia.apk" "$ROOT/system/product/overlay/"
+          APK="$(find "$RUNNER_TEMP/launcher" -type f -name app-debug.apk -print -quit)"; test -s "$APK"
+          cp "$APK" "$ROOT/system/product/app/MIUIOneUILauncher/MIUIOneUILauncher.apk"
+          cp magisk/camellia-hyperos3-module/module.prop "$ROOT/module.prop"
+          cp magisk/camellia-hyperos3-module/system.prop "$ROOT/system.prop"
+          cp magisk/camellia-hyperos3-module/README.md "$ROOT/README.md"
+          cp "$RUNNER_TEMP/idmap2/IDMAP2-MAPPED-COUNTS.txt" "$ROOT/idmap2-mapped-counts.txt"
+          (cd "$ROOT" && zip -r "$RUNNER_TEMP/Camellia-HyperOS3-Magisk-v0.2.zip" .)
+          unzip -l "$RUNNER_TEMP/Camellia-HyperOS3-Magisk-v0.2.zip"
+          sha256sum "$RUNNER_TEMP/Camellia-HyperOS3-Magisk-v0.2.zip" | tee "$RUNNER_TEMP/Camellia-HyperOS3-Magisk-v0.2.zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camellia-hyperos3-magisk-module-v0.2
+          path: |
+            ${{ runner.temp }}/Camellia-HyperOS3-Magisk-v0.2.zip
+            ${{ runner.temp }}/Camellia-HyperOS3-Magisk-v0.2.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
+; then DEVICE_READY=1; break; fi
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "Emulator process exited before ADB became ready"
+              tail -n 120 "$RUNNER_TEMP/emulator.log"
+              exit 1
+            fi
+            sleep 5
+          done
+          if [ "$DEVICE_READY" != "1" ]; then
+            echo "Emulator did not register with ADB"
+            adb devices -l || true
+            tail -n 160 "$RUNNER_TEMP/emulator.log"
+            exit 1
+          fi
+          BOOTED=0
+          for attempt in $(seq 1 120); do
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" = "1" ]; then BOOTED=1; break; fi
+            sleep 5
+          done
+          if [ "$BOOTED" != "1" ]; then
+            echo "Emulator ADB connected but Android did not finish booting"
+            adb shell getprop || true
+            tail -n 160 "$RUNNER_TEMP/emulator.log"
+            exit 1
+          fi
           TARGET="$RUNNER_TEMP/target-apks"; RRO="$RUNNER_TEMP/rro-apks"
           mkdir -p "$RUNNER_TEMP/idmap-results/verified-overlays"
           for app in SystemUI Settings; do
