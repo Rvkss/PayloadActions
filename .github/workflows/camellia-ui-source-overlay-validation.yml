@@ -7,7 +7,8 @@ on:
       - 'hyperos3-camellia/patches/0004-systemui-vendor-overlayable-ui-style.patch'
       - 'hyperos3-camellia/patches/0005-settings-vendor-overlayable-ui-style.patch'
       - 'hyperos3-camellia/patches/0006-camellia-hyperos-style-rro-resources.patch'
-      - 'overlays/hyperos3-rro/**'
+      - 'overlays/hyperos3-rro/SystemUIOverlayCamellia/**'
+      - 'overlays/hyperos3-rro/SettingsOverlayCamellia/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -142,7 +143,6 @@ jobs:
             "$BT/apksigner" verify --verbose "$DEST/$module.apk"
             "$AAPT2" dump xmltree "$DEST/$module.apk" --file AndroidManifest.xml > "$DEST/manifest-tree.txt"
             sha256sum "$DEST/$module.apk" | tee "$DEST/SHA256SUMS"
-            rm -f "$DEST/unsigned.apk" "$DEST/aligned.apk" "$DEST/manifest-tree.txt"
           done
           grep -Fq "com.android.systemui" "$OUT/SystemUIOverlayCamellia/manifest-tree.txt"
           grep -Fq "CamelliaHyperOSStyleSystemUI" "$OUT/SystemUIOverlayCamellia/manifest-tree.txt"
