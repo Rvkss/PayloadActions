@@ -50,7 +50,7 @@ def audit(roots, proprietary_list=None):
                 continue
             rel = path.relative_to(root).as_posix()
             full_rel = f"{partition}/{rel}"
-            named = bool(NAME_RE.search(path.name))
+            named = bool(NAME_RE.search(rel))
             text_hits = []
             if path.suffix.lower() in TEXT_SUFFIXES and path.stat().st_size <= 4 * 1024 * 1024:
                 try:
