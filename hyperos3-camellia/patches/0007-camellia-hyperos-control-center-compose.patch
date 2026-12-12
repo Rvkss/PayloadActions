@@ -35,7 +35,7 @@ diff --git a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFra
 index 000000000000..000000000000 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
-@@ -54,5 +54,7 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
+@@ -52,5 +52,7 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
  import androidx.compose.foundation.verticalScroll
 +import androidx.compose.foundation.shape.RoundedCornerShape
  import androidx.compose.material3.MaterialTheme
