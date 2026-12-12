@@ -205,3 +205,12 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - Correction: the India stock audit contains MDOTA configuration paths. Their presence does not prove target need; no automatic import. ATCI remains excluded.
 - Focused workflow Run 32 (ID 48926229963) was already in progress before this artifact was inspected; it may complete, but Run 31 remains the authoritative evidence and no repeated extraction should be started after it.
 - Detailed report: `RUN31_INDIA_IPSEC_MON_ELF_INIT_REVIEW_2026-12-12.md`.
+
+
+## Focused India ipsec_mon stock review Run 32 — completed (2026-12-12)
+
+- Run 32 (ID 48926229963) completed successfully. It independently downloaded and MD5-verified the exact India MIUI V14.0.6.0.TKSINXM firmware, extracted vendor read-only, captured the ipsec_mon ELF DT_NEEDED list, exact init stanza and stock vendor SELinux references, and uploaded a text-only artifact (ID 16595444882; 11,075 bytes). No proprietary binary was uploaded.
+- Result matches the Run 31 artifact: AArch64 Android 31 PIE; DT_NEEDED `libcutils.so`, `liblog.so`, `libforkexecwrap.so`, `libifcutils_mtk.so`, `libc++.so`, `libc.so`, `libm.so`, `libdl.so`. Init service is class main, user system, groups net_admin/net_raw/system/misc, capabilities NET_ADMIN/NET_RAW.
+- Run 32 confirms the static India-stock facts, not Android 16 integration readiness. Linker namespace closure, full init lifecycle, compiled target policy, selected IMS/ePDG requirement and Jio runtime tests remain outstanding. Do not add ipsec_mon yet.
+- The audit tooling validation runs for the latest documentation commits passed (Runs 48926874314, 48926881781 and 48926925130). These validate audit scripts/docs, not ROM integration or build.
+- No further India stock extraction is needed unless source firmware or audit logic changes.
