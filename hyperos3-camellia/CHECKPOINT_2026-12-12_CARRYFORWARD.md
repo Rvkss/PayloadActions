@@ -465,3 +465,44 @@ No wholesale merge, rebase, force-update or branch deletion was performed.
 4. Update this checkpoint only with actual run/artifact evidence; keep all flash/build gates closed until a qualified build host and clean vanilla India Android 16 build/boot evidence exist.
 
 Safety unchanged: no phone flash, bootloader relock, kernel/DTBO/vendor/modem/firmware transplant, guessed fingerprint, or Jio network claim. Preserve stock camellia hardware stack and require explicit user approval before any handset flashing.
+
+## Resume recovery and no-repeat cross-report reconciliation — 2026-12-12
+
+### Current repository state
+- Sole active branch: `hyperos3-camellia-integration-carryforward`.
+- Before this checkpoint update, branch HEAD was `21d3cfa29cbfda6d71f5e2bdae0827ee2a12e344`; this checkpoint append creates the next commit.
+- No working-tree status is exposed by the GitHub API connector; local dirty/clean state is UNKNOWN. No source-tree build files were modified in this recovery.
+
+### Active workflow poll
+- Corrected focused IPsec review Run `48945396311` remains IN_PROGRESS; job `150539900761`; https://github.com/Rvkss/PayloadActions/actions/runs/48945396311.
+- On this poll: setup, checkout, tool installation and exact stock firmware download/verification all SUCCESS; stock vendor filesystem extraction IN_PROGRESS; text capture and artifact upload PENDING; no artifact exists yet.
+- Do not dispatch another copy. Next action is poll this exact run and inspect its artifact after completion.
+
+### Reused prior source-review evidence — do not repeat these audits
+- `RUN32_IPSEC_MON_SEPOLICY_REVIEW_2026-12-12.md` (blob `e310375ca20e056adaa2cd2824cfa2a60dc2721f`): target pinned MediaTek sepolicy already defines `ipsec_mon` domain/exec type, init transition, XFRM/key socket/network capabilities and file_context label; source policy wired through SEPolicy.mk. Daemon/init remain excluded pending exact dependency/runtime need.
+- `RUN33_ANDROID16_IPSEC_SOURCE_DEPENDENCY_REVIEW_2026-12-12.md` (blob `3eb4b5cff453fa808e552d974d993e57277892e7`): Android 16 source review Run `48927808347` SUCCESS; artifact `16595844234`, SHA-256 `6421972ab40d0c28906558557678c3fa894f9adce51c64366402145c16aa42c3`. Both vendor-local DT_NEEDED libraries `libforkexecwrap.so` and `libifcutils_mtk.so` already declared in target proprietary list. Android init vendor rc directory and class main lifecycle were already source-reviewed in Run 34; do not redo.
+- `RUN35_INDIA_IMS_IPSEC_STARTUP_CHAIN_REVIEW_2026-12-12.md` (blob `5065854ca4a300f3b9dfa372229d56e479ad97bb`): exact stock service stanza and policy relationship reviewed. No direct init/service call chain proves the selected IMS/ePDG implementation consumes ipsec_mon. Keep daemon and rc out of proprietary manifest until direct dependency, linker namespace and compiled policy gates close.
+- `RUN36_INDIA_SKU_RSC_UPSTREAM_COMPATIBILITY_REVIEW_2026-12-12.md` (blob `860f3e1f9703df20f2e7d1f8208d826e3c1e7dff`): India HWC=India + SKU=camellia libinit mapping, camelliain RSC, RAT profile and MD1/C2K settings align with handset evidence. Upstream maintainer testing is M2103K19C only; India handset runtime remains unvalidated. Preserve eight India-specific connectivity firmware differences.
+- `RUN38_INDIA_BUILD_FINGERPRINT_PRODUCT_VARIANT_REVIEW_2026-12-12.md` (blob `b8f8d4cb4aa8eff22269e995e7dcb22d1a10bd32`) and `RUN39_ANDROID16_PARTITION_FINGERPRINT_GENERATION_REVIEW_2026-12-12.md` (blob `e2a4da7412b15f7dc4e1c0e31a133115a1f4684b`): product fingerprint differs from vendor fingerprint; Android build generation uses partition-specific overrides before common fallback. A dedicated India product target is a proposal only; generated partition build.prop still must be inspected. Do not unify or hardcode the vendor fingerprint.
+- `RUN41_ANDROID16_API_LINKER_SOURCE_REVIEW_2026-12-12.md` (blob `01428af7159b971fafd96c331460106397073b4b`): source-only target sync and linkerconfig input review already succeeded (Run `48930872100`, artifact `16598168029`, SHA-256 `4ed417e1b0873c793ad60699061be7fed53e1d1becd59c5a1b81c1504cd78b75`). It did not generate the actual product linker config or resolve symbols. Reuse pinned revisions; do not resync them.
+- `ANDROID16_INDIA_IMS_STACK_CROSSCHECK_2026-12-12.md` (blob `c40453ab2e4ab93056be9c0d1cdf23b1d25beb9b`): MediaTek IMS APK/overlay integration already present at source level; India RSC matches stock; ATCI stays excluded; ipsec_mon remains absent from proprietary list; Jio remains NOT TESTED.
+- `BUILD_HOST_OPTIONS_2026-12-12.md` (blob `c6373d2db3ec9349f08165f07492d32d302f7850`): standard GitHub runner is under memory/disk requirements. Larger runner or cloud VM needs explicit spending approval; no VM has been provisioned. Do not attempt full ROM build on undersized runner.
+
+### Fingerprint evidence interpretation
+- Exact stock vendor/build.prop and handset Run 96 runtime vendor fingerprint mismatch is confirmed (see `INDIA_VENDOR_FINGERPRINT_RECONCILIATION_2026-12-12.md`). This does not itself establish a bug: Run 38/39 already distinguish product vs vendor partition identities and Android build property precedence. The exact runtime override/source chain still needs stock init/property source evidence and later generated Android 16 partition build.prop. Keep gate BLOCKED; do not rewrite fingerprint.
+- Stock vendor model `M2103K19C` versus handset product model `M2103K19I` is consistent with the documented shared SKU/product-vendor split; preserve dynamic India libinit mapping and verify generated partition values later.
+
+### Status after this recovery
+- COMPLETE: previous static validation, source-only Android 16 target sync at pinned revisions, source-level ipsec_mon SELinux/init lifecycle review, India HWC/SKU/RSC source review, product-vs-vendor fingerprint generation source review, MediaTek IMS source integration review, Run 96 handset identity capture, exact India stock firmware audit.
+- IN PROGRESS: corrected focused IPsec capture Run `48945396311` (no artifact yet).
+- BLOCKED: exact runtime fingerprint override attribution; ipsec_mon direct IMS/ePDG necessity and generated Android 16 linker namespace/symbol closure; full source/build due to no approved >=64GiB RAM/>=400GiB fast-storage build host; India exact-device runtime; vanilla boot; HyperOS integration; Jio IMS/VoLTE/5G.
+- NOT STARTED: full Android 16 build, flashable ZIP, device boot, release package.
+
+### Next exact resume sequence
+1. Poll Run `48945396311`; download/verify its artifact if successful. If it fails, inspect only the failing step and correct only that issue.
+2. Reuse existing Run 31 extracted audit and existing source-review artifacts to search the exact stock init/property source files for any vendor fingerprint/model property assignment; do not repeat firmware extraction or Run 96 capture.
+3. If no override is found in available evidence, record the precise unknown source and defer final resolution until a complete build tree or read-only handset property-source capture can answer it.
+4. Do not add ipsec_mon binary/rc until direct IMS/ePDG dependency, linker namespace closure and compiled sepolicy gates are proven.
+5. Continue only source/review tasks on current branch. Full build host provisioning is BLOCKED pending explicit user spending approval; no paid cloud resource may be created.
+
+Safety: no phone flash, bootloader relock, donor hardware binary transplant, guessed fingerprint, or unverified Jio claim. Preserve stock India kernel/vendor/modem/firmware/HAL/RSC and require explicit approval for any handset flashing.
