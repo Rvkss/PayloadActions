@@ -31,9 +31,6 @@ diff --git a/rro_overlays/SettingsOverlayCamellia/res/values/colors_hyperos.xml 
 new file mode 100644
 --- /dev/null
 +++ b/rro_overlays/SettingsOverlayCamellia/res/values/colors_hyperos.xml
-new file mode 100644
---- /dev/null
-+++ b/rro_overlays/SettingsOverlayCamellia/res/values/colors_hyperos.xml
 @@ -0,0 +1,11 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
