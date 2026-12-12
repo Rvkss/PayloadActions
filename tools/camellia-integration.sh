@@ -125,7 +125,7 @@ integrate_tree() {
 
   printf 'Deferred: bluetooth_mtk_sniff_subrating.patch (global feature disable); bluetooth_mtk_stray_command_response.patch (HCI assertion behavior); wifi_mtk_configurechip_quirk.patch (wrong shared layer); livedisplay_sysfs_se_value.patch (needs Soong config parameterization).\n'
   printf 'MANUAL STEP: after confirming the exact TKSINXM archive, run CAMELLIA_INDIA_BLOBS=1 python3 device/xiaomi/camellia/extract-files.py /absolute/path/to/extracted/TKSINXM --extract-factory.\n'
-  printf 'No blob extraction was performed by this script. The build command will refuse to proceed until all eight India firmware hashes pass.\n'
+  printf 'No blob extraction was performed by this script. The build command will refuse to proceed until all eleven India regional firmware/audio hashes pass.\n'
 }
 
 build_tree() {
