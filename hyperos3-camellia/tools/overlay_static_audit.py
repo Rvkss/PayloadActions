@@ -7,7 +7,10 @@ from pathlib import Path
 
 def run_dump(tool: str, mode: str, apk: Path) -> dict:
     try:
-        proc = subprocess.run([tool, "dump", mode, str(apk)], stdout=subprocess.PIPE,
+        args = [tool, "dump", mode, str(apk)]
+        if mode == "xmltree":
+            args.append("AndroidManifest.xml")
+        proc = subprocess.run(args, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                               errors="replace", timeout=90)
         return {"exit_code": proc.returncode, "output": proc.stdout[:120_000],
