@@ -1,5 +1,5 @@
 name: Camellia partial Android 16 source sync and integration
-# Sync device-side and selected shared projects; apply reversible fixes only in the disposable CI tree.
+# Sync selected Android 16 projects and validate India patches; never extract blobs in CI.
 
 on:
   push:
