@@ -6,6 +6,10 @@ TOP="${CAMELLIA_TOP:-$HOME/android/camellia}"
 MANIFEST="$ROOT/hyperos3-camellia/local_manifests/camellia.xml"
 HEAP_PATCH="$ROOT/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
 INDIA_PATCH="$ROOT/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
+EXTRACT_PATCH="$ROOT/hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch"
+INDIA_LIST="$ROOT/hyperos3-camellia/proprietary-files-india.txt"
+INDIA_LIST_VALIDATOR="$ROOT/tools/validate-camellia-india-proprietary-list.py"
+INDIA_BLOB_VERIFIER="$ROOT/tools/verify-camellia-india-connectivity-firmware.py"
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1 || die "Missing required command: $1"; }
@@ -19,7 +23,7 @@ preflight() {
   local mem_kb disk_kb
   mem_kb="$(awk '/MemTotal/ {print $2}' /proc/meminfo)"
   local disk_path="$TOP"
-  [[ -d "$disk_path" ]] || disk_path="$(dirname "$TOP")"
+  while [[ ! -d "$disk_path" ]]; do disk_path="$(dirname "$disk_path")"; done
   disk_kb="$(df -Pk "$disk_path" | awk 'NR==2 {print $4}')"
   printf 'Host: %s %s\n' "$(uname -s)" "$(uname -m)"
   printf 'RAM: %.1f GiB\n' "$(awk -v n="$mem_kb" 'BEGIN {print n/1048576}')"
@@ -29,6 +33,10 @@ preflight() {
   [[ -f "$MANIFEST" ]] || die "Pinned camellia local manifest missing: $MANIFEST"
   [[ -f "$HEAP_PATCH" ]] || die "4GB Dalvik patch missing: $HEAP_PATCH"
   [[ -f "$INDIA_PATCH" ]] || die "India product identity patch missing: $INDIA_PATCH"
+  [[ -f "$EXTRACT_PATCH" ]] || die "India extraction selector patch missing: $EXTRACT_PATCH"
+  [[ -f "$INDIA_LIST" ]] || die "India proprietary source list missing: $INDIA_LIST"
+  [[ -f "$INDIA_LIST_VALIDATOR" ]] || die "India list validator missing: $INDIA_LIST_VALIDATOR"
+  [[ -f "$INDIA_BLOB_VERIFIER" ]] || die "India firmware verifier missing: $INDIA_BLOB_VERIFIER"
   printf 'PRE-FLIGHT PASS: host meets the conservative build gate.\n'
 }
 
@@ -65,6 +73,16 @@ integrate_tree() {
   else
     printf 'India M2103K19I product target already present; skipping.\n'
   fi
+
+  if ! grep -q 'CAMELLIA_INDIA_BLOBS' "$target/extract-files.py"; then
+    (cd "$TOP" && git apply --check "$EXTRACT_PATCH") || die "India extraction selector patch does not match this pinned device tree."
+    (cd "$TOP" && git apply "$EXTRACT_PATCH")
+    printf 'Applied opt-in India proprietary-list selector.\n'
+  else
+    printf 'India extraction selector already present; skipping.\n'
+  fi
+  install -m 0644 "$INDIA_LIST" "$target/proprietary-files-india.txt"
+  python3 "$INDIA_LIST_VALIDATOR" --base "$target/proprietary-files.txt" --india "$target/proprietary-files-india.txt"
 
   assert_revision() {
     local project="$1" expected="$2" actual
@@ -106,8 +124,8 @@ integrate_tree() {
   done
 
   printf 'Deferred: bluetooth_mtk_sniff_subrating.patch (global feature disable); bluetooth_mtk_stray_command_response.patch (HCI assertion behavior); wifi_mtk_configurechip_quirk.patch (wrong shared layer); livedisplay_sysfs_se_value.patch (needs Soong config parameterization).\n'
-  printf 'STOP: extract proprietary India blobs from exact M2103K19I stock firmware/device using device/xiaomi/camellia/extract-files.py.\n'
-  printf 'STOP: confirm India HWC/SKU and exact stock fingerprints before identity changes/build.\n'
+  printf 'MANUAL STEP: after confirming the exact TKSINXM archive, run CAMELLIA_INDIA_BLOBS=1 python3 device/xiaomi/camellia/extract-files.py /absolute/path/to/extracted/TKSINXM --extract-factory.\n'
+  printf 'No blob extraction was performed by this script. The build command will refuse to proceed until all eight India firmware hashes pass.\n'
 }
 
 build_tree() {
@@ -116,6 +134,11 @@ build_tree() {
   grep -q 'phone-xhdpi-4096-dalvik-heap.mk' "$TOP/device/xiaomi/camellia/device.mk" || die "4GB Dalvik profile is not integrated; run integrate first."
   [[ -f "$TOP/device/xiaomi/camellia/lineage_camellia_in.mk" ]] || die "India M2103K19I product target is not integrated; run integrate first."
   grep -q 'lineage_camellia_in-bp4a-userdebug' "$TOP/device/xiaomi/camellia/AndroidProducts.mk" || die "India lunch target is missing."
+  [[ -f "$TOP/device/xiaomi/camellia/proprietary-files-india.txt" ]] || die "India blob source list is missing; run integrate first."
+  grep -q 'CAMELLIA_INDIA_BLOBS' "$TOP/device/xiaomi/camellia/extract-files.py" || die "India extraction selector is missing; run integrate first."
+  python3 "$INDIA_LIST_VALIDATOR" --base "$TOP/device/xiaomi/camellia/proprietary-files.txt" --india "$TOP/device/xiaomi/camellia/proprietary-files-india.txt"
+  [[ -d "$TOP/vendor/xiaomi/camellia/proprietary" ]] || die "India proprietary blobs are not extracted. Use the exact TKSINXM stock source with CAMELLIA_INDIA_BLOBS=1."
+  python3 "$INDIA_BLOB_VERIFIER" --root "$TOP/vendor/xiaomi/camellia/proprietary"
   for spec in \
     "packages/modules/Bluetooth bluetooth_a2dp_reconnect_after_profile_drop.patch" \
     "packages/modules/Wifi wifi_countrycode_chip_fallback.patch" \
@@ -126,7 +149,6 @@ build_tree() {
     read -r project patch_name <<< "$spec"
     git -C "$TOP/$project" apply --reverse --check -p1 "$TOP/device/xiaomi/camellia/patches/$patch_name" >/dev/null 2>&1 || die "Required patch is not applied: $patch_name"
   done
-  [[ -d "$TOP/vendor/xiaomi/camellia" || -d "$TOP/vendor/xiaomi" ]] || die "Vendor blobs missing. Extract from the exact India stock firmware/device first."
   cd "$TOP"
   source build/envsetup.sh
   lunch lineage_camellia_in-bp4a-userdebug
