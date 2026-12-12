@@ -41,7 +41,7 @@ jobs:
       - name: Verify extract-utils API and record pinned source
         run: |
           set -euo pipefail
-          curl -fsSL https://raw.githubusercontent.com/LineageOS/android_tools_extract-utils/lineage-23.2/extract_utils/module.py -o "$RUNNER_TEMP/extract-module.py"
+          curl -fsSL https://raw.githubusercontent.com/LineageOS/android_tools_extract-utils/44e3b07397a339c2721c637e40cb73159c78ad46/extract_utils/module.py -o "$RUNNER_TEMP/extract-module.py"
           grep -Fq 'skip_main_proprietary_file: bool = False' "$RUNNER_TEMP/extract-module.py"
           grep -Fq 'def add_proprietary_file(' "$RUNNER_TEMP/extract-module.py"
           echo 'PASS: LineageOS 23.2 extract-utils exposes both required APIs.'
