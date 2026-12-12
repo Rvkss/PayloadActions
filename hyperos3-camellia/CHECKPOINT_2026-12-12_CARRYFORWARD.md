@@ -76,3 +76,25 @@
 2. If the pinned sync run passes, retain its artifact and update this checkpoint with exact SHA/digest. Do not rerun unless inputs change.
 3. Review exact India product identity patch against pinned device tree and stock build.prop; keep un-applied until build-generated partition identity is verified.
 4. Continue boot/recovery/partition geometry and VINTF/HAL/SELinux/IPsec closure. Maintain the no-flash gate.
+
+
+## Latest CI update — 2026-12-12
+13. Static validation workflow was simplified after its first version failed due malformed heredoc indentation. The corrected workflow run `48938511175` completed **SUCCESS** (job `150517546095`). Passed:
+   - `bash -n tools/camellia-integration.sh`
+   - `git apply --stat` on the 4GB patch
+   - XML parsing and validation of 8 manifest projects + 6 pinned `extend-project` revisions
+   - checks that all six patch names and 4GB profile/host resource gates are wired into the script
+   - HTTP fetch checks for all six pinned upstream patch files
+   No ROM build was performed by this static workflow.
+14. Partial source sync run `48938146442` is confirmed fully SUCCESS, including artifact upload. Artifact `16601690485` was downloaded and inspected; its `applied-patches.txt` contains all six APPLIED entries. This run used the pre-extend-project manifest and is not the final pinned-revision proof.
+15. Pinned-manifest partial source sync run `48938402910` remains IN_PROGRESS. Checkout, repo install, and source initialization passed; selected source project sync is still running. Patch-application step has not started; no artifact yet. Do not duplicate it while active.
+16. The initial static workflow attempts `48938355109` and `48938401884` failed before creating a job due the first malformed workflow version. The corrected workflow run `48938511175` is the authoritative static-validation result and passed.
+
+## Current exact state
+- Carry-forward branch head after checkpoint: see GitHub branch history; branch comparison to port is diverged, 12 ahead / 2 behind, 8 changed paths.
+- Static integration-bundle validation: PASS (run `48938511175`).
+- Disposable partial source sync and six patch application: PASS (run `48938146442`, artifact `16601690485`).
+- Six shared projects are now explicitly pinned in local manifest; second sync run `48938402910` is the pending proof for the pinned revision set.
+- Exact India identity capture scripts are committed but not run on the phone.
+- Product identity patch `0002-camellia-india-product-identity.patch` remains reviewed-only and not carried into the integration branch.
+- No full source tree, exact India blob extraction, real build, ZIP, or handset test exists. No flashing authorized.
