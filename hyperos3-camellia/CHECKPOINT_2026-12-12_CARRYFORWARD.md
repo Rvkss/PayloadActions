@@ -226,3 +226,9 @@ This is a source/metadata integration checkpoint only. It does not extract propr
 3. Only after a qualified host and exact source, run India blob extraction with explicit `CAMELLIA_INDIA_BLOBS=1`; verify all eight regional hashes and the full 1,280-entry extraction output.
 4. Resolve India product/fingerprint, boot/recovery/DTB/AVB and check_vintf/SELinux/linker/IMS gates before a real build.
 5. No flash until a bootable image is built and tested on an expendable exact M2103K19I with a proven recovery/stock-restore path.
+
+
+## Follow-up verification — AOSP heap source and extraction output path
+- Exact product/4GB preflight was extended and passed: run 48939736751, job 150521512076. It confirmed the pinned LineageOS 23.2 branch contains `phone-xhdpi-4096-dalvik-heap.mk` with the 4GB profile values (heap growth limit 192m; heap size 512m).
+- Reviewed pinned extract-utils source `44e3b07397a339c2721c637e40cb73159c78ad46`: `ExtractUtilsModule("camellia","xiaomi")` resolves vendor path `vendor/xiaomi/camellia`, and the default proprietary subpath is `proprietary`. This confirms the verifier/build gate root `vendor/xiaomi/camellia/proprietary` matches extract-utils path construction.
+- Partial source sync run 48939566441 remains IN_PROGRESS at this update; selected project sync has not completed, so no artifact or six-patch result is yet available.
