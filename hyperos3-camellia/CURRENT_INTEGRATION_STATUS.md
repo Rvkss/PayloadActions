@@ -238,3 +238,12 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - India manifest preflight extended with an AST-based cross-check between the eight SHA1 overrides in the proprietary-list validator and the eight expected hashes in the post-extraction firmware verifier.
 - Run 48939797783, job 150521710246 — SUCCESS. All 8 path/hash pairs matched exactly; the 1,280-entry derivation, selector patch, pinned extract-utils API and Python compile checks also passed.
 - Partial source sync run 48939566441 remains IN_PROGRESS at this checkpoint; source project sync has not yet completed. No new partial-source artifact is available.
+
+
+## Latest carry-forward update — 2026-12-12 (Run 95)
+- India product variant candidate `lineage_camellia_in` is carried into the active branch; it sets M2103K19I and stock `camellia_in_global` product mod-device while removing the Global TKSMIXM product overrides.
+- No vendor fingerprint is hardcoded. Runtime capture and stock vendor partition audit disagree (`Redmi/camellia_in/camellia` vs `Redmi/camellia/camellia`, both TKSINXM Android 12); `INDIA_VENDOR_FINGERPRINT_RECONCILIATION_2026-12-12.md` is BLOCKED and the build script refuses to build until resolved and then checks generated vendor/build.prop.
+- Carry-forward bundle CI run 48940705421 SUCCESS. Separate integrated-branch disposable product/4GB preflight run 48940744506 SUCCESS.
+- India manifest/hash preflight 48939797783 SUCCESS; exact product/4GB preflight 48939736751 SUCCESS.
+- Current selected-project source sync run 48940705447 was IN PROGRESS at report time. It includes pinned extract-utils and India product patch; do not claim success until its jobs/artifact are inspected.
+- No full Android build, proprietary blob extraction, ZIP, flash or handset runtime validation has occurred. Standard runner capacity remains below the project build gate.
