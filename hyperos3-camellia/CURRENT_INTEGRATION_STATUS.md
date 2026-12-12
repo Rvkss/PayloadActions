@@ -93,3 +93,11 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - The user's supplied runtime properties in the current project conversation include India HWC; the exact SKU/RSC effective radio state and Jio IMS/VoLTE/5G remain device validation gates. The checklist is explicitly NOT TESTED until actual handset logs exist.
 - The 4 GB Dalvik heap patch remains a proposed source patch only; it has not been applied to a complete synced source tree or built. It must be tested for app reload/background retention under memory pressure before release.
 - No source sync, full Android compile, donor component integration, flashable ZIP, flash, or boot test has completed. No donor hardware binary has been copied. Release gates remain closed.
+
+
+## India kernel defconfig comparison (2026-12-12)
+
+- Inspected the pinned kernel tree and compared the current `camellian_gl_defconfig` against the available `camellian_in_eea_defconfig`, `camellian_id_defconfig` and generic `camellian_defconfig`.
+- No explicit `camellian_in_defconfig` was found in the enumerated config set. GL vs IN_EEA differs in 16 Kconfig entries, including ZRAM writeback, log buffer size, VOW dual-mic support, USB NCM and EROFS/appended-DTB options. GL vs ID differs in 15; GL vs generic differs in 39.
+- Decision: do not change the GL defconfig based only on the India HWC. Exact India stock kernel config is not yet established. Compare `/proc/config.gz` or the exact stock boot image config before changing; test only on a spare exact-SKU device.
+- Full evidence and limitations: `INDIA_SKU_KERNEL_DEFCONFIG_COMPARISON_2026-12-12.md`.
