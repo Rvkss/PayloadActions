@@ -66,16 +66,3 @@ Keep these as optional user-selectable resources initially. Do not import Theme 
 2. Resolve India product identity from the exact camellia India stock build and correct product defaults in a separate patch.
 3. Generate per-APK class/provider and permission matrices for the five static-review candidates; only then choose one isolated app for a disposable build experiment.
 4. Keep all hardware-critical components from camellia and run compile/boot/network/camera tests before any release claim.
-
-
-### Candidate permission matrix (static)
-
-| Candidate | Permission requests | Not defined in target permission inventory | Missing MIUI framework classes |
-|---|---:|---:|---:|
-| Sound Recorder | 61 | 44 | 9 |
-| Theme Manager | 72 | 53 | 23 |
-| File Explorer | 76 | 60 | 20 |
-| Gallery | 85 | 75 | 37 |
-| WallpaperOS3 | 53 | 40 | 19 |
-
-These undefined-permission counts are static inventory differences, not proof that every permission is required at runtime. They do show why simply copying an APK and granting broad privileged permissions would be unsafe. The first-wave order is a review queue, not a safety ranking.
