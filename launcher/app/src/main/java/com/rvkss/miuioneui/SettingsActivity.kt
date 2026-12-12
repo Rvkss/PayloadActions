@@ -23,25 +23,25 @@ class SettingsActivity : Activity() {
             setBackgroundColor(bg)
         }
         root.addView(TextView(this).apply {
-            text = "Launcher settings"
+            text = "Personalisation"
             textSize = 27f
             setTextColor(fg)
             setTypeface(null, android.graphics.Typeface.BOLD)
         })
         root.addView(TextView(this).apply {
-            text = "Apni home screen ko apne hisab se set karein"
+            text = "Make your home screen feel right"
             textSize = 14f
             setTextColor(muted)
             setPadding(0, dp(5), 0, dp(20))
         })
-        addChoice(root, "App grid columns", listOf("3", "4", "5", "6"), LauncherPrefs.columns(this).toString(), fg) {
+        addChoice(root, "App grid columns", listOf("4", "5", "6"), LauncherPrefs.columns(this).toString(), fg) {
             LauncherPrefs.setColumns(this, it.toInt()); toastAndFinish()
         }
-        addChoice(root, "App icon size", listOf("40", "48", "50", "56", "64", "72"), LauncherPrefs.iconSize(this).toString(), fg) {
+        addChoice(root, "App icon size", listOf("44", "48", "52", "56", "64", "72"), LauncherPrefs.iconSize(this).toString(), fg) {
             LauncherPrefs.setIconSize(this, it.toInt()); toastAndFinish()
         }
-        addChoice(root, "App sorting", listOf("name", "package"), LauncherPrefs.sortOrder(this), fg) {
-            LauncherPrefs.setSortOrder(this, it); toastAndFinish()
+        addChoice(root, "App sorting", listOf("Name", "Package"), if (LauncherPrefs.sortOrder(this) == "name") "Name" else "Package", fg) {
+            LauncherPrefs.setSortOrder(this, if (it == "Name") "name" else "package"); toastAndFinish()
         }
         root.addView(Switch(this).apply {
             text = "Show app names"

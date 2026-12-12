@@ -1,0 +1,89 @@
+name: Camellia modular HyperOS-style integration
+on:
+  push:
+    branches: [hyperos3-camellia-integration-carryforward]
+    paths:
+      - 'launcher/**'
+      - 'overlays/**'
+      - 'hyperos3-camellia/MODULAR_UI_BUILD_STATUS_2026-12-12.md'
+      - '.github/workflows/camellia-modular-hyperos-build.yml'
+      - '.github/workflows/camellia-integration-static-validation.yml'
+      - 'hyperos3-camellia/local_manifests/camellia.xml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate manifest and safe integration boundaries
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          root = ET.parse("hyperos3-camellia/local_manifests/camellia.xml").getroot()
+          projects = root.findall("project")
+          extends = root.findall("extend-project")
+          assert len(projects) == 8, len(projects)
+          assert len(extends) == 8, len(extends)
+          assert len({p.attrib["path"] for p in projects}) == len(projects)
+          assert all(re.fullmatch(r"[0-9a-f]{40}", p.attrib["revision"]) for p in extends)
+          main = Path("launcher/app/src/main/java/com/rvkss/miuioneui/MainActivity.kt").read_text()
+          forbidden = ("miui-framework.jar", "miui-services.jar", "SystemUI.apk", "Settings.apk", "MiuiHome.apk")
+          assert all(x not in main for x in forbidden)
+          print("PASS: manifest pins and donor/system-package safety boundaries")
+          PY
+          git diff --check
+  launcher-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build launcher APK
+        working-directory: launcher
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Record APK checksum
+        run: |
+          set -euo pipefail
+          apk=launcher/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$apk"
+          sha256sum "$apk" | tee launcher-apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camellia-hyperos-style-launcher-debug
+          path: |
+            launcher/app/build/outputs/apk/debug/app-debug.apk
+            launcher-apk.sha256
+          retention-days: 14
+  rro-readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish fail-closed RRO readiness result
+        run: |
+          mkdir -p rro-readiness
+          cat > rro-readiness/RESULT.txt <<'EOF'
+          RRO BUILD STATUS: BLOCKED — SOURCE REVIEW ONLY
+          Reviewed Android 16 source revisions:
+            frameworks/base: 9267ac4a5fd7a2480466c486f956b5c1698b147d
+            packages/apps/Settings: 252409ee930c9f002fe63f7abc339cb61897e63a
+          The 2026-12-12 source review found no explicit overlayable blocks in the reviewed SystemUI/Settings target resource trees.
+          Resource existence alone does not grant overlay permission. Do not ship or enable SystemUI/Settings RRO APKs until target overlayable policy, resource type, idmap2, partition policy and runtime activation are verified against the exact LineageOS 23.2 build.
+          This job intentionally emits a readiness report; it does not claim an overlay APK was built.
+          EOF
+          cat rro-readiness/RESULT.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camellia-rro-readiness-review
+          path: rro-readiness/RESULT.txt
+          retention-days: 14

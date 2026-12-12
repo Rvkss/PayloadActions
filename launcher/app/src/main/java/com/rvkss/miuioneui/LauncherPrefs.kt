@@ -12,8 +12,8 @@ object LauncherPrefs {
     private const val KEY_SORT = "sort_order"
     private const val KEY_FOLDERS = "app_folders"
 
-    fun columns(context: Context) = prefs(context).getInt(KEY_COLUMNS, 4).coerceIn(3, 6)
-    fun iconSize(context: Context) = prefs(context).getInt(KEY_ICON_SIZE, 50).coerceIn(40, 72)
+    fun columns(context: Context) = prefs(context).getInt(KEY_COLUMNS, 5).coerceIn(4, 6)
+    fun iconSize(context: Context) = prefs(context).getInt(KEY_ICON_SIZE, 52).coerceIn(44, 72)
     fun showLabels(context: Context) = prefs(context).getBoolean(KEY_LABELS, true)
     fun darkMode(context: Context) = prefs(context).getBoolean(KEY_DARK, false)
     fun sortOrder(context: Context) = prefs(context).getString(KEY_SORT, "name") ?: "name"
@@ -31,8 +31,8 @@ object LauncherPrefs {
         prefs(context).edit().putString(KEY_FOLDERS, json.toString()).apply()
     }
 
-    fun setColumns(context: Context, value: Int) = prefs(context).edit().putInt(KEY_COLUMNS, value.coerceIn(3, 6)).apply()
-    fun setIconSize(context: Context, value: Int) = prefs(context).edit().putInt(KEY_ICON_SIZE, value.coerceIn(40, 72)).apply()
+    fun setColumns(context: Context, value: Int) = prefs(context).edit().putInt(KEY_COLUMNS, value.coerceIn(4, 6)).apply()
+    fun setIconSize(context: Context, value: Int) = prefs(context).edit().putInt(KEY_ICON_SIZE, value.coerceIn(44, 72)).apply()
     fun setShowLabels(context: Context, value: Boolean) = prefs(context).edit().putBoolean(KEY_LABELS, value).apply()
     fun setDarkMode(context: Context, value: Boolean) = prefs(context).edit().putBoolean(KEY_DARK, value).apply()
     fun setSortOrder(context: Context, value: String) = prefs(context).edit().putString(KEY_SORT, if (value == "name") "name" else "package").apply()

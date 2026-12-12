@@ -11,8 +11,8 @@ android {
         applicationId = "com.rvkss.miuioneui"
         minSdk = 26
         targetSdk = 35
-        versionCode = 21
-        versionName = "2.1"
+        versionCode = 23
+        versionName = "2.3-hyperos-style"
     }
 
     buildFeatures { buildConfig = true }
