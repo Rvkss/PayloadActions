@@ -203,3 +203,18 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - Code commits: parser `982108b4ab3a5f9596c6f873256519b0066bdb4d`; test `273dc6b374819fc3372381b0658cdf53858d10e7`; comparator `446d1d8bc723e3129db37774ef691327aa668750`; workflow/classifier `c32ad38b6671660fa1b92ed35717d4246b2911a3`.
 - Run 25 was triggered from the workflow update: https://github.com/Rvkss/PayloadActions/actions/runs/48773579071. At this log update it is in progress, downloading the target Android 16 package. Its later stages will validate the parser changes and corrected overlay counts.
 - The current workflow still uses Ubuntu's `aapt`; partial-output preservation is an improvement, not a replacement for a current Android 16-capable `aapt2` scan. Add a current aapt2/independent manifest parser after the Run 25 result is reviewed.
+
+
+## 2026-12-11 — Run 25 completed and reviewed
+- Run 25 completed successfully: https://github.com/Rvkss/PayloadActions/actions/runs/48773579071. Artifact ID `16518590345`, SHA-256 `2e59178fb151f3ecf3b58c14d4ee871b2456a7a728a933def6d806fa3c38dedc`.
+- Verified target LineageOS 23.2 ZIP SHA-256 `01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af` and beryl OS3.0.303.0.WOQINXM fastboot archive MD5 `d01576a00fce56df137f5bb6e24a164f`.
+- Inventory counts (target/donor): APK 112/209; framework JAR 45/75; overlay APK 47/88; permission XML 115/71; native libraries 2,347/956; init/config 165/58. Donor-only overlay paths now correctly classified: 77. Counts are static inventory only, not port approvals.
+- APK metadata report contains 159 target and 253 donor records. Target has 103 partial records; donor has 39 partial records and 62 hard parse errors. Both scans are incomplete. Only 16 package matches were reported. Signatures, shared UID, complete framework/API references, privileged allowlists, native linker closure, SELinux and runtime are not proven.
+- Donor `com.mediatek.ims` is version 36 / SDK 36 versus target version 33 / SDK 33, with permission deltas. Preserve the pinned camellia IMS and India-stock modem/vendor stack; beryl IMS is not a safe replacement.
+- Detailed report committed on workbench branch as `hyperos3-camellia/RUN25_INVENTORY_REVIEW.md` (commit `5506374dced0a6da813c756fe680eb54f779746f`).
+
+## 2026-12-12 — Run 89 started for expanded static audits and resource-only review
+- Triggered workflow commit `733c195ddf9f05aadbb599b01b966f40b2245548`; run 89: https://github.com/Rvkss/PayloadActions/actions/runs/48917497607.
+- This run includes APK signer certificate comparison, APK permission/privileged policy audit, DEX Xiaomi/MIUI API type-reference audit, ELF DT_NEEDED dependency inventory, and a bounded resource-only review ZIP for wallpapers/fonts/sounds/theme assets. The resource pack explicitly excludes APKs, JARs, native libraries and firmware; it is not a flashable package.
+- At the first status check, the runner was installing archive tools; ROM downloads, extraction and audits were still pending. Do not claim any of these expanded audits passed until the artifact and job logs are reviewed.
+- No Android source build, ROM modification, flashable ZIP, device flash or M2103K19I/Jio validation has occurred.
