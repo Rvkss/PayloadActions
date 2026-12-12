@@ -53,3 +53,9 @@ This is a source/metadata integration checkpoint only. It does not extract propr
 - Exact product/4GB preflight was extended and passed: run 48939736751, job 150521512076. It confirmed the pinned LineageOS 23.2 branch contains `phone-xhdpi-4096-dalvik-heap.mk` with the 4GB profile values (heap growth limit 192m; heap size 512m).
 - Reviewed pinned extract-utils source `44e3b07397a339c2721c637e40cb73159c78ad46`: `ExtractUtilsModule("camellia","xiaomi")` resolves vendor path `vendor/xiaomi/camellia`, and the default proprietary subpath is `proprietary`. This confirms the verifier/build gate root `vendor/xiaomi/camellia/proprietary` matches extract-utils path construction.
 - Partial source sync run 48939566441 remains IN_PROGRESS at this update; selected project sync has not completed, so no artifact or six-patch result is yet available.
+
+
+## Regional firmware cross-consistency CI — 2026-12-12
+- India manifest preflight extended with an AST-based cross-check between the eight SHA1 overrides in the proprietary-list validator and the eight expected hashes in the post-extraction firmware verifier.
+- Run 48939797783, job 150521710246 — SUCCESS. All 8 path/hash pairs matched exactly; the 1,280-entry derivation, selector patch, pinned extract-utils API and Python compile checks also passed.
+- Partial source sync run 48939566441 remains IN_PROGRESS at this checkpoint; source project sync has not yet completed. No new partial-source artifact is available.
