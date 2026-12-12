@@ -222,6 +222,30 @@ jobs:
           echo "RSC profile files captured:"
           grep -c '^===' india-rsc-profile-audit.txt || true
 
+      - name: Audit India stock IMS, IPsec monitor, MDOTA and ATCI files
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/camellia-stock"
+          python3 "$GITHUB_WORKSPACE/hyperos3-camellia/tools/india_ims_radio_audit.py" \
+            --root vendor=filesystem/vendor \
+            --root odm=filesystem/odm \
+            --root system=filesystem/system \
+            --root system_ext=filesystem/system_ext \
+            --root product=filesystem/product \
+            --proprietary-list camellia-proprietary-files.txt \
+            --out india-ims-radio-dependency-audit.json
+          echo "=== India stock IMS/modem candidate paths ==="
+          python3 - <<'PY'
+          import json, pathlib
+          report=json.loads(pathlib.Path("india-ims-radio-dependency-audit.json").read_text())
+          for item in report["candidates"]:
+              print(item["path"], item["size_bytes"], item["sha256"],
+                    "listed="+str(item["listed_in_device_proprietary_manifest"]))
+          print("SELinux file-context references:", len(report["selinux_file_context_references"]))
+          print("Automatic copy allowed:", report["automatic_copy_allowed"])
+          PY
+
       - name: Create non-proprietary stock firmware report
         run: |
           set -euo pipefail
@@ -241,7 +265,7 @@ jobs:
             echo "Blob coverage:"
             cat blob-coverage.json
           } > camellia-india-stock-audit.txt
-          sha256sum camellia-india-stock-audit.txt blob-coverage.json stock-file-list.tsv india-build-identity.txt india-audio-param-paths.txt india-regional-blob-source-manifest.json india-rsc-profile-audit.txt > report-checksums.txt
+          sha256sum camellia-india-stock-audit.txt blob-coverage.json stock-file-list.tsv india-build-identity.txt india-audio-param-paths.txt india-regional-blob-source-manifest.json india-rsc-profile-audit.txt india-ims-radio-dependency-audit.json > report-checksums.txt
           df -h /
 
       - name: Upload audit reports only (no proprietary binaries)
@@ -257,4 +281,5 @@ jobs:
             ${{ runner.temp }}/camellia-stock/india-audio-param-paths.txt
             ${{ runner.temp }}/camellia-stock/india-regional-blob-source-manifest.json
             ${{ runner.temp }}/camellia-stock/india-rsc-profile-audit.txt
+            ${{ runner.temp }}/camellia-stock/india-ims-radio-dependency-audit.json
           retention-days: 30
