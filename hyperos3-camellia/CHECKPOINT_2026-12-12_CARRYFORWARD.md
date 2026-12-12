@@ -396,3 +396,28 @@ No wholesale merge, rebase, force-update or branch deletion was performed.
 - The job log explicitly reports PASS for all six shared patches (Bluetooth, two Wi-Fi, Codec2, FMRadio and sensors). No artifact is expected from this validation workflow.
 - Run link: https://github.com/Rvkss/PayloadActions/actions/runs/48944163420
 - The branch remains `hyperos3-camellia-integration-carryforward` as the only active branch. No changes were made to any retired branch.
+
+
+## Continuation — Run 96 evidence recovery and focused IPsec capture repair
+
+### No-repeat recovery finding
+- The read-only Run 96 handset capture is already present in `USER_DEVICE_INDIA_IDENTITY_CAPTURE_2026-12-12.md` (blob `c4fbd1815c707948d956b468378ed92c77ed0b03`). It records model `M2103K19I`, `ro.boot.hwc=India`, SKU `camellia`, `ro.boot.rsc=camelliain`, product fingerprint and vendor fingerprint. Do not ask the user to rerun this same capture.
+- This resolves the previously missing HWC/SKU/RSC identity snapshot. It does **not** resolve the vendor fingerprint discrepancy: handset runtime `ro.vendor.build.fingerprint` uses `Redmi/camellia_in/camellia:12/...`, while the extracted stock vendor audit records `Redmi/camellia/camellia:12/...`. Keep the reconciliation **BLOCKED** until the exact extracted stock `vendor/build.prop` line and runtime/vendor property source are compared. No guessed override.
+- The capture reports `ro.vendor.mediatek.rsc_name` empty but `ro.boot.rsc=camelliain`; do not infer effective RSC service selection from the empty vendor property. Runtime radio/IMS test remains open.
+
+### Focused India ipsec_mon review repair
+- Recovered the complete failed job log for run `48943375640`, job `150533383892`. Vendor filesystem extraction completed; the text-capture shell step failed at generated script line 44 with `syntax error near unexpected token '|'`. Artifact upload was skipped. The extraction emitted ownership-preservation warnings from debugfs, so filesystem ownership metadata is not authoritative; file content and hashes must be evaluated separately.
+- Added deterministic Python capture helper `tools/capture-camellia-ipsec-stock-review.py`, commit `47f32db6ed48ddb62bacf7dc2dfd8edb52dbcc43`, blob `8775c0c17c7a825e80f1a3b85ccc2fc82a14101f`. It emits text/metadata only: ipsec_mon ELF header/DT_NEEDED, binary and init-file hashes, India vendor build.prop identity/radio properties, vendor init/SELinux/permissions/VINTF references, and vendor-local DT_NEEDED providers. It does not export vendor binaries.
+- Updated `.github/workflows/camellia-ipsec-stock-review.yml` on this branch to call the Python helper and trigger on pushes to the sole active carryforward branch. Commit `cf0b3d92306a6275e3d98413458daa684f34dee3`, blob `ec89f0abdd048beec6f150fc4aa13f2dae6a373d`.
+- Added the new Python helper to the existing static validation workflow's `py_compile` check and push-path list. Commit `ead077cccf4a15441701645e9a0652803fc4c831`, workflow blob `cda6381bd595e4d9cdd3c8a7948c800df5faef24`.
+- At checkpoint update time, the GitHub connector returned no workflow runs for push commit `ead077cccf4a15441701645e9a0652803fc4c831`; therefore neither the new helper syntax check nor the focused IPsec artifact capture is yet marked PASS. Do not claim the new workflow ran. Check Actions for the carryforward branch; if no run appears, manually dispatch the existing workflow rather than creating a duplicate workflow.
+- No source-tree, kernel, vendor binary, firmware, DTBO, boot image, ROM build or phone state was changed by these commits.
+
+### Current status and exact resume point
+- Run 96 identity capture: **COMPLETE** (existing evidence; do not repeat).
+- India vendor fingerprint reconciliation: **BLOCKED** (exact stock vendor build.prop source comparison remains required).
+- Focused IPsec evidence capture repair: **IN PROGRESS** (script/workflow committed; CI/artifact not yet verified).
+- Static helper syntax validation: **IN PROGRESS** (added to existing workflow; no run observed yet).
+- Previously completed static integration validation run `48944163420` remains valid for its tested commit; do not rerun old tests without a changed-input reason.
+- Next resume point: verify the new push-triggered static workflow and focused IPsec workflow on `hyperos3-camellia-integration-carryforward`; inspect the text artifact for exact stock vendor fingerprint, VINTF/IMS/RIL/RSC/SELinux and ELF dependency evidence. Keep fingerprint gate blocked until the stock/runtime mismatch is explained.
+- Latest known commit made in this continuation: `ead077cccf4a15441701645e9a0652803fc4c831`.
