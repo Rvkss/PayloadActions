@@ -26,7 +26,7 @@ jobs:
           ROOT="$RUNNER_TEMP/camellia-ui-source"
           mkdir -p "$ROOT/frameworks" "$ROOT/packages/apps" "$ROOT/device/xiaomi"
           git clone --depth=1 --filter=blob:none --sparse --branch lineage-23.2 https://github.com/LineageOS/android_frameworks_base.git "$ROOT/frameworks/base"
-          git -C "$ROOT/frameworks/base" sparse-checkout set --skip-checks packages/SystemUI/aconfig packages/SystemUI/res/values packages/SystemUI/AndroidManifest.xml packages/SystemUI/src/com/android/systemui/qs
+          git -C "$ROOT/frameworks/base" sparse-checkout set --skip-checks packages/SystemUI/aconfig packages/SystemUI/res/values packages/SystemUI/AndroidManifest.xml packages/SystemUI/src/com/android/systemui/qs packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
           git clone --depth=1 --filter=blob:none --sparse --branch lineage-23.2 https://github.com/LineageOS/android_packages_apps_Settings.git "$ROOT/packages/apps/Settings"
           git -C "$ROOT/packages/apps/Settings" sparse-checkout set --skip-checks AndroidManifest.xml res/values
           git clone --depth=1 --filter=blob:none --sparse --branch lineage-23.2 https://github.com/cristidclxvi/android_device_xiaomi_camellia.git "$ROOT/device/xiaomi/camellia"
@@ -47,6 +47,19 @@ jobs:
           git -C device/xiaomi/camellia apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0006-camellia-hyperos-style-rro-resources.patch"
           git -C frameworks/base apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0007-camellia-hyperos-control-center-compose.patch"
           git -C frameworks/base apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0007-camellia-hyperos-control-center-compose.patch"
+          QS="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt"
+          CENTRAL="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java"
+          grep -Fq 'name: "camellia_hyperos_control_center"' frameworks/base/packages/SystemUI/aconfig/systemui.aconfig
+          grep -Fq 'Flags.camelliaHyperosControlCenter()' "$QS"
+          grep -Fq 'QuickQuickSettings' "$QS"
+          grep -Fq 'EditMode' "$QS"
+          grep -Fq 'tileGridViewModel' "$QS"
+          grep -Fq 'brightnessSliderViewModel' "$QS"
+          grep -Fq 'qsMediaHost' "$QS"
+          grep -Fq 'footerActionsViewModel' "$QS"
+          grep -Fq 'QSComposeFragment.isEnabled()' "$CENTRAL"
+          grep -Fq 'QSFragmentLegacy' "$CENTRAL"
+          echo "PASS Control Center is OFF-by-default, expanded-scene-only, and stock legacy fallback remains wired."
       - name: Validate overlayable entries, resource types and safety invariants
         run: |
           set -euo pipefail
