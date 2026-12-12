@@ -4,7 +4,6 @@ on:
     branches: [hyperos3-camellia-integration-carryforward]
     paths:
       - 'launcher/**'
-      - 'hyperos3-camellia/MODULAR_UI_BUILD_STATUS_2026-12-12.md'
       - '.github/workflows/camellia-integration-static-validation.yml'
       - 'hyperos3-camellia/local_manifests/camellia.xml'
   workflow_dispatch:
@@ -79,13 +78,15 @@ jobs:
         run: |
           mkdir -p rro-readiness
           cat > rro-readiness/RESULT.txt <<'EOF'
-          RRO BUILD STATUS: BLOCKED — SOURCE REVIEW ONLY
-          Reviewed Android 16 source revisions:
+          RRO STATUS: SOURCE PATCH + AAPT2 APK BUILD PASSED; RUNTIME NOT VERIFIED
+          Exact source pins:
             frameworks/base: 9267ac4a5fd7a2480466c486f956b5c1698b147d
             packages/apps/Settings: 252409ee930c9f002fe63f7abc339cb61897e63a
-          The 2026-12-12 source review found no explicit overlayable blocks in the reviewed SystemUI/Settings target resource trees.
-          Resource existence alone does not grant overlay permission. Do not ship or enable SystemUI/Settings RRO APKs until target overlayable policy, resource type, idmap2, partition policy and runtime activation are verified against the exact LineageOS 23.2 build.
-          This job intentionally emits a readiness report; it does not claim an overlay APK was built.
+            device/xiaomi/camellia: b66891910372565684035903164a1aadb916cd69
+          Patch 0004 adds 12 vendor-overlayable SystemUI QS resources; patch 0005 adds 14 vendor-overlayable Settings resources; patch 0006 updates existing camellia RRO modules.
+          Workflow 48963578678 passed source patch application/resource checks and AAPT2/zipalign/apksigner packaging.
+          Artifact IDs: RRO APKs 16612127243; source validation 16612092663.
+          No idmap2, OverlayManager activation or on-device test has been performed. Framework android overlays and a full HyperOS Control Center implementation remain out of scope.
           EOF
           cat rro-readiness/RESULT.txt
       - uses: actions/upload-artifact@v4
