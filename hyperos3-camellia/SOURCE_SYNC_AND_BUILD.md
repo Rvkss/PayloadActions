@@ -85,3 +85,10 @@ The output is a test build, not a release. Verify package metadata, ZIP integrit
 - The 4 GB Dalvik heap patch has not yet been applied to a synced source tree or validated on-device.
 - Keep the Android-16-maintained GL-derived kernel config; the old India/EEA config lacks Android 16 ZRAM writeback, Unicode and EROFS updates. Evaluate its extra dual-mic VOW option separately.
 - Full source compilation requires a suitable build host; no paid server has been provisioned.
+
+
+## Patch applicability preflight result (2026-12-12)
+
+The GitHub Actions preflight checked the exact pinned camellia device-tree commit and all ten shared patches against shallow clones of the current LineageOS `lineage-23.2` branch. All ten `git apply --check` commands passed with zero conflicts. See `SOURCE_PATCH_PREFLIGHT_2026-12-12.md` and workflow run https://github.com/Rvkss/PayloadActions/actions/runs/48924416155.
+
+This does not replace the full `repo sync`: the external project branch tips must be frozen to exact revisions in the final build manifest, and the patches must be rechecked against those exact synchronized revisions. No compilation has been performed.
