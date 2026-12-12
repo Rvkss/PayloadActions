@@ -42,8 +42,9 @@ index 000000000000..000000000000 100644
  import androidx.compose.foundation.layout.Box
  import androidx.compose.foundation.layout.Column
  import androidx.compose.foundation.layout.Row
-@@ -54,6 +55,7 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
+@@ -54,6 +54,7 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
  import androidx.compose.foundation.verticalScroll
++import androidx.compose.foundation.shape.RoundedCornerShape
  import androidx.compose.material3.MaterialTheme
 +import androidx.compose.material3.Surface
  import androidx.compose.runtime.Composable
@@ -86,7 +87,7 @@ index 000000000000..000000000000 100644
 +                                )
 +                            }
                          }
-@@ -1570,6 +1578,57 @@ fun QuickSettingsLayout(
+@@ -1578,4 +1586,55 @@ fun QuickSettingsLayout(
      }
  }
  
