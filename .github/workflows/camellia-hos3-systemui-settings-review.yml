@@ -31,12 +31,14 @@ jobs:
           repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs
           mkdir -p .repo/local_manifests
           cp "$GITHUB_WORKSPACE/hyperos3-camellia/local_manifests/camellia.xml" .repo/local_manifests/camellia.xml
-          repo sync -c --no-clone-bundle --no-tags -j8 device/xiaomi/camellia frameworks/base packages/apps/Settings packages/SystemUI
+          repo sync -c --no-clone-bundle --no-tags -j8 device/xiaomi/camellia frameworks/base packages/apps/Settings
       - name: Audit SystemUI, Settings and overlayable resource ownership
         shell: bash
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/camellia-ui-review"
+          SYSTEMUI=frameworks/base/packages/SystemUI
+          test -d "$SYSTEMUI/res"
           REPORT="$RUNNER_TEMP/camellia-hos3-systemui-settings-review.md"
           {
             echo '# HyperOS 3 → Android 16 camellia UI integration-point review'
@@ -44,15 +46,18 @@ jobs:
             echo 'Source-only review. No donor APK, framework JAR, overlay APK, vendor or firmware binary is copied.'
             echo
             echo '## Exact source revisions'
-            for p in device/xiaomi/camellia frameworks/base packages/apps/Settings packages/SystemUI; do
+            for p in device/xiaomi/camellia frameworks/base packages/apps/Settings; do
               printf -- '- %s: %s\n' "$p" "$(git -C "$p" rev-parse HEAD)"
             done
+            echo
+            echo "## SystemUI source path and revision"
+            printf -- '- %s: %s\n' "$SYSTEMUI" "$(git -C frameworks/base rev-parse HEAD)"
             echo
             echo '## Existing camellia overlays and product wiring'
             find device/xiaomi/camellia -type f \( -iname '*overlay*' -o -name 'Android.bp' -o -name 'device.mk' \) -print | sort
             echo
             echo '## SystemUI overlayable declarations and candidate UI resources'
-            grep -RniE 'overlayable|<item name=|<bool name=|<integer name=|<dimen name=|<color name=' packages/SystemUI/res frameworks/base/core/res/res/values 2>/dev/null | head -1800 || true
+            grep -RniE 'overlayable|<item name=|<bool name=|<integer name=|<dimen name=|<color name=' "$SYSTEMUI/res" frameworks/base/core/res/res/values 2>/dev/null | head -1800 || true
             echo
             echo '## SystemUI resource names already referenced by device overlays'
             grep -RhoE 'name="[A-Za-z0-9_]+"' device/xiaomi/camellia 2>/dev/null | sort -u | head -800 || true
