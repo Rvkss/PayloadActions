@@ -60,9 +60,14 @@ def scan_text_dirs(title, dirs, pattern, limit=350):
             if not path.is_file() or path.stat().st_size > 2_000_000:
                 continue
             try:
-                content = path.read_text(errors="replace")
+                raw = path.read_bytes()
             except OSError:
                 continue
+            # The extracted vendor tree contains binary policy databases (for
+            # example precompiled_sepolicy). Never decode/emit those as text.
+            if b"\\0" in raw[:4096]:
+                continue
+            content = raw.decode("utf-8", errors="replace")
             for number, line in enumerate(content.splitlines(), 1):
                 if pattern.search(line):
                     lines.append(f"{path.as_posix()}:{number}:{line[:700]}")
