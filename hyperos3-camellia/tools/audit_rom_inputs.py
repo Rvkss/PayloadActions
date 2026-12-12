@@ -12,11 +12,13 @@ import zipfile
 DONOR_MD5 = "d01576a00fce56df137f5bb6e24a164f"
 DONOR_NAME = "beryl_in_global_images_OS3.0.303.0.WOQINXM_20261020.0000.00_16.0_in_d01576a00f.tgz"
 TARGET_NAME = "lineage-23.2-20261208-UNOFFICIAL-camellia.zip"
+TARGET_SHA256 = "01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af"
 PROTECTED = (
     "boot", "vendor", "vendor_boot", "odm", "modem", "md1img", "lk",
     "tee", "scp", "sspm", "dtbo", "vbmeta", "vbmeta_system",
     "preloader", "logo", "persist",
 )
+
 
 def digest(path: pathlib.Path, algorithm: str) -> str:
     h = hashlib.new(algorithm)
@@ -25,13 +27,16 @@ def digest(path: pathlib.Path, algorithm: str) -> str:
             h.update(block)
     return h.hexdigest()
 
+
 def donor_members(path: pathlib.Path) -> list[str]:
     with tarfile.open(path, "r:gz") as tf:
         return [m.name for m in tf.getmembers() if m.isfile()]
 
+
 def target_members(path: pathlib.Path) -> list[str]:
     with zipfile.ZipFile(path) as zf:
         return zf.namelist()
+
 
 def partition_token(name: str) -> str:
     base = pathlib.PurePosixPath(name).name.lower()
@@ -44,6 +49,7 @@ def partition_token(name: str) -> str:
             base = base[:-len(suffix)]
     return base
 
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--donor", required=True, type=pathlib.Path)
@@ -55,10 +61,12 @@ def main() -> int:
             ap.error(f"file not found: {p}")
 
     donor_md5 = digest(args.donor, "md5")
+    target_sha256 = digest(args.target, "sha256")
     donor_files = donor_members(args.donor)
     target_files = target_members(args.target)
     donor_tokens = sorted({partition_token(n) for n in donor_files})
     protected_found = sorted(t for t in donor_tokens if any(t == p or t.startswith(p + "_") for p in PROTECTED))
+    target_payload_present = any(pathlib.PurePosixPath(n).name == "payload.bin" for n in target_files)
 
     report = {
         "device": "Redmi Note 10T 5G (M2103K19I / camellia)",
@@ -69,9 +77,10 @@ def main() -> int:
                   "partition_tokens": donor_tokens,
                   "protected_partitions_present_in_donor": protected_found},
         "target": {"file": args.target.name, "expected_file": TARGET_NAME,
-                   "sha256": digest(args.target, "sha256"),
+                   "sha256": target_sha256, "expected_sha256": TARGET_SHA256,
+                   "checksum_ok": target_sha256.lower() == TARGET_SHA256,
                    "archive_file_count": len(target_files),
-                   "payload_bin_present": any(pathlib.PurePosixPath(n).name == "payload.bin" for n in target_files),
+                   "payload_bin_present": target_payload_present,
                    "top_level_entries": sorted({n.split("/", 1)[0] for n in target_files})[:200]},
         "safety": {
             "read_only": True,
@@ -85,11 +94,15 @@ def main() -> int:
     if not report["donor"]["checksum_ok"]:
         print("ERROR: donor MD5 mismatch; stop and obtain the exact official package.", file=sys.stderr)
         return 2
-    if not target_files:
-        print("ERROR: target ZIP is empty or unreadable.", file=sys.stderr)
+    if not report["target"]["checksum_ok"]:
+        print("ERROR: target SHA-256 mismatch; stop and obtain the exact pinned Android 16 package.", file=sys.stderr)
+        return 4
+    if not target_payload_present:
+        print("ERROR: target ZIP has no payload.bin; refusing to continue.", file=sys.stderr)
         return 3
     print(f"Audit report written to: {args.out}")
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
