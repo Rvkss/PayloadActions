@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - hyperos3-camellia-port
+      - hyperos3-camellia-integration-carryforward
     paths:
       - ".github/workflows/camellia-ipsec-stock-review.yml"
 
@@ -95,52 +95,13 @@ jobs:
             exit 1
           fi
 
-      - name: Capture ipsec_mon ELF, init and policy evidence without exporting binaries
+      - name: Capture India vendor and ipsec_mon evidence (text only)
         shell: bash
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/ipsec-stock"
-          BIN="filesystem/vendor/bin/ipsec_mon"
-          INIT="filesystem/vendor/etc/init/ipsec_mon.rc"
-          {
-            echo "Source: MIUI 14 V14.0.6.0.TKSINXM"
-            echo "Archive MD5:"
-            md5sum "$STOCK_ARCHIVE"
-            echo
-            echo "=== ipsec_mon binary metadata ==="
-            if [ -f "$BIN" ]; then
-              stat -c 'size_bytes=%s mode=%a owner=%U:%G' "$BIN"
-              sha256sum "$BIN"
-              file "$BIN"
-              readelf -h -d "$BIN" 2>&1 | grep -E 'Class:|Data:|Machine:|Type:|NEEDED|SONAME|RPATH|RUNPATH|Error:' || true
-            else
-              echo "MISSING: $BIN"
-              exit 1
-            fi
-            echo
-            echo "=== exact India init service stanza ==="
-            if [ -f "$INIT" ]; then
-              stat -c 'size_bytes=%s mode=%a owner=%U:%G' "$INIT"
-              sha256sum "$INIT"
-              cat "$INIT"
-            else
-              echo "MISSING: $INIT"
-              exit 1
-            fi
-            echo
-            echo "=== stock vendor SELinux references ==="
-            grep -RniE 'ipsec_mon|ims_ipsec_data_file' filesystem/vendor/etc/selinux 2>/dev/null | sed -n '1,200p' || true
-            echo
-            echo "=== stock init/property references ==="
-            grep -RniE 'ipsec_mon|ims_ipsec_data_file' filesystem/vendor/etc/init filesystem/vendor/etc 2>/dev/null | sed -n '1,200p' || true
-            echo
-            echo "=== vendor-local providers for DT_NEEDED libraries ==="
-            readelf -d "$BIN" 2>/dev/null | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' | while IFS= read -r lib; do
-              printf '%s\t' "$lib"
-              find filesystem/vendor -type f -name "$lib" -printf '%P ' | cut -c1-1000
-              echo
-            done
-          } > ipsec-mon-stock-review.txt
+          python3 "$GITHUB_WORKSPACE/tools/capture-camellia-ipsec-stock-review.py"
+          test -s ipsec-mon-stock-review.txt
           sha256sum ipsec-mon-stock-review.txt
 
       - name: Upload text report only
