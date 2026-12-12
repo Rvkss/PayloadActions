@@ -331,6 +331,19 @@ jobs:
             tail -n 160 "$RUNNER_TEMP/emulator.log"
             exit 1
           fi
+          # AOSP idmap2 is restricted to root/system; the default shell UID cannot execute it.
+          adb root
+          adb wait-for-device
+          ROOT_READY=0
+          for attempt in $(seq 1 30); do
+            if [ "$(adb shell id -u 2>/dev/null | tr -d '\r')" = "0" ]; then ROOT_READY=1; break; fi
+            sleep 2
+          done
+          if [ "$ROOT_READY" != "1" ]; then
+            echo "Emulator adbd did not restart as root; idmap2 requires root/system"
+            adb shell id || true
+            exit 1
+          fi
           TARGET="$RUNNER_TEMP/target-apks"; RRO="$RUNNER_TEMP/rro-apks"
           mkdir -p "$RUNNER_TEMP/idmap-results/verified-overlays"
           for app in SystemUI Settings; do
