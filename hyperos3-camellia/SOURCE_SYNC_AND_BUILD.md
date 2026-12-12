@@ -82,6 +82,6 @@ The output is a test build, not a release. Verify package metadata, ZIP integrit
 
 - India model `M2103K19I` is listed by the tree but is not the maintainer's tested SKU.
 - Confirm actual handset `ro.boot.hwc`, `ro.boot.product.hardware.sku`, `ro.boot.rsc` and effective radio properties before changing radio defaults.
-- The 4 GB Dalvik heap patch has not yet been applied to a synced source tree or validated on-device.
+- The 4 GB Dalvik heap patch was applied in the disposable partial source tree in CI run 48826772033 and its apply-check passed against the pinned device tree in validation run 48911795912. It has not been included in a complete persistent source checkout, compiled into a ROM, or runtime-tested on the exact M2103K19I.
 - Keep the Android-16-maintained GL-derived kernel config; the old India/EEA config lacks Android 16 ZRAM writeback, Unicode and EROFS updates. Evaluate its extra dual-mic VOW option separately.
 - Full source compilation requires a suitable build host; no paid server has been provisioned.
