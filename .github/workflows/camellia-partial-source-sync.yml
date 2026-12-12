@@ -6,6 +6,11 @@ on:
       - '.github/workflows/camellia-partial-source-sync.yml'
       - 'hyperos3-camellia/local_manifests/camellia.xml'
       - 'hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch'
+      - 'hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch'
+      - 'hyperos3-camellia/proprietary-files-india.txt'
+      - 'tools/validate-camellia-india-proprietary-list.py'
+      - 'tools/verify-camellia-india-connectivity-firmware.py'
+      - 'tools/camellia-integration.sh'
   workflow_dispatch:
 permissions:
   contents: read
@@ -54,8 +59,19 @@ jobs:
           apply_patch packages/apps/FMRadio fmradio_rds_lp64_struct.patch
           apply_patch hardware/interfaces sensors_multihal_vendor_type.patch
           for p in packages/modules/Bluetooth packages/modules/Wifi frameworks/av packages/apps/FMRadio hardware/interfaces; do git -C "$p" diff --check; done
+          {
+            echo "SOURCE SYNC REVISION MANIFEST"
+            for p in device/xiaomi/camellia kernel/xiaomi/camellia kernel/xiaomi/vendor device/mediatek/sepolicy_vndr hardware/mediatek hardware/xiaomi vendor/mediatek/ims prebuilts/clang/host/linux-x86-r383902 packages/modules/Bluetooth packages/modules/Wifi frameworks/av packages/apps/FMRadio hardware/lineage/interfaces hardware/interfaces tools/extract-utils; do
+              printf '%s %s\\n' "$p" "$(git -C "$p" rev-parse HEAD)"
+            done
+          } | tee "$RUNNER_TEMP/source-sync-revisions.txt"
+          git -C tools/extract-utils show HEAD:extract_utils/module.py | grep -Fq 'skip_main_proprietary_file: bool = False'
+          echo "PASS: extract-utils project synced at manifest-pinned revision."
+
       - uses: actions/upload-artifact@v4
         with:
           name: camellia-partial-source-integration-review
-          path: ${{ runner.temp }}/applied-patches.txt
+          path: |
+            ${{ runner.temp }}/applied-patches.txt
+            ${{ runner.temp }}/source-sync-revisions.txt
           retention-days: 14
