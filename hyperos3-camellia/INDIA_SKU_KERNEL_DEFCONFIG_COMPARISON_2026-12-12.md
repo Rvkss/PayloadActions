@@ -50,3 +50,16 @@ Required follow-up:
 ## Limitations
 
 This is a static source-config comparison. It does not establish which config shipped in the user's stock India firmware, which config the handset currently boots, or whether any option is required by the user's hardware. No kernel was built or flashed.
+
+
+## 4 GB Dalvik profile cross-check (separate from kernel defconfig)
+
+The device tree's current `device.mk` inherits AOSP's `phone-xhdpi-6144-dalvik-heap.mk`, whose own comment identifies it as the 6 GB profile. The AOSP 4 GB profile exists in the pinned LineageOS 23.2 frameworks/native branch and sets:
+- heapstartsize 8m (6 GB profile: 16m)
+- heapgrowthlimit 192m (6 GB profile: 256m)
+- heapsize 512m (same)
+- heaptargetutilization 0.6 (6 GB profile: 0.5)
+- heapminfree 8m (same)
+- heapmaxfree 16m (6 GB profile: 32m)
+
+This confirms the proposed heap patch points to a real 4 GB profile, but it is still only a managed-runtime tuning candidate. It does not prove that all 4 GB camellia SKUs should use it, nor does it replace testing under app and memory pressure. Kernel defconfig and Dalvik heap profile are separate decisions.
