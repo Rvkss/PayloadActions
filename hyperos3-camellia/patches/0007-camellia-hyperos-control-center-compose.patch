@@ -34,14 +34,6 @@ diff --git a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFra
 index 000000000000..000000000000 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/composefragment/QSFragmentCompose.kt
-@@ -37,6 +37,7 @@ import androidx.compose.animation.core.tween
- import androidx.compose.foundation.ScrollState
- import androidx.compose.foundation.isSystemInDarkTheme
- import androidx.compose.foundation.layout.Arrangement.spacedBy
-+import androidx.compose.foundation.shape.RoundedCornerShape
- import androidx.compose.foundation.layout.Box
- import androidx.compose.foundation.layout.Column
- import androidx.compose.foundation.layout.Row
 @@ -54,6 +54,7 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
  import androidx.compose.foundation.verticalScroll
 +import androidx.compose.foundation.shape.RoundedCornerShape
