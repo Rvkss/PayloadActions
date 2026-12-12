@@ -139,9 +139,14 @@ build_tree() {
   [[ -d "$india_blob_root" ]] || die "Exact camellia proprietary extraction output missing: $india_blob_root"
   [[ -f "$ROOT/hyperos3-camellia/proprietary-files-india.txt" ]] || die "India proprietary list missing."
   python3 "$INDIA_BLOB_VERIFY" --root "$india_blob_root" || die "India TKSINXM connectivity firmware hash gate failed."
+  local india_product="$TOP/device/xiaomi/camellia/lineage_camellia_in.mk"
+  [[ -f "$india_product" ]] || die "India product variant is not integrated; refusing to build Global lineage_camellia."
+  grep -Fq 'lineage_camellia_in-bp4a-userdebug' "$TOP/device/xiaomi/camellia/AndroidProducts.mk" || die "India userdebug lunch target is not declared."
+  grep -Fq 'PRODUCT_MODEL := M2103K19I' "$india_product" || die "India product model identity is not explicit."
+  grep -Fq 'PRODUCT_NAME := lineage_camellia_in' "$india_product" || die "India product name is not explicit."
   cd "$TOP"
   source build/envsetup.sh
-  lunch lineage_camellia-bp4a-userdebug
+  lunch lineage_camellia_in-bp4a-userdebug
   mka bacon
 }
 
