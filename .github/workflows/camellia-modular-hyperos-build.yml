@@ -140,9 +140,6 @@ jobs:
         with:
           path: ${{ runner.temp }}/camellia-target-cache
           key: lineage-camellia-23.2-20261208-01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af-v2
-      - uses: actions/setup-go@v6
-        with:
-          go-version: "1.27.0"
       - name: Download and extract pinned target on cache miss only
         if: steps.target-cache.outputs.cache-hit != 'true'
         run: |
@@ -155,8 +152,14 @@ jobs:
           curl --fail --location --retry 3 --retry-delay 5 "https://github.com/cristidclxvi/android_device_xiaomi_camellia/releases/download/23.2-20261208/lineage-23.2-20261208-UNOFFICIAL-camellia.zip" --output "$ZIP"
           echo "01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af  $ZIP" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/camellia-target-partitions" "$RUNNER_TEMP/camellia-target-cache"
-          go install github.com/ssut/payload-dumper-go@v2.1.0
-          "$HOME/go/bin/payload-dumper-go" -p system,system_ext,product -o "$RUNNER_TEMP/camellia-target-partitions" "$ZIP"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/payload-dumper-go.tar.gz" \
+            "https://github.com/ssut/payload-dumper-go/releases/download/2.1.0/payload-dumper-go_2.1.0_linux_amd64.tar.gz"
+          echo "bbbb53a71955c69272afdef7bc7e83a1bb1770f453d0c21dcaf61a3ba0463c11  $RUNNER_TEMP/payload-dumper-go.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/payload-dumper-bin"
+          tar -xzf "$RUNNER_TEMP/payload-dumper-go.tar.gz" -C "$RUNNER_TEMP/payload-dumper-bin"
+          PAYLOAD_DUMPER="$RUNNER_TEMP/payload-dumper-bin/payload-dumper-go"
+          chmod +x "$PAYLOAD_DUMPER"
+          "$PAYLOAD_DUMPER" -p system,system_ext,product -o "$RUNNER_TEMP/camellia-target-partitions" "$ZIP"
           OUT="$RUNNER_TEMP/camellia-target-cache"
           : > "$OUT/PARTITION-FREE-SPACE.txt"
           AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
@@ -173,6 +176,7 @@ jobs:
             if echo "$FTYPE" | grep -qiE "ext[234]"; then
               debugfs -R "rdump / $DEST" "$IMG" >/dev/null 2>&1
             elif echo "$FTYPE" | grep -qi "EROFS"; then
+              rm -rf "$DEST"
               fsck.erofs --extract="$DEST" "$IMG"
             else
               echo "Unsupported filesystem $part: $FTYPE" >&2; exit 1
@@ -288,7 +292,7 @@ jobs:
             if [ "$app" = SystemUI ]; then OVERLAY=SystemUIOverlayCamellia; else OVERLAY=SettingsOverlayCamellia; fi
             adb push "$TARGET/$app.apk" "/data/local/tmp/$app.apk"
             adb push "$RRO/$OVERLAY/$OVERLAY.apk" "/data/local/tmp/$OVERLAY.apk"
-            adb shell idmap2 create --target-apk-path "/data/local/tmp/$app.apk" --overlay-apk-path "/data/local/tmp/$OVERLAY.apk" --idmap-path "/data/local/tmp/$app.idmap" --policy vendor
+            adb shell idmap2 create --target-apk-path "/data/local/tmp/$app.apk" --overlay-apk-path "/data/local/tmp/$OVERLAY.apk" --idmap-path "/data/local/tmp/$app.idmap" --policy product
             adb shell idmap2 dump --idmap-path "/data/local/tmp/$app.idmap" | tee "$RUNNER_TEMP/idmap-results/$app.idmap.txt"
             grep -Eq '0x7f[0-9a-f]{6} ->' "$RUNNER_TEMP/idmap-results/$app.idmap.txt"
             COUNT="$(grep -Eoc '0x7f[0-9a-f]{6} ->' "$RUNNER_TEMP/idmap-results/$app.idmap.txt")"
@@ -325,11 +329,11 @@ jobs:
         run: |
           set -euo pipefail
           ROOT="$RUNNER_TEMP/camellia-hyperos3-magisk"
-          mkdir -p "$ROOT/system/product/overlay" "$ROOT/system/product/priv-app/MIUIOneUILauncher"
+          mkdir -p "$ROOT/system/product/overlay" "$ROOT/system/product/app/MIUIOneUILauncher"
           cp "$RUNNER_TEMP/idmap2/verified-overlays/SystemUIOverlayCamellia.apk" "$ROOT/system/product/overlay/"
           cp "$RUNNER_TEMP/idmap2/verified-overlays/SettingsOverlayCamellia.apk" "$ROOT/system/product/overlay/"
           APK="$(find "$RUNNER_TEMP/launcher" -type f -name app-debug.apk -print -quit)"; test -s "$APK"
-          cp "$APK" "$ROOT/system/product/priv-app/MIUIOneUILauncher/MIUIOneUILauncher.apk"
+          cp "$APK" "$ROOT/system/product/app/MIUIOneUILauncher/MIUIOneUILauncher.apk"
           cp magisk/camellia-hyperos3-module/module.prop "$ROOT/module.prop"
           cp magisk/camellia-hyperos3-module/system.prop "$ROOT/system.prop"
           cp magisk/camellia-hyperos3-module/README.md "$ROOT/README.md"
