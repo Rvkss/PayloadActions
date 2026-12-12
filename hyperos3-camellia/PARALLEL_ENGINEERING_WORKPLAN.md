@@ -58,3 +58,26 @@ A workflow being green means its stated automation succeeded; it does not prove 
 - Integrated the audit into the exact India MIUI V14.0.6.0.TKSINXM stock workflow. Run 31 is in progress; its output will establish which candidates actually exist in the India firmware and whether the target proprietary list includes them.
 - Audit-tool tests pass in Run 220. No telephony file is approved for transplant; carrier configuration and modem diagnostic interfaces remain protected.
 - In parallel, continue target-native feature triage and keep the full source build/device validation blocked until the appropriate build host and exact handset test window are available.
+
+
+## Status refresh — 2026-12-12 (existing artifacts reviewed before new work)
+
+This section supersedes the earlier near-term batch estimates above.
+
+| Workstream | Current evidence-based state | Remaining work |
+|---|---|---|
+| P1 extraction/inventory | DONE for current target/donor extraction: Run 93 completed; artifact SHA-256 6c33e2dc07db9e9da0e76aba8d9693d737efeaab9b13abd4860fb880d0f33e78. India stock Run 31 completed separately. | No repeat extraction. Re-run only if a named input/revision changes. |
+| P2 overlays/resources | Static overlay comparison DONE (47 target, 88 donor; 11 overlaps, none hash-identical). Resource pack reviewed; 87 wallpaper-named assets are only candidates. | License, metadata, masks, target resource IDs and QA before any resource package. No donor overlay approved. |
+| P3 app/framework graph | PARTIAL. First-wave missing target classes: Sound Recorder 9, Theme Manager 23, File Explorer 20, Gallery 37, WallpaperOS3 19. | Provider-JAR/service/Binder mapping and signer/permission review; no app is approved to copy. |
+| P4 native/ABI | Static inventories DONE; 900 donor records have unresolved dependency names and 114 machine mismatches. | Resolve target linker namespaces, symbol versions, APEX/VNDK and per-component closure. No donor hardware libraries. |
+| P5 India source/SKU | India stock audit DONE: 1,280/1,280 proprietary paths resolved; eight India connectivity firmware hash differences retained; user handset HWC/SKU/RSC properties captured. | Resolve eight hash deltas and confirm effective RSC/IMS on exact phone. |
+| P6 feature integration | TRIAGE DONE; static wallpapers are the least-coupled candidate. | Resource licensing/format checks; framework-dependent features remain blocked. |
+| P7 build/release | BLOCKED by absent full source sync/build and qualified host. Release gate is fail-closed. | Complete no-cost dependency and source prep; rent/provision a host only when ready to compile. |
+| P8 exact-device validation | NOT TESTED. | Requires exact M2103K19I handset, recovery/stock restore readiness and Jio SIM testing. |
+
+### India IMS/IPsec correction
+- Run 31 artifact ID 16595500893 already included the ELF/init report. `ipsec_mon` DT_NEEDED and exact service stanza are documented in `RUN31_INDIA_IPSEC_MON_ELF_INIT_REVIEW_2026-12-12.md`; no repeated stock extraction is needed.
+- MDOTA files are present in the exact India stock image; presence does not establish that they should be integrated. ATCI remains excluded.
+- Remaining `ipsec_mon` gates are Android 16 linker namespace closure, target init lifecycle, compiled sepolicy validation and proof that the selected IMS/ePDG implementation requires it.
+- No server has been provisioned and no spending has occurred. The build host is needed only for full Android source sync/compile after static integration gates are ready.
+- No donor APK/JAR/framework/native/overlay has been approved for direct copy. No ROM has been merged, compiled, booted or flashed.
