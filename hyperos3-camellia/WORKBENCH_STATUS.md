@@ -2,7 +2,7 @@
 
 Updated: 2026-12-11
 
-- Isolated work branch: `hyperos3-camellia-integration-workbench`, based on `hyperos3-camellia-port`.
+- Isolated work branch: `hyperos3-camellia-integration-workbench`, created from an earlier shared history with `hyperos3-camellia-port`; the two branches have since diverged. See `CHECKPOINT_2026-12-12_1109.md` before any consolidation.
 - Workbench design, component integration gates, first-wave deeper static audit, guarded source orchestration and parallel CI validation are committed.
 - CI run 11 passed all nine jobs: shell/XML/safety checks, 4GB patch applicability against the exact pinned device-tree revision, lunch target verification, AOSP 4GB profile existence, and all seven pinned source revisions. https://github.com/Rvkss/PayloadActions/actions/runs/48819288430
 - The 4GB Dalvik patch was verified to apply cleanly to the pinned camellia device-tree revision. The AOSP 4096 profile is specifically documented for 4GB phones; the current 6144 profile is documented for 6GB phones. Runtime memory/zygote testing remains pending.
