@@ -2,11 +2,6 @@ name: Inspect HyperOS 3.1 India donor (beryl)
 
 on:
   workflow_dispatch:
-    inputs:
-      donor_url:
-        description: "Optional full OTA ZIP URL; blank uses the pinned India build"
-        required: false
-        default: ""
 
 permissions:
   contents: read
@@ -22,33 +17,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y curl unzip jq file erofs-utils xz-utils android-sdk-libsparse-utils
 
-      - name: Resolve and verify pinned HyperOS donor
+      - name: Resolve pinned HyperOS donor
         id: donor
-        env:
-          CUSTOM_DONOR_URL: ${{ inputs.donor_url }}
         run: |
           set -euo pipefail
-          if [ -n "$CUSTOM_DONOR_URL" ]; then
-            DONOR_URL="$CUSTOM_DONOR_URL"
-            echo "custom=true" >> "$GITHUB_OUTPUT"
-          else
-            DONOR_URL="https://bigota.d.miui.com/OS3.0.303.0.WOQINXM/beryl_in_global-ota_full-OS3.0.303.0.WOQINXM-user-16.0-ec2e1f86e6.zip"
-            echo "custom=false" >> "$GITHUB_OUTPUT"
-          fi
+          DONOR_URL="https://bigota.d.miui.com/OS3.0.303.0.WOQINXM/beryl_in_global-ota_full-OS3.0.303.0.WOQINXM-user-16.0-ec2e1f86e6.zip"
           echo "url=$DONOR_URL" >> "$GITHUB_OUTPUT"
           echo "Pinned donor: OS3.0.303.0.WOQINXM / beryl India / Android 16"
 
       - name: Download and verify donor archive
         env:
           DONOR_URL: ${{ steps.donor.outputs.url }}
-          CUSTOM: ${{ steps.donor.outputs.custom }}
         run: |
           set -euo pipefail
           curl -fL --retry 3 --retry-all-errors "$DONOR_URL" -o donor.zip
           unzip -tq donor.zip
-          if [ "$CUSTOM" = "false" ]; then
-            echo "ec2e1f86e6513e25a040d09e48f88f8f  donor.zip" | md5sum -c -
-          fi
+          echo "ec2e1f86e6513e25a040d09e48f88f8f  donor.zip" | md5sum -c -
           unzip -Z1 donor.zip | tee donor-zip-file-list.txt
           unzip -Z1 donor.zip | grep -qx 'payload.bin' || {
             echo "ERROR: payload.bin missing; refusing to continue."
@@ -68,6 +52,7 @@ jobs:
           curl -fL --retry 3 "$URL" -o pd.tar.gz
           tar -xzf pd.tar.gz payload-dumper-go
           chmod +x payload-dumper-go
+          sha256sum payload-dumper-go | tee payload-dumper-go-sha256.txt
 
       - name: Inventory donor payload partitions
         run: |
@@ -80,6 +65,13 @@ jobs:
           mkdir -p donor-out
           # Never extract or transplant donor boot/vendor/modem/device firmware.
           ./payload-dumper-go -p system,system_ext,product -o donor-out payload.bin
+          for partition in system system_ext product; do
+            image="donor-out/${partition}.img"
+            test -s "$image" || {
+              echo "ERROR: required donor partition image missing or empty: $image" >&2
+              exit 1
+            }
+          done
           echo "=== IMAGE SIZES ==="
           find donor-out -maxdepth 1 -type f -name '*.img' -printf '%f %s bytes\n' | sort
           echo "=== FILESYSTEM TYPES ==="
@@ -102,5 +94,6 @@ jobs:
             donor-out/
             donor-filesystem-report.txt
             donor-image-sha256.txt
+            payload-dumper-go-sha256.txt
           if-no-files-found: error
           retention-days: 7
