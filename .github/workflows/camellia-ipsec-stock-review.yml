@@ -9,6 +9,7 @@ on:
     paths:
       - ".github/workflows/camellia-ipsec-stock-review.yml"
       - "tools/capture-camellia-ipsec-stock-review.py"
+      - "tools/capture-camellia-ipsec-stock-review.py"
 
 permissions:
   contents: read
