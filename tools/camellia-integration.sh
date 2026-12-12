@@ -88,6 +88,7 @@ integrate_tree() {
   assert_revision packages/apps/FMRadio 04898d4503ca755be7fa12022cc84a00968aee45
   assert_revision hardware/lineage/interfaces 805d25348106e8cc6f378c0b153789f3cf8da667
   assert_revision hardware/interfaces 82c9b52a80f1a7bd9cd6797d52d586334bfa6a0d
+  assert_revision tools/extract-utils 44e3b07397a339c2721c637e40cb73159c78ad46
 
   apply_shared_patch() {
     local project="$1" patch_name="$2" patch_file="$target/patches/$patch_name"
@@ -123,6 +124,7 @@ build_tree() {
   preflight
   [[ -f "$TOP/build/envsetup.sh" ]] || die "Source tree not synced."
   grep -q 'phone-xhdpi-4096-dalvik-heap.mk' "$TOP/device/xiaomi/camellia/device.mk" || die "4GB Dalvik profile is not integrated; run integrate first."
+  [[ "$(git -C "$TOP/tools/extract-utils" rev-parse HEAD)" == "44e3b07397a339c2721c637e40cb73159c78ad46" ]] || die "extract-utils revision differs from the validated India selector API pin."
   for spec in \
     "packages/modules/Bluetooth bluetooth_a2dp_reconnect_after_profile_drop.patch" \
     "packages/modules/Wifi wifi_countrycode_chip_fallback.patch" \
