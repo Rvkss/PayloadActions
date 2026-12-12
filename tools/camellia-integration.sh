@@ -7,6 +7,7 @@ MANIFEST="$ROOT/hyperos3-camellia/local_manifests/camellia.xml"
 HEAP_PATCH="$ROOT/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
 INDIA_PRODUCT_PATCH="$ROOT/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
 INDIA_IDENTITY_CAPTURE="$ROOT/hyperos3-camellia/USER_DEVICE_INDIA_IDENTITY_CAPTURE_2026-12-12.md"
+INDIA_VENDOR_IDENTITY_RESOLUTION="$ROOT/hyperos3-camellia/INDIA_VENDOR_FINGERPRINT_RECONCILIATION_2026-12-12.md"
 INDIA_SWITCH_PATCH="$ROOT/hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch"
 INDIA_BLOB_VERIFY="$ROOT/tools/verify-camellia-india-connectivity-firmware.py"
 INDIA_LIST_VALIDATE="$ROOT/tools/validate-camellia-india-proprietary-list.py"
@@ -35,6 +36,7 @@ preflight() {
   [[ -f "$HEAP_PATCH" ]] || die "4GB Dalvik patch missing: $HEAP_PATCH"
   [[ -f "$INDIA_PRODUCT_PATCH" ]] || die "India product identity patch missing: $INDIA_PRODUCT_PATCH"
   [[ -f "$INDIA_IDENTITY_CAPTURE" ]] || die "Read-only India handset identity evidence missing."
+  [[ -f "$INDIA_VENDOR_IDENTITY_RESOLUTION" ]] || die "India vendor fingerprint reconciliation gate missing."
   [[ -f "$INDIA_SWITCH_PATCH" ]] || die "India extraction selector patch missing: $INDIA_SWITCH_PATCH"
   [[ -f "$INDIA_BLOB_VERIFY" ]] || die "India firmware hash verifier missing: $INDIA_BLOB_VERIFY"
   [[ -f "$INDIA_LIST_VALIDATE" ]] || die "India proprietary-list validator missing: $INDIA_LIST_VALIDATE"
@@ -161,11 +163,18 @@ build_tree() {
   grep -Fq 'PRODUCT_MODEL := M2103K19I' "$india_product" || die "India product model identity is not explicit."
   grep -Fq 'PRODUCT_NAME := lineage_camellia_in' "$india_product" || die "India product name is not explicit."
   grep -Fq 'ro.product.mod_device=camellia_in_global' "$india_product" || die "India product mod-device identity is not explicit."
-  grep -Fq 'ro.vendor.build.fingerprint=Redmi/camellia_in/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys' "$india_product" || die "Exact captured India vendor fingerprint is not preserved."
+  grep -Fq 'ro.product.mod_device=camellia_in_global' "$india_product" || die "India mod-device identity is not explicit."
+  grep -Fq 'STATUS: VERIFIED' "$INDIA_VENDOR_IDENTITY_RESOLUTION" || die "India vendor fingerprint differs between runtime capture and stock partition audit; reconcile before building."
+  local expected_vendor_fp
+  expected_vendor_fp="$(sed -n 's/^VERIFIED_VENDOR_FINGERPRINT=//p' "$INDIA_VENDOR_IDENTITY_RESOLUTION")"
+  [[ -n "$expected_vendor_fp" ]] || die "Verified vendor fingerprint value is missing."
   cd "$TOP"
   source build/envsetup.sh
   lunch lineage_camellia_in-bp4a-userdebug
   mka bacon
+  local built_vendor_prop="$TOP/out/target/product/camellia/vendor/build.prop"
+  [[ -f "$built_vendor_prop" ]] || die "Built vendor/build.prop missing; cannot verify partition identity."
+  grep -Fq "ro.vendor.build.fingerprint=$expected_vendor_fp" "$built_vendor_prop" || die "Generated vendor fingerprint does not match the reconciled India stock value."
 }
 
 case "${1:-}" in
