@@ -1,0 +1,104 @@
+name: Camellia Android 16 source patch preflight
+
+on:
+  push:
+    branches: [hyperos3-camellia-port]
+    paths:
+      - ".github/workflows/camellia-source-preflight.yml"
+      - "hyperos3-camellia/local_manifests/camellia.xml"
+      - "hyperos3-camellia/SOURCE_SYNC_AND_BUILD.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  patch-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout project pins and patch inventory
+        uses: actions/checkout@v4
+        with:
+          ref: hyperos3-camellia-port
+
+      - name: Clone pinned camellia device tree
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/camellia-preflight"
+          git clone --filter=blob:none --no-checkout https://github.com/cristidclxvi/android_device_xiaomi_camellia.git "$RUNNER_TEMP/camellia-preflight/device"
+          git -C "$RUNNER_TEMP/camellia-preflight/device" fetch --depth=1 origin b66891910372565684035903164a1aadb916cd69
+          git -C "$RUNNER_TEMP/camellia-preflight/device" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/camellia-preflight/device" rev-parse HEAD)" = "b66891910372565684035903164a1aadb916cd69"
+
+      - name: Check all shared LineageOS patches against lineage-23.2
+        shell: bash
+        run: |
+          set -uo pipefail
+          ROOT="$RUNNER_TEMP/camellia-preflight"
+          DEVICE="$ROOT/device"
+          mkdir -p "$ROOT/repos"
+          REPORT="$ROOT/patch-preflight.txt"
+          : > "$REPORT"
+          FAILED=0
+
+          clone_repo() {
+            local name="$1" path="$2"
+            local dest="$ROOT/repos/$name"
+            if ! git clone --filter=blob:none --depth=1 --branch lineage-23.2 "https://github.com/LineageOS/$name.git" "$dest" >>"$REPORT" 2>&1; then
+              echo "CLONE_FAIL $name" | tee -a "$REPORT"
+              FAILED=1
+              return 1
+            fi
+            echo "CLONE_OK $name" | tee -a "$REPORT"
+            printf '%s\n' "$dest"
+          }
+
+          check_patch() {
+            local repo="$1" patch="$2"
+            local dest="$ROOT/repos/$repo"
+            if [ ! -d "$dest/.git" ]; then
+              echo "PATCH_SKIP $patch (repo unavailable)" | tee -a "$REPORT"
+              FAILED=1
+              return
+            fi
+            if git -C "$dest" apply --check "$DEVICE/patches/$patch" >>"$REPORT" 2>&1; then
+              echo "PATCH_OK $patch -> $repo" | tee -a "$REPORT"
+            else
+              echo "PATCH_CONFLICT $patch -> $repo" | tee -a "$REPORT"
+              FAILED=1
+            fi
+          }
+
+          clone_repo android_packages_modules_Wifi packages/modules/Wifi || true
+          clone_repo android_packages_modules_Bluetooth packages/modules/Bluetooth || true
+          clone_repo android_hardware_lineage_interfaces hardware/lineage/interfaces || true
+          clone_repo android_hardware_interfaces hardware/interfaces || true
+          clone_repo android_frameworks_av frameworks/av || true
+          clone_repo android_packages_apps_FMRadio packages/apps/FMRadio || true
+
+          check_patch android_packages_modules_Wifi wifi_mtk_configurechip_quirk.patch
+          check_patch android_packages_modules_Wifi wifi_countrycode_chip_fallback.patch
+          check_patch android_packages_modules_Wifi wifi_softap_share_sta_channel.patch
+          check_patch android_packages_modules_Bluetooth bluetooth_mtk_sniff_subrating.patch
+          check_patch android_packages_modules_Bluetooth bluetooth_mtk_stray_command_response.patch
+          check_patch android_packages_modules_Bluetooth bluetooth_a2dp_reconnect_after_profile_drop.patch
+          check_patch android_hardware_lineage_interfaces livedisplay_sysfs_se_value.patch
+          check_patch android_hardware_interfaces sensors_multihal_vendor_type.patch
+          check_patch android_frameworks_av codec2_mtk_dequeue_fence_leak.patch
+          check_patch android_packages_apps_FMRadio fmradio_rds_lp64_struct.patch
+
+          echo "FAILED=$FAILED" >> "$REPORT"
+          cat "$REPORT"
+          mkdir -p "$GITHUB_WORKSPACE/preflight-output"
+          cp "$REPORT" "$GITHUB_WORKSPACE/preflight-output/"
+          exit "$FAILED"
+
+      - name: Upload patch preflight report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: camellia-android16-patch-preflight
+          path: preflight-output/patch-preflight.txt
+          if-no-files-found: warn
+          retention-days: 30
