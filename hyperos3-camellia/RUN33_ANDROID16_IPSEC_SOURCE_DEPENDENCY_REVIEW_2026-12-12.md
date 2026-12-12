@@ -36,6 +36,17 @@ The India stock audit resolved 1,280/1,280 proprietary paths. Therefore these tw
 - The source grep did not find an explicit `ipsec_mon` consumer/declaration in the pinned `vendor/mediatek/ims` makefile/source or camellia rootdir service files. This absence is not proof that the daemon is unnecessary: the stock vendor init rc and other proprietary IMS/ePDG components may provide the runtime relationship.
 - Camellia init imports connectivity, modem and project init files from `init.mt6833.rc`; the India stock daemon's own rc remains outside the current proprietary list.
 
+## Additional init lifecycle review — Run 34 follow-up
+
+A second successful run (48927913704; artifact ID 16595149966, SHA-256 `6e5e08a9e7e13b0b30791e3335be719e8622163935b9d276c0ea86d0e56f5a22`) extended the pinned source scan into Android `system/core/init`.
+
+- Android 16 init source parses `/vendor/etc/init` as a configuration directory (init.cpp around the directory parse path; init README documents the vendor init directory).
+- The target root init sequence includes `class_start main`.
+- India stock `ipsec_mon.rc` declares service class `main`, with no `disabled` or `oneshot` modifier and no explicit property trigger in that file.
+- The camellia device tree scan found no second `service ipsec_mon` declaration or property-trigger duplicate in the checked rootdir files.
+
+**Static lifecycle conclusion:** if the exact India `ipsec_mon.rc` is installed under `/vendor/etc/init/`, Android init's directory parsing and `class_start main` sequence indicate it will be loaded and started with the main service class. This closes the source-level auto-import/class-start question; it does not prove a successful boot, correct runtime permissions, or that the daemon is needed by this chosen IMS/ePDG configuration.
+
 ## Decision
 
 Do not add `vendor/bin/ipsec_mon` or `vendor/etc/init/ipsec_mon.rc` yet. The two MediaTek-specific shared-library paths are already declared and India-stock-resolved, but these remaining gates are open:
