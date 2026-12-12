@@ -292,7 +292,7 @@ jobs:
           set -euo pipefail
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          printf 'no\\n' | avdmanager create avd --name camellia-idmap-api36 --package "system-images;android-36;google_apis;x86_64" --device pixel_2 --force
+          printf 'no\n' | avdmanager create avd --name camellia-idmap-api36 --package "system-images;android-36;google_apis;x86_64" --device pixel_2 --force
           test -s "$ANDROID_AVD_HOME/camellia-idmap-api36.ini"
           emulator -list-avds | grep -Fxq camellia-idmap-api36
           ACCEL=off
