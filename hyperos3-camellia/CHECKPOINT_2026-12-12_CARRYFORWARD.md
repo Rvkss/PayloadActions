@@ -337,7 +337,7 @@ No wholesale merge, rebase, force-update or branch deletion was performed.
 
 ## Run 48940705447 — final result and artifact
 
-- Partial source sync run `48940705447` (#52) is now **SUCCESS**, job `150524703721`.
+- Partial source sync run `48940705447` (#50) is now **SUCCESS**, job `150524703721`.
 - Selected-project `repo sync` succeeded, including `tools/extract-utils` at pinned revision `44e3b07397a339c2721c637e40cb73159c78ad46`.
 - Job log confirms the 4GB heap patch (0001) passed apply-check and was applied; the India product identity candidate (0002) passed apply-check and was applied; six shared Bluetooth/Wi-Fi/Codec2/FMRadio/sensors patches were applied; the selected patch projects passed the workflow's `git diff --check` loop. The run's existing workflow did not apply patch 0003; the corrected static validation run above verifies 0003 separately.
 - Artifact: `camellia-partial-source-integration-review`, ID `16601934950`, GitHub digest `sha256:c227bc9736acf67007dbe9c91a46fc3f6a363f20e9b18bc0500bc882f1dd93ad`.
