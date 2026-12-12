@@ -194,3 +194,14 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - Added a focused, text-only stock review workflow at `.github/workflows/camellia-ipsec-stock-review.yml`; it downloads the verified India stock archive, extracts vendor, and records ELF metadata, init stanza and policy references without uploading proprietary binaries. The workflow file is present on `main` and `hyperos3-camellia-port`; no run result has yet been confirmed.
 - Do not add `ipsec_mon` to the proprietary list until its exact dependencies, init semantics, target policy compilation and actual IMS requirement are proven. ATCI remains excluded. Jio IMS/VoLTE/5G remains NOT TESTED.
 - Branches `hyperos3-camellia-port` and `hyperos3-camellia-integration-workbench` are diverged (60 commits unique to port and 63 unique to workbench at the last comparison). They have not been merged; compare and reconcile selectively before treating either as a single complete history.
+
+
+## Run 31 India ipsec_mon ELF/init artifact correction — 2026-12-12
+
+- Correction to the earlier status above: completed Run 31 artifact ID 16595500893 already contains `india-ims-elf-init-review.txt` and `india-ims-radio-dependency-audit.json`. The artifact was downloaded and inspected; a second extraction is not required for these facts.
+- Exact India stock `vendor/bin/ipsec_mon`: AArch64 Android 31 PIE, 45,824 bytes, SHA-256 `fd3b2f16a344061b0147a57de6b08c18d3234e81171654a0673a83130134007f`. DT_NEEDED: `libcutils.so`, `liblog.so`, `libforkexecwrap.so`, `libifcutils_mtk.so`, `libc++.so`, `libc.so`, `libm.so`, `libdl.so`.
+- Exact init service `vendor/etc/init/ipsec_mon.rc`: class `main`, user `system`, groups `net_admin net_raw system misc`, capabilities `NET_ADMIN NET_RAW`; 182 bytes, SHA-256 `6cca4735245bbcda52f8853f4d4a8e299cfdb334479d450ceb94b7b4f7a4e4d1`.
+- These are static source facts only. Android 16 target linker namespace closure (especially MediaTek libraries), full init lifecycle, compiled target sepolicy and actual IMS/ePDG need remain unverified. Do not add the daemon or init rc to the proprietary list yet.
+- Correction: the India stock audit contains MDOTA configuration paths. Their presence does not prove target need; no automatic import. ATCI remains excluded.
+- Focused workflow Run 32 (ID 48926229963) was already in progress before this artifact was inspected; it may complete, but Run 31 remains the authoritative evidence and no repeated extraction should be started after it.
+- Detailed report: `RUN31_INDIA_IPSEC_MON_ELF_INIT_REVIEW_2026-12-12.md`.
