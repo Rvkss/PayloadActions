@@ -1,3 +1,25 @@
+diff --git a/rro_overlays/SystemUIOverlayCamellia/AndroidManifest.xml b/rro_overlays/SystemUIOverlayCamellia/AndroidManifest.xml
+--- a/rro_overlays/SystemUIOverlayCamellia/AndroidManifest.xml
++++ b/rro_overlays/SystemUIOverlayCamellia/AndroidManifest.xml
+@@ -8,6 +8,7 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+           package="com.android.systemui.overlay.camellia">
+     <overlay android:targetPackage="com.android.systemui"
++             android:targetName="CamelliaHyperOSStyleSystemUI"
+              android:isStatic="true"
+              android:priority="100" />
+ </manifest>
+diff --git a/rro_overlays/SettingsOverlayCamellia/AndroidManifest.xml b/rro_overlays/SettingsOverlayCamellia/AndroidManifest.xml
+--- a/rro_overlays/SettingsOverlayCamellia/AndroidManifest.xml
++++ b/rro_overlays/SettingsOverlayCamellia/AndroidManifest.xml
+@@ -8,6 +8,7 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+           package="com.android.settings.overlay.camellia">
+     <overlay android:targetPackage="com.android.settings"
++             android:targetName="CamelliaHyperOSStyleSettings"
+              android:isStatic="true"
+              android:priority="100" />
+ </manifest>
 diff --git a/rro_overlays/SystemUIOverlayCamellia/res/values/colors_hyperos.xml b/rro_overlays/SystemUIOverlayCamellia/res/values/colors_hyperos.xml
 new file mode 100644
 --- /dev/null
