@@ -17,8 +17,15 @@ for p in \
   ro.build.version.sdk \
   ro.build.version.incremental \
   ro.build.fingerprint \
+  ro.product.build.fingerprint \
+  ro.product.vendor.build.fingerprint \
+  ro.product.mod_device \
+  ro.system.build.fingerprint \
+  ro.system_ext.build.fingerprint \
   ro.vendor.build.fingerprint \
+  ro.odm.build.fingerprint \
   ro.vendor.build.security_patch \
+  ro.odm.build.security_patch \
   ro.boot.hardware \
   ro.boot.hwc \
   ro.boot.product.hardware.sku \
