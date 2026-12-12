@@ -8,6 +8,7 @@ on:
       - hyperos3-camellia-integration-carryforward
     paths:
       - ".github/workflows/camellia-ipsec-stock-review.yml"
+      - "tools/capture-camellia-ipsec-stock-review.py"
 
 permissions:
   contents: read
