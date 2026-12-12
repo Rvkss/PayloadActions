@@ -245,3 +245,12 @@ This keeps the platform/API generation aligned and uses the more mature Android 
 - Artifact contains 58 zero-byte target entries and 46 zero-byte donor entries. Four donor APK paths are zero-byte placeholders (Calendar, messaging, Contacts, MtkCalendar); they are not usable APKs and must not be interpreted as corrupted installable packages.
 - Distinct counts remain: path inventory APK 112/209; metadata comparison 159/287; signer audit 159/354 (target/donor where applicable). Target metadata/signer counts align; donor scopes do not. Current artifact lacks canonical per-stage path manifests to fully reconcile these counts.
 - Tooling follow-up: create a canonical APK path manifest with partition, size, hash, package identity and parse/verification status; report empty placeholders separately; reconcile valid non-empty APK path sets across metadata, signer, DEX and inventory audits. No integration or release-gate change.
+
+
+## 2026-12-12 — Run 89 overlay and resource taxonomy completed
+- Added `RUN89_OVERLAY_RESOURCE_TRIAGE.md`, commit `6d1a15c520e5e7562fcc2cf73d211ff551cc421b`.
+- Overlay comparison: target 47, donor 88, donor-only 77, common relative paths 11; all 11 common-path pairs have different SHA-256 hashes. No donor overlay is an exact binary match.
+- Donor-only overlay paths include 35 MIUI/beryl/telephony/security/theme-oriented items, 38 AOSP/GMS/device-config items, 3 carrier/region overlays and 1 SettingsProvider customization. All remain blocked/hold until aapt2 manifests, target package/resource IDs, overlayable policies, signatures, partition and device config are validated.
+- Target already has camellia-specific CarrierConfig, Telephony, Wi-Fi, SystemUI, Settings and Frameworks overlays; preserve them.
+- Resource pack taxonomy: 58 font files (~87 MB), 264 audio files (~33.3 MB), 222 MIUI icon/theme assets (~6.3 MB), 87 wallpaper-related files (~84.8 MB), 65 precust theme preview assets (~13.6 MB). Categories overlap and are not additive. Everything remains review-only pending licensing, metadata, format and integration checks.
+- Lowest technical-risk route is to evaluate standalone wallpaper/preview images first; fonts, audio, MIUI icon assets and preview-theme assets have additional configuration/resource dependencies. No assets copied into target.
