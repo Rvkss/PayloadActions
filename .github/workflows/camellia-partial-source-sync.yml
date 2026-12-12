@@ -6,6 +6,7 @@ on:
     branches:
       - hyperos3-camellia-build-integration
     paths:
+      - '.github/workflows/camellia-partial-source-sync.yml'
       - 'hyperos3-camellia/local_manifests/camellia.xml'
       - 'hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch'
   workflow_dispatch:
