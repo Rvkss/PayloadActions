@@ -65,6 +65,8 @@ integrate_tree() {
   # All three device-tree patches use a/device/xiaomi/camellia/... headers.
   # Apply from the Android source root with explicit -p1; do not run them from
   # device/xiaomi/camellia (which would require -p4 and risks path mismatch).
+  # CI clones the exact pinned device tree under the same Android-source path
+  # and executes these exact apply/check/reverse-check operations.
   apply_device_patch() {
     local patch_file="$1" description="$2"
     [[ -f "$patch_file" ]] || die "Device-tree patch missing: $patch_file"
