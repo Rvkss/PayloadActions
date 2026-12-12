@@ -1,4 +1,5 @@
 name: Camellia integration bundle checks
+# Carry-forward-only validation; root-relative device patches are checked with -p1.
 on:
   push:
     branches:
