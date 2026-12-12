@@ -552,3 +552,55 @@ Safety: no phone flash, bootloader relock, donor hardware binary transplant, gue
 4. Continue with target Android 16 linker namespace provider closure for all eight `DT_NEEDED` libraries, then source-backed direct IMS/ePDG consumer tracing. Do not add `ipsec_mon` or rc to proprietary manifest until direct dependency, linker visibility and compiled policy gates pass.
 5. Keep fingerprint unchanged until the exact property source chain is evidenced and later generated Android 16 partition build.prop is inspected.
 6. Continue only on `hyperos3-camellia-integration-carryforward`; no wholesale merges, no paid cloud resource, no flash.
+
+
+## Guarded IPsec validation complete — Runs #8/#9 and reused Run 31 artifact — 2026-12-12
+
+### Run #9 — authoritative guarded validation
+- Run `48945844596`, job `150541361569`, SUCCESS; all steps including extraction, text capture, NUL assertion and artifact upload passed.
+- URL: https://github.com/Rvkss/PayloadActions/actions/runs/48945844596
+- Artifact ID `16604453858`, name `camellia-india-ipsec-mon-focused-review`, GitHub digest `sha256:1342eb59ddc1e76e235248507bedde159a32d2c97d3ba71f4f0549d04bd80754`.
+- Downloaded ZIP SHA-256 independently verified as `1342eb59ddc1e76e235248507bedde159a32d2c97d3ba71f4f0549d04bd80754`.
+- ZIP contains only `ipsec-mon-stock-review.txt`, 168,341 bytes; report SHA-256 `3edece737eabd7e88edbd48f513ea8a3b0df3a79f0914641b649415ca95de368`; NUL count **0**.
+- Stock evidence re-matches prior extraction exactly:
+  - `vendor/bin/ipsec_mon`: `fd3b2f16a344061b0147a57de6b08c18d3234e81171654a0673a83130134007f`
+  - `vendor/etc/init/ipsec_mon.rc`: `6cca4735245bbcda52f8853f4d4a8e299cfdb334479d450ceb94b7b4f7a4e4d1`
+  - `vendor/build.prop`: `9e54261d70fae45a47b6910a338881fc1f62129493d09414d788137ca46bc74c`
+- Exact vendor identity remains model `M2103K19C` and fingerprint `Redmi/camellia/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys`. This is stock vendor partition evidence, not a runtime override explanation.
+
+### Run #8 — helper-only intermediate validation
+- Run `48945837092`, job `150541337616`, SUCCESS; all steps passed.
+- URL: https://github.com/Rvkss/PayloadActions/actions/runs/48945837092
+- Artifact ID `16604459641`, GitHub digest `sha256:75b5cd0dcf163625944b24de664db9e898ab506ad5f9272c2f9f6098e2fdac99`.
+- Downloaded ZIP SHA-256 independently matches `75b5cd0dcf163625944b24de664db9e898ab506ad5f9272c2f9f6098e2fdac99`; report is 168,341 bytes, NUL count 0, SHA-256 `3edece737eabd7e88edbd48f513ea8a3b0df3a79f0914641b649415ca95de368`.
+- Run #8 is intermediate helper validation; Run #9 remains authoritative because it additionally enforces the report NUL guard before artifact upload.
+
+### Run 31 archive reused for exact init/property/consumer scan — no re-extraction
+- Downloaded existing Run 31 artifact `16595500893`; ZIP SHA-256 independently verified as `ecb061e3a286a04383c5f5f3fda97284d1a9487d244a17f1ed1a804b8b67ab7d`, matching its GitHub digest.
+- Inspected existing `india-ims-elf-init-review.txt` and `india-ims-radio-dependency-audit.json` only; no stock firmware extraction was repeated.
+- Exact stock `ipsec_mon.rc` content is only:
+  `service ipsec_mon /vendor/bin/ipsec_mon`, `class main`, `user system`, groups `net_admin net_raw system misc`, capabilities `NET_ADMIN NET_RAW`; no `disabled`, `oneshot`, explicit property trigger, or service start call appears in that rc.
+- Its comment says `ePDG related services (End)`; this is contextual annotation, not proof of a consumer relationship.
+- Full retained Run 31 dependency JSON search found stock `ipsec_mon` binary/init, compiled stock vendor CIL policy rules and `netutils_wrapper` permissions to use the daemon's route/XFRM netlink sockets. It did not surface a direct IMS/ePDG init/property/socket call to start or invoke ipsec_mon.
+- Run 35's prior conclusion remains valid: a policy interaction boundary exists, but direct selected IMS/ePDG consumer remains unproven. Do not add binary or rc.
+
+### Focused Android 16 linker/provider inventory
+- Re-read Run 33, Run 41 and Android 16 India IMS cross-check; no source revision changed, so no resync was performed.
+- The exact camellia `device-tree-proprietary-files.txt` currently declares `vendor/lib64/libforkexecwrap.so` and `vendor/lib64/libifcutils_mtk.so` at lines 1290–1291.
+- The stock executable's remaining DT_NEEDED names are `libcutils.so`, `liblog.so`, `libc++.so`, `libc.so`, `libm.so`, `libdl.so`; these are Android platform/system libraries by name. Their actual visibility from the generated camellia Android 16 vendor linker namespace and exact symbol/version closure are still **NOT VERIFIED**.
+- Run 41 source sync never generated `/linkerconfig/ld.config.txt`; no generated config exists in the evidence reviewed. Do not claim namespace closure based on filenames or generic platform library availability.
+- The current product linker config, actual target provider locations/SONAMEs, symbols/versions and namespace links remain a build-time gate.
+
+### Status after this continuation
+- COMPLETE: Run #8 and #9 both SUCCESS; both artifacts downloaded and ZIP digests independently verified; Run #9 report has zero NUL bytes and matches all three exact stock hashes; Run 31 artifact independently re-verified and reused; exact init stanza and stock policy/netutils_wrapper relationship reconfirmed; two MTK vendor DT_NEEDED providers confirmed in target proprietary list.
+- IN PROGRESS: no IPsec workflow remains active.
+- BLOCKED: direct selected IMS/ePDG consumer proof; generated Android 16 vendor linker namespace/symbol closure for all eight DT_NEEDED entries; exact runtime fingerprint property-source attribution; compiled target sepolicy/neverallow; qualified full build host without spending approval; exact India handset radio tests.
+- NOT STARTED: full Android 16 build, vanilla boot, HyperOS RRO compile/idmap, flashable ZIP, device boot, Jio VoLTE/5G tests, release package.
+- No binary/rc was added to proprietary manifest; no phone flash, bootloader change, donor hardware transplant or paid host provisioning occurred.
+
+### Exact next resume point
+1. Keep Run #8/#9 and Run 31 artifacts as final evidence; do not repeat these workflows, stock extraction, Run 96 capture, Run 32–41 source reviews or source sync.
+2. Next stock-side task: focused re-analysis of the existing Run 31 dependency JSON for `netutils_wrapper`, ePDG/IMS service names and any references to `ims_ipsec_data_file`; this is metadata-only and may establish whether the policy interaction is more than a generic allow rule. Do not claim direct daemon invocation unless explicit evidence appears.
+3. Next target-side task: inspect exact pinned Android 16 linkerconfig generator inputs and camellia product linker configuration source. Identify whether a device-specific `ld.config.txt` or namespace override is defined. Actual namespace/symbol closure must wait for generated product output from a qualified full build.
+4. Prepare a non-destructive target sepolicy compile/neverallow validation gate using the already pinned revisions; do not alter policy until an actual compile error or missing mapping is demonstrated.
+5. Preserve fingerprint properties unchanged until exact source chain is evidenced. Continue only on `hyperos3-camellia-integration-carryforward`; no paid host, no flash, no donor hardware binary transplant.
