@@ -20,7 +20,7 @@ index 0000000..0000000 100755
 +import os
 +
  from extract_utils.fixups_blob import (
-@@ -209,7 +211,13 @@
+@@ -209,11 +211,17 @@
  module = ExtractUtilsModule(
      "camellia",
      "xiaomi",
