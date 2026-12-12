@@ -144,3 +144,69 @@ RRO workflow 48964042413 passed on SDK36. Source artifact 16612825311; RRO artif
 4. Establish exact source manifest identity for any candidate release image before extracting target APKs. If not provable, keep the final-target idmap2 blocker.
 5. Obtain final product aconfig flag values from the matching image, or keep effective QS flags unknown.
 6. At every pause update checkpoint and continuation command. No flashing.
+
+
+---
+
+## Continuation update — latest verified state
+
+### Branch and source validation
+- Active branch: `hyperos3-camellia-integration-carryforward`
+- Latest verified branch HEAD before this checkpoint update: `ac45e3eacdd7334a93a6fefdc77772627777f10d`
+- Latest source patch validation workflow: `48966228994`
+- In that run, `source-patch-validation` and `overlay-package-build` passed. The `final-target-idmap2` job is still in progress.
+- Source patch 0007 now passes apply/static validation with:
+  - OFF-by-default `camellia_hyperos_control_center` aconfig flag (with required `bug: "<none>"` metadata).
+  - Existing Compose QS fragment path only; original stock `QuickSettingsLayout` remains the false-flag branch.
+  - Existing brightness/tile/media/footer components reused.
+  - Media card shown only when `viewModel.qsMediaVisible` is true; no blank media card when hidden.
+  - Existing QQS, Edit Mode, tile grid viewmodel, brightness slider viewmodel, media host and footer integration retained.
+- Static source checks also verify `QSComposeFragment.isEnabled()` reads `Flags.qsUiRefactorComposeFragment()`, and `CentralSurfacesImpl` still selects `QSFragmentLegacy` as fallback.
+- This is source apply/static validation only. No full SystemUI/Kotlin Android build has been completed.
+
+### QS flag gate findings from pinned source
+- In pinned `frameworks/base` revision `9267ac4a5fd7a2480466c486f956b5c1698b147d`, `QSComposeFragment.isEnabled()` directly checks `Flags.qsUiRefactorComposeFragment()`.
+- `CentralSurfacesImpl.createDefaultQSFragment()` selects `QSFragmentCompose` when that check is true and `QSFragmentLegacy` otherwise.
+- `SceneContainerFlag` is a separate flag backed by `Flags.sceneContainer()`; it is not the direct QS fragment selector in this pinned path.
+- The description on `qs_ui_refactor_compose_fragment` mentions `qs_ui_refactor`, but the pinned fragment selector does not directly check that parent flag. Do not infer a parent runtime dependency from the description alone.
+- Actual target-image flag values remain pending extraction/decode. The OTA image cannot show later `/data` DeviceConfig/aconfig overrides, so report image defaults separately from live runtime values.
+
+### Final target extraction / idmap2 workflow
+- Candidate release: LineageOS 23.2 camellia `23.2-20261208`.
+- Release asset: `lineage-23.2-20261208-UNOFFICIAL-camellia.zip`, 1,071,334,215 bytes, expected SHA-256 `01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af`.
+- Candidate device-tree revision `b66891910372565684035903164a1aadb916cd69` matches the pinned camellia device-tree revision. The `frameworks/base` and Settings branch heads as of 2026-12-08 also match the pinned revisions recorded above. The release does not publish a full `repo manifest -r`, so keep its source-sync identity as a strong match, not a cryptographic manifest proof.
+- Workflow job now:
+  1. Downloads and SHA-256 verifies the release ZIP.
+  2. Uses `payload-dumper-go@latest` to extract system/system_ext/product/vendor partitions.
+  3. Handles ext2/ext3/ext4 and EROFS images.
+  4. Uses root-readable partition search/copy to extract exact `SystemUI.apk` and `Settings.apk`.
+  5. Copies `aconfig_flags.pb` files and decodes them with the pinned LineageOS aconfig proto schema.
+  6. Boots Android 16 API 36 emulator and runs `idmap2 create` and `idmap2 dump` for both RRO APKs with `--policy vendor`.
+  7. Uploads target APKs, aconfig dumps and idmap outputs even if a later validation step fails.
+- Previous attempts exposed and fixed: invalid payload-dumper-go version pin, ext4 images identified by `file` as ext2, and root-only partition file permissions.
+- Latest run `48966228994`: emulator/tool setup passed; release download/verification step is currently in progress. No target APKs, aconfig flag values or idmap2 results have yet been confirmed from this run.
+- Do not call idmap2 successful until both SystemUI and Settings idmap creation and dumps pass against extracted target APKs.
+- `--policy vendor` validates the vendor overlayable policy mapping; it does not prove OverlayManager install path, signing, activation or handset runtime behavior.
+
+### No-device safety
+- No phone install, overlay activation, recovery operation or flash has been performed.
+- Preserve M2103K19I India identity, Jio IMS/VoLTE/5G and all camellia-specific kernel/vendor/modem/firmware/hardware configuration.
+- Never wholesale-replace donor SystemUI.apk, Settings.apk, MiuiHome.apk or framework JARs.
+- Launcher source remains unchanged; no launcher rebuild.
+
+### Next continuation command
+```text
+HYPEROS 3 CAMELLIA — CONTINUE
+Repository: Rvkss/PayloadActions
+Branch: hyperos3-camellia-integration-carryforward
+Checkpoint: hyperos3-camellia/CHECKPOINT_2026-12-12_QS_FLAGS_IDMAP2.md
+
+First verify current branch HEAD and read this checkpoint.
+Do not repeat source-patch validation 48966228994; it passed.
+Monitor final-target-idmap2 in workflow run 48966228994.
+If extraction succeeds, inspect SystemUI.apk/Settings.apk SHA256 and decoded aconfig flag values, especially qs_ui_refactor_compose_fragment and scene_container.
+Then verify both idmap2 create/dump outputs. Do not claim runtime activation or Kotlin full build.
+If the workflow fails, inspect exact failing step/logs and fix only that issue.
+Continue modular Android 16 integration. Preserve stock QS fallback, Jio IMS/VoLTE/5G and camellia hardware. Never flash the phone.
+Update this checkpoint at every pause. Never claim background work.
+```
