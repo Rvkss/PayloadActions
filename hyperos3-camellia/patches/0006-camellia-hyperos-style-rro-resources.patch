@@ -1,0 +1,63 @@
+diff --git a/rro_overlays/SystemUIOverlayCamellia/res/values/colors_hyperos.xml b/rro_overlays/SystemUIOverlayCamellia/res/values/colors_hyperos.xml
+new file mode 100644
+--- /dev/null
++++ b/rro_overlays/SystemUIOverlayCamellia/res/values/colors_hyperos.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <!-- Neutral HyperOS-inspired QS accents; active-state logic is unchanged. -->
++    <color name="qs_tile_divider">#26FFFFFF</color>
++    <color name="qs_tile_disabled_color">#8D95A3</color>
++</resources>
+diff --git a/rro_overlays/SystemUIOverlayCamellia/res/values/dimens_hyperos.xml b/rro_overlays/SystemUIOverlayCamellia/res/values/dimens_hyperos.xml
+new file mode 100644
+--- /dev/null
++++ b/rro_overlays/SystemUIOverlayCamellia/res/values/dimens_hyperos.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <dimen name="qs_corner_radius">24dp</dimen>
++    <dimen name="qs_tile_height">72dp</dimen>
++    <dimen name="qs_tile_margin_horizontal">6dp</dimen>
++    <dimen name="qs_tile_text_size">13sp</dimen>
++    <dimen name="qs_quick_tile_size">54dp</dimen>
++    <dimen name="qs_tile_padding">10dp</dimen>
++    <dimen name="qs_panel_padding">16dp</dimen>
++    <dimen name="qs_panel_elevation">4dp</dimen>
++    <dimen name="qs_brightness_margin_top">8dp</dimen>
++    <dimen name="qs_brightness_margin_bottom">14dp</dimen>
++</resources>
+diff --git a/rro_overlays/SettingsOverlayCamellia/res/values/colors_hyperos.xml b/rro_overlays/SettingsOverlayCamellia/res/values/colors_hyperos.xml
+new file mode 100644
+--- /dev/null
++++ b/rro_overlays/SettingsOverlayCamellia/res/values/colors_hyperos.xml
+new file mode 100644
+--- /dev/null
++++ b/rro_overlays/SettingsOverlayCamellia/res/values/colors_hyperos.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <!-- Soft pastel Settings category palette. -->
++    <color name="homepage_network_background">#DCEBFF</color>
++    <color name="homepage_connected_device_background">#DCEBFF</color>
++    <color name="homepage_apps_background">#E4E7FF</color>
++    <color name="homepage_notification_background">#FFE0E8</color>
++    <color name="homepage_sound_background">#FFE0E8</color>
++    <color name="homepage_display_background">#FFF0D5</color>
++    <color name="homepage_battery_background">#DFF5E3</color>
++    <color name="homepage_system_background">#E9EAF0</color>
++</resources>
+diff --git a/rro_overlays/SettingsOverlayCamellia/res/values/dimens_hyperos.xml b/rro_overlays/SettingsOverlayCamellia/res/values/dimens_hyperos.xml
+new file mode 100644
+--- /dev/null
++++ b/rro_overlays/SettingsOverlayCamellia/res/values/dimens_hyperos.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <dimen name="search_bar_corner_radius">28dp</dimen>
++    <dimen name="homepage_preference_min_height">88sp</dimen>
++    <dimen name="contextual_card_corner_radius">24dp</dimen>
++    <dimen name="contextual_card_vertical_margin">8dp</dimen>
++    <dimen name="settings_panel_corner_radius">28dp</dimen>
++    <dimen name="dream_item_corner_radius">24dp</dimen>
++</resources>

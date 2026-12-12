@@ -1,0 +1,26 @@
+diff --git a/res/values/overlayable.xml b/res/values/overlayable.xml
+new file mode 100644
+--- /dev/null
++++ b/res/values/overlayable.xml
+@@ -0,0 +1,21 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <overlayable name="CamelliaHyperOSStyleSettings">
++        <policy type="vendor">
++            <item type="color" name="homepage_network_background" />
++            <item type="color" name="homepage_connected_device_background" />
++            <item type="color" name="homepage_apps_background" />
++            <item type="color" name="homepage_notification_background" />
++            <item type="color" name="homepage_sound_background" />
++            <item type="color" name="homepage_display_background" />
++            <item type="color" name="homepage_battery_background" />
++            <item type="color" name="homepage_system_background" />
++            <item type="dimen" name="search_bar_corner_radius" />
++            <item type="dimen" name="homepage_preference_min_height" />
++            <item type="dimen" name="contextual_card_corner_radius" />
++            <item type="dimen" name="contextual_card_vertical_margin" />
++            <item type="dimen" name="settings_panel_corner_radius" />
++            <item type="dimen" name="dream_item_corner_radius" />
++        </policy>
++    </overlayable>
++</resources>

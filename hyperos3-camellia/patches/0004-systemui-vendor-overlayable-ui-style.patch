@@ -1,0 +1,24 @@
+diff --git a/packages/SystemUI/res/values/overlayable.xml b/packages/SystemUI/res/values/overlayable.xml
+new file mode 100644
+--- /dev/null
++++ b/packages/SystemUI/res/values/overlayable.xml
+@@ -0,0 +1,19 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <overlayable name="CamelliaHyperOSStyleSystemUI">
++        <policy type="vendor">
++            <item type="color" name="qs_tile_divider" />
++            <item type="color" name="qs_tile_disabled_color" />
++            <item type="dimen" name="qs_corner_radius" />
++            <item type="dimen" name="qs_tile_height" />
++            <item type="dimen" name="qs_tile_margin_horizontal" />
++            <item type="dimen" name="qs_tile_text_size" />
++            <item type="dimen" name="qs_quick_tile_size" />
++            <item type="dimen" name="qs_tile_padding" />
++            <item type="dimen" name="qs_panel_padding" />
++            <item type="dimen" name="qs_panel_elevation" />
++            <item type="dimen" name="qs_brightness_margin_top" />
++            <item type="dimen" name="qs_brightness_margin_bottom" />
++        </policy>
++    </overlayable>
++</resources>

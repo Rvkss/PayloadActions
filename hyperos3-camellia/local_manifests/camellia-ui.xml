@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <extend-project name="LineageOS/android_frameworks_base" path="frameworks/base" revision="9267ac4a5fd7a2480466c486f956b5c1698b147d" />
+  <extend-project name="LineageOS/android_packages_apps_Settings" path="packages/apps/Settings" revision="252409ee930c9f002fe63f7abc339cb61897e63a" />
+  <extend-project name="cristidclxvi/android_device_xiaomi_camellia" path="device/xiaomi/camellia" revision="b66891910372565684035903164a1aadb916cd69" />
+</manifest>
