@@ -1,4 +1,5 @@
 name: Camellia UI source overlay validation
+# Includes OFF-by-default camellia HyperOS Compose Control Center patch validation.
 on:
   push:
     branches: [hyperos3-camellia-integration-carryforward]
