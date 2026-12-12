@@ -45,3 +45,34 @@
 2. Add a dedicated validation workflow for the carry-forward script (shell syntax, YAML parse, patch/manifest presence and six upstream patch URLs) without pretending this is a ROM build.
 3. Complete India product identity, VINTF/HAL, partition/boot/DTB/recovery and IPsec/SELinux dependency closures.
 4. Obtain a qualified Linux build host; only then full sync, exact India blob extraction, integrate, compile overlays/idmap, run build and release gates.
+
+
+## Continuation update — 2026-12-12 (subsequent turn)
+7. Re-inspected all ROM-related branches. Found an additional `hyperos3-camellia-build-integration` branch that was not in the prior checkpoint. Compared it against port: diverged, 15 commits ahead / 5 behind, with 10 changed paths. No wholesale merge.
+8. Selectively reviewed the additional branch:
+   - Its local manifest pins six shared Android projects to the exact revisions used by the six reviewed patches. Copied this manifest into carry-forward; this closes a reproducibility gap in the first carry-forward manifest.
+   - Its `tools/camellia-integration.sh` adds exact shared-project revision assertions and verifies all six patches are applied before `mka bacon`. Adopted this hardened script.
+   - Copied three read-only device-capture helpers: `tools/capture-camellia-india-identity-termux.sh`, `tools/capture-camellia-india-identity.sh`, and `tools/capture-camellia-india-radio-state.sh`. They collect an explicit property allowlist and avoid serial/IMEI/user files. They have not been run on the user's handset.
+   - Reviewed `0002-camellia-india-product-identity.patch` but deliberately did NOT adopt/apply it: generated Android 16 partition build.prop and the exact India M2103K19I runtime identity must be verified before changing product identity. Treat it as a candidate only.
+9. Current carry-forward commits added since prior checkpoint:
+   - Hardened script: `de8f48bf7cc24f692a93b2f610d69254fc6e2dd8`
+   - India-pinned local manifest: `d550ee662e302730e5db6ce2190023b714192ec7`
+   - Termux identity helper: `0872f23a55d78f71971c326812431f58ff2a7cda`
+   - ADB identity helper: `4cc78e54cbf51c7c3af2ffbce305b05a7700cfb4`
+   - ADB radio/RSC helper: `58722f2bbda27c057e6f8897c28f50daafd8a7e3`
+   - Static workflow first version: `934a7e79ade8353957ab6285923259dc727e3438`; it had an indentation defect and its run failed without creating a job. Rewritten to a simpler static validation workflow.
+   - Static workflow correction: `d36ca0861ea11991b95d01e00c8786256c95234b`; run `48938467093` failed with no jobs (no actionable job log exposed).
+   - Simplified static workflow: `133e993499b68426ed8e9c61ad81b27bd2ab1bc2`; its validation run `48938511175` is currently IN_PROGRESS at checkpoint time. Do not call it passed until completed.
+10. Partial source integration CI:
+   - Run `48938146442` completed SUCCESS. All steps passed: checkout, repo install, source initialization, selected project sync, 4GB profile apply/check, six shared patch apply/check, artifact upload. Artifact `16601690485`, name `camellia-partial-source-integration-review`, SHA-256 `01bca405d18b17b4dbd7887fb39e360a9f7e719de2092eefcddbab0676b56704`.
+   - Downloaded and inspected artifact. It contains the six explicit APPLIED records: Bluetooth A2DP reconnect; Wi-Fi country-code fallback; Wi-Fi SoftAP channel sharing; MTK Codec2 dequeue-fence; FMRadio RDS LP64; sensors multihal vendor type.
+   - Important: this is a fresh disposable CI workspace. It proves source sync and patch application against the then-current default revisions, not a committed persistent full Android source tree or ROM build.
+   - After adding six `extend-project` pins to the manifest, a second run `48938402910` started. It has initialized successfully and is still syncing selected projects at checkpoint time. It is the run that must prove the newly pinned revisions and patches together; no artifact yet.
+11. Carry-forward branch now compares to port as diverged, 12 commits ahead / 2 behind, with 8 changed paths. The two behind commits are retained on the source branch; do not merge or force-update either branch.
+12. No build host was provisioned; no full source sync, exact India blob extraction, product identity patch application, ROM build, flashable ZIP, or handset flash has occurred.
+
+## Current next actions
+1. Poll run `48938402910` and static validation run `48938511175`; inspect job steps/artifacts. Fix any pin/apply or static validation failures.
+2. If the pinned sync run passes, retain its artifact and update this checkpoint with exact SHA/digest. Do not rerun unless inputs change.
+3. Review exact India product identity patch against pinned device tree and stock build.prop; keep un-applied until build-generated partition identity is verified.
+4. Continue boot/recovery/partition geometry and VINTF/HAL/SELinux/IPsec closure. Maintain the no-flash gate.
