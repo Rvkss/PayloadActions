@@ -689,3 +689,19 @@ Safety: no phone flash, bootloader relock, donor hardware binary transplant, gue
 - Next resume: verify the latest branch/checkpoint; sync the complete source using the pinned manifest; record `system/sepolicy` HEAD and verify it equals `885cc500f6078a766d1f6def5ce4c06c55841773`; run the existing gate on a qualified host and archive its complete log. In parallel, do not copy wallpaper assets until provenance/license evidence is available; continue source-only resource/overlay dependency triage without approving donor executable components.
 
 - Follow-up consistency fix: `ANDROID16_SEPOLICY_GATE_2026-12-12.md` now explicitly documents the frozen `system/sepolicy` SHA and no longer instructs the user to supply an independently chosen revision. Latest documentation blob: `b2f4208bb0b963b5ce195da415377f73114fa786`.
+
+
+## Continuation verification — 2026-12-12 (current session)
+
+- Verified the only matching active branch is `hyperos3-camellia-integration-carryforward`. GitHub compare confirms branch HEAD is exactly `39b1d2161dd8481878eb53cccbefff15adcd4937` (identical to the supplied latest HEAD; 0 ahead / 0 behind). No branch switch or history rewrite.
+- Re-fetched the checkpoint, local manifest, gate script and gate note from that branch. Manifest, script and documentation consistently freeze and require:
+  - device/xiaomi/camellia: `b66891910372565684035903164a1aadb916cd69`
+  - device/mediatek/sepolicy_vndr: `b1c50f4903504168e7bd0e32b44c72d139d38d09`
+  - system/sepolicy: `885cc500f6078a766d1f6def5ce4c06c55841773`
+- Existing `tools/camellia-sepolicy-gate.sh` re-inspected. It verifies the three exact revisions and invokes only `m sepolicy` after prerequisites; it does not modify policy rules or flash. No source checkout/build host is attached to this session, so no full repo sync, revision verification inside a synced source tree, or actual `m sepolicy`/neverallow compile was possible. Gate remains PREPARED / NOT EXECUTED; compile remains BLOCKED, not PASS.
+- No standard hosted CI runner was repurposed as a full Android build host: its capacity/ephemeral storage is not established as meeting the project's qualified 64 GiB RAM and 400–500 GiB fast-SSD requirements. No paid host was provisioned and no spending approval was assumed.
+- Existing static resource evidence was reused, not repeated: Run 43 wallpaper QA and Run 93 resource inventory remain the evidence base. Wallpaper remains HOLD for missing license/provenance; fonts/audio/icons/theme engine remain unapproved. Existing SystemUI/Settings RRO source compatibility review remains source-level only; no overlay compilation/idmap/runtime claim.
+- No policy rule, proprietary manifest, ipsec_mon binary/init, vendor, kernel, DTBO, modem or firmware changes. No phone flash or bootloader relock.
+- Current statuses: pinned revisions and gate documentation COMPLETE; full source checkout/sync BLOCKED pending qualified host; actual `m sepolicy` BLOCKED / NOT RUN; IMS/ePDG proof BLOCKED; generated linker closure BLOCKED; India fingerprint reconciliation BLOCKED (do not repeat Run 96); wallpaper HOLD; full Android 16 build, vanilla boot, RRO compile/idmap and Jio runtime tests NOT STARTED.
+- No-repeat remains: Runs 48945396311 and 48943827973; corrected IPsec Runs #8/#9; Run 31 extraction; Runs 32–41 reviews; Run 43 wallpaper byte QA; Run 93 resource inventory; Run 96 identity capture. Do not create another redundant static audit workflow.
+- Exact next step: make a qualified Linux source/build host available (64 GiB RAM, 400–500 GiB fast SSD; no paid provisioning without explicit approval), initialize/sync the full LineageOS 23.2 source using this branch's local manifest, record and verify all three pinned project HEADs, then execute the existing gate and archive its complete log, exact SHAs and result. Until then, do not label SELinux compile PASS; continue only safe source-only dependency work.
