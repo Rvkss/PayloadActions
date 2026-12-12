@@ -139,56 +139,67 @@ jobs:
         id: target-cache
         with:
           path: ${{ runner.temp }}/camellia-target-cache
-          key: lineage-camellia-23.2-20261208-01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af-v1
+          key: lineage-camellia-23.2-20261208-01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af-v2
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27.0"
       - name: Download and extract pinned target on cache miss only
         if: steps.target-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y e2fsprogs erofs-utils
+          sudo apt-get install -y e2fsprogs erofs-utils android-sdk-libsparse-utils
+          sdkmanager --licenses <<< "$(printf 'y\n%.0s' {1..20})" >/dev/null
           sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
           ZIP="$RUNNER_TEMP/lineage-23.2-20261208-UNOFFICIAL-camellia.zip"
           curl --fail --location --retry 3 --retry-delay 5 "https://github.com/cristidclxvi/android_device_xiaomi_camellia/releases/download/23.2-20261208/lineage-23.2-20261208-UNOFFICIAL-camellia.zip" --output "$ZIP"
           echo "01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af  $ZIP" | sha256sum -c -
-          go install github.com/ssut/payload-dumper-go@latest
           mkdir -p "$RUNNER_TEMP/camellia-target-partitions" "$RUNNER_TEMP/camellia-target-cache"
+          go install github.com/ssut/payload-dumper-go@v2.1.0
           "$HOME/go/bin/payload-dumper-go" -p system,system_ext,product -o "$RUNNER_TEMP/camellia-target-partitions" "$ZIP"
           OUT="$RUNNER_TEMP/camellia-target-cache"
+          : > "$OUT/PARTITION-FREE-SPACE.txt"
+          AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
           for part in system system_ext product; do
             IMG="$RUNNER_TEMP/camellia-target-partitions/$part.img"
             [ -f "$IMG" ] || continue
             if file "$IMG" | grep -qi "Android sparse image"; then
-              "$ANDROID_HOME/build-tools/36.0.0/simg2img" "$IMG" "$RUNNER_TEMP/camellia-target-partitions/$part.raw.img"
+              simg2img "$IMG" "$RUNNER_TEMP/camellia-target-partitions/$part.raw.img"
               IMG="$RUNNER_TEMP/camellia-target-partitions/$part.raw.img"
             fi
-            MNT="$RUNNER_TEMP/mnt-$part"
-            sudo mkdir -p "$MNT"
+            DEST="$RUNNER_TEMP/mnt-$part"
+            mkdir -p "$DEST"
             FTYPE="$(file -b "$IMG")"
             if echo "$FTYPE" | grep -qiE "ext[234]"; then
-              sudo mount -t ext4 -o loop,ro,noload "$IMG" "$MNT"
+              debugfs -R "rdump / $DEST" "$IMG" >/dev/null 2>&1
             elif echo "$FTYPE" | grep -qi "EROFS"; then
-              sudo mount -t erofs -o loop,ro "$IMG" "$MNT"
+              fsck.erofs --extract="$DEST" "$IMG"
             else
               echo "Unsupported filesystem $part: $FTYPE" >&2; exit 1
             fi
-            if [ "$part" = product ] || [ "$part" = system_ext ]; then sudo df -h "$MNT" | tee -a "$OUT/PARTITION-FREE-SPACE.txt"; fi
+            printf '%s image_bytes=%s extracted_bytes=%s\n' "$part" "$(stat -c %s "$IMG")" "$(du -sb "$DEST" | cut -f1)" >> "$OUT/PARTITION-FREE-SPACE.txt"
             if [ "$part" = system ]; then
-              FW="$(sudo find "$MNT" -type f -path '*/framework/framework-res.apk' -print -quit)"
-              test -n "$FW"; sudo install -m 0644 "$FW" "$OUT/framework-res.apk"
+              FW="$(find "$DEST" -type f -path '*/framework/framework-res.apk' -print -quit)"
+              test -n "$FW"; install -m 0644 "$FW" "$OUT/framework-res.apk"
             fi
             if [ ! -f "$OUT/SystemUI.apk" ]; then
-              SYS="$(sudo find "$MNT" -type f -name SystemUI.apk -print -quit)"
-              if [ -n "$SYS" ]; then sudo install -m 0644 "$SYS" "$OUT/SystemUI.apk"; fi
+              SYS="$(find "$DEST" -type f -name SystemUI.apk -print -quit)"
+              if [ -n "$SYS" ]; then install -m 0644 "$SYS" "$OUT/SystemUI.apk"; fi
+              if [ ! -f "$OUT/SystemUI.apk" ]; then
+                while IFS= read -r -d '' APK; do
+                  if "$AAPT2" dump badging "$APK" 2>/dev/null | grep -Fq "package: name='com.android.systemui'"; then
+                    install -m 0644 "$APK" "$OUT/SystemUI.apk"; break
+                  fi
+                done < <(find -L "$DEST" -type f -iname '*.apk' -print0)
+              fi
             fi
             if [ ! -f "$OUT/Settings.apk" ]; then
-              mapfile -d '' CANDIDATES < <(sudo find -L "$MNT" -type f -iname '*.apk' -print0)
-              for APK in "${CANDIDATES[@]}"; do
-                if sudo "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$APK" 2>/dev/null | grep -Fq "package: name='com.android.settings'"; then
-                  sudo install -m 0644 "$APK" "$OUT/Settings.apk"; break
+              while IFS= read -r -d '' APK; do
+                if "$AAPT2" dump badging "$APK" 2>/dev/null | grep -Fq "package: name='com.android.settings'"; then
+                  install -m 0644 "$APK" "$OUT/Settings.apk"; break
                 fi
-              done
+              done < <(find -L "$DEST" -type f -iname '*.apk' -print0)
             fi
-            sudo umount "$MNT"
           done
           test -s "$OUT/SystemUI.apk"; test -s "$OUT/Settings.apk"; test -s "$OUT/framework-res.apk"
           printf 'Target: LineageOS 23.2 camellia 20261208\\nPinned release SHA256: 01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af\\n' > "$OUT/TARGET-INFO.txt"
@@ -238,9 +249,6 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v6
-        with:
-          go-version: "1.27.0"
       - name: Configure preinstalled Android SDK
         run: |
           set -euo pipefail
