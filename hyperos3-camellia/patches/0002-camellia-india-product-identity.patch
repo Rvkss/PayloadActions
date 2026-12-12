@@ -8,8 +8,8 @@ product target so M2103K19I does not inherit the Global/C model and
 Android 13 TKSMIXM BuildDesc/Fingerprint overrides.
 
 Let the Android 16 build generate the system/product fingerprint. Preserve
-the exact India stock vendor fingerprint (Android 12 vendor partition) and
-product mod-device identity for the India variant only.
+the verified India product mod-device identity. Do not hardcode a vendor
+fingerprint until the stock partition/runtime mismatch is reconciled.
 
 This is a source candidate. Validate generated partition build.prop from a
 real Android 16 build before release; do not treat this patch as runtime
