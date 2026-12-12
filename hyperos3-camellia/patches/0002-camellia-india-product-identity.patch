@@ -17,8 +17,8 @@ or certification proof.
 
 ---
  device/xiaomi/camellia/AndroidProducts.mk |  8 ++++++--
- device/xiaomi/camellia/lineage_camellia_in.mk | 25 +++++++++++++++++++++++++
- 2 files changed, 31 insertions(+), 2 deletions(-)
+ device/xiaomi/camellia/lineage_camellia_in.mk | 29 +++++++++++++++++++++++++++++
+ 2 files changed, 35 insertions(+), 2 deletions(-)
 
 diff --git a/device/xiaomi/camellia/AndroidProducts.mk b/device/xiaomi/camellia/AndroidProducts.mk
 index 0000000..0000000 100644
@@ -44,7 +44,7 @@ new file mode 100644
 index 0000000..0000000
 --- /dev/null
 +++ b/device/xiaomi/camellia/lineage_camellia_in.mk
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,29 @@
 +#
 +# Copyright (C) 2026 The LineageOS Project
 +# SPDX-License-Identifier: Apache-2.0
