@@ -47,3 +47,14 @@ Updated: 2026-12-11
 - Added shell syntax validation for this helper to the workbench CI. Run **48916474588** has passed static validation, exact 4GB patch applicability/lunch target checks, and six of seven pinned-source checks; the kernel repository pin check was still running at the last poll. Run: https://github.com/Rvkss/PayloadActions/actions/runs/48916474588
 - Added `BUILD_HOST_OPTIONS_2026-12-12.md` documenting the current runner limitation, GitHub larger-runner eligibility/pricing, and a Google Cloud Mumbai VM alternative. This is planning only: no cloud VM or paid runner was provisioned, and no billing settings were changed.
 - Full source sync/compile remains blocked until an appropriately sized x86_64 host is approved and available. Do not lower resource gates or treat static CI as a ROM build.
+
+
+## 2026-12-12 correction — latest CI result (supersedes the earlier poll above)
+
+- Latest branch head at this update: `9119399b52316bbc22bb8a43d9419230f38c0f72`.
+- Workbench validation run **#55 / 48916547404** completed successfully. All eight jobs passed: static validation, exact device 4GB patch/lunch-target check, and all seven pinned source revision checks (including camellia kernel and kernel-modules).
+- Run URL: https://github.com/Rvkss/PayloadActions/actions/runs/48916547404.
+- Therefore the earlier note that one kernel pin was still running is superseded. This is a source/configuration validation only; it is not a full Android source sync, compile, ROM image, or device test.
+- The current build remains intentionally gated on a qualified x86_64 Linux host (64 GiB RAM, at least 400 GiB fast free storage) and India-specific proprietary blob verification. No server was provisioned and no spending was authorized.
+- Remaining no-cost work: finish donor-to-target framework/service dependency mapping; resolve Gallery native providers; audit India VINTF/IMS/RSC configuration against the exact target tree; prepare a minimal, reviewable integration plan. Any APK/JAR/native transplant remains blocked until signer, API, service, permission, SELinux and hardware dependencies are resolved.
+- Release safety remains unchanged: no Beryl hardware partitions, no flashable package, no user-device flash, and no claim of Jio 5G/VoLTE compatibility until M2103K19I hardware testing passes.
