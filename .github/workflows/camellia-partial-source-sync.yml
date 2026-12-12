@@ -31,7 +31,7 @@ jobs:
       - name: Sync selected projects
         run: |
           cd "$RUNNER_TEMP/camellia-android16"
-          repo sync -c --no-clone-bundle --no-tags -j8 device/xiaomi/camellia kernel/xiaomi/camellia kernel/xiaomi/vendor device/mediatek/sepolicy_vndr hardware/mediatek hardware/xiaomi vendor/mediatek/ims prebuilts/clang/host/linux-x86-r383902 packages/modules/Bluetooth packages/modules/Wifi frameworks/av packages/apps/FMRadio hardware/lineage/interfaces hardware/interfaces
+          repo sync -c --no-clone-bundle --no-tags -j8 device/xiaomi/camellia kernel/xiaomi/camellia kernel/xiaomi/vendor device/mediatek/sepolicy_vndr hardware/mediatek hardware/xiaomi vendor/mediatek/ims prebuilts/clang/host/linux-x86-r383902 packages/modules/Bluetooth packages/modules/Wifi frameworks/av packages/apps/FMRadio hardware/lineage/interfaces hardware/interfaces tools/extract-utils
       - name: Apply and validate 4GB profile plus six shared patches
         run: |
           set -euo pipefail
