@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           grep -Fq 'PRODUCT_MODEL := M2103K19I' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
           grep -Fq 'PRODUCT_VENDOR_PROPERTIES += ro.vendor.build.fingerprint=Redmi/camellia_in/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
-          grep -Fq 'ro.boot.hwc=India' hyperos3-camellia/USER_DEVICE_INDIA_IDENTITY_CAPTURE_2026-12-12.md
+          grep -Fq '| `ro.boot.hwc` | `India` |' hyperos3-camellia/USER_DEVICE_INDIA_IDENTITY_CAPTURE_2026-12-12.md
           grep -Fq 'CAMELLIA_INDIA_BLOBS' hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
           grep -Fq 'proprietary-files-india.txt' hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
           grep -Fq '1280 entries' tools/validate-camellia-india-proprietary-list.py
