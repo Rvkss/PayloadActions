@@ -183,3 +183,14 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - Added five additional mandatory release evidence gates: India RSC runtime selection, IMS/IPsec dependency closure, source patches applying to exact pinned revisions, validated 4 GB memory profile, and explicit resolution of the eight India Wi-Fi/Bluetooth firmware hash differences.
 - Updated the positive fixture so only complete explicit evidence can pass. CI Run 233 passed (49 tests): https://github.com/Rvkss/PayloadActions/actions/runs/48924675865. Run 232 was the expected intermediate code-only commit before the test fixture update and failed one positive fixture; the combined code+test commit passed.
 - This does not change the current release state: all newly added evidence gates remain blocked until actual integration/build/device tests exist.
+
+
+## Focused India ipsec_mon policy follow-up (2026-12-12)
+
+- Reviewed the Run 31 India stock artifact and the exact pinned MediaTek vendor sepolicy source.
+- The pinned target source already contains the `ipsec_mon` SELinux domain rules and `/(vendor|system/vendor)/bin/ipsec_mon` file-context label. The camellia BoardConfig includes the shared MediaTek `SEPolicy.mk`, which adds `base/vendor` to the vendor sepolicy build.
+- The exact India stock `vendor/bin/ipsec_mon` binary and `vendor/etc/init/ipsec_mon.rc` remain absent from the proprietary extraction list. Their hashes and sizes are documented in `RUN32_IPSEC_MON_SEPOLICY_REVIEW_2026-12-12.md`.
+- This closes the source-policy/file-label question only. Binary DT_NEEDED dependencies and the exact init stanza remain unverified because Run 31's retained artifact did not contain the additional ELF/init text report.
+- Added a focused, text-only stock review workflow at `.github/workflows/camellia-ipsec-stock-review.yml`; it downloads the verified India stock archive, extracts vendor, and records ELF metadata, init stanza and policy references without uploading proprietary binaries. The workflow file is present on `main` and `hyperos3-camellia-port`; no run result has yet been confirmed.
+- Do not add `ipsec_mon` to the proprietary list until its exact dependencies, init semantics, target policy compilation and actual IMS requirement are proven. ATCI remains excluded. Jio IMS/VoLTE/5G remains NOT TESTED.
+- Branches `hyperos3-camellia-port` and `hyperos3-camellia-integration-workbench` are diverged (60 commits unique to port and 63 unique to workbench at the last comparison). They have not been merged; compare and reconcile selectively before treating either as a single complete history.
