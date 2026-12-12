@@ -72,7 +72,7 @@ The full pinned proprietary list has been audited against the exact India firmwa
 
 ```sh
 source build/envsetup.sh
-lunch lineage_camellia-bp4a-userdebug
+lunch lineage_camellia_in-bp4a-userdebug
 mka bacon
 ```
 
@@ -112,3 +112,11 @@ CAMELLIA_INDIA_BLOBS=1 python3 device/xiaomi/camellia/extract-files.py /absolute
 ```
 
 Do not run this against Global/C or beryl sources. The normal extraction path remains the original Global list unless the explicit environment flag is set. After extraction, run `python3 tools/verify-camellia-india-connectivity-firmware.py --root vendor/xiaomi/camellia/proprietary`; it must pass all eight regional hashes. Then inspect generated product/vendor/odm/system build.prop and verify the source files against the stock audit. No extraction has been performed in this session.
+
+
+## India product identity and blob selection patches
+
+- `0002-camellia-india-product-identity.patch` adds `lineage_camellia_in-bp4a-userdebug`, sets model M2103K19I, removes inherited Global/C Android 13 BuildDesc/Fingerprint literals, and preserves the exact India vendor fingerprint and `camellia_in_global` product mod-device.
+- `0003-camellia-india-extraction-switch.patch` makes the India proprietary list opt-in only. `proprietary-files-india.txt` is a 1,280-entry manual-only list derived from the exact TKSINXM audit (archive MD5 `940393ef3cb6e722b8953ad14247dc16`); it changes eight regional firmware hashes and three audio-param source paths. The normal Global list remains the default.
+- To extract, the user must explicitly choose the extracted TKSINXM source and run `CAMELLIA_INDIA_BLOBS=1 python3 device/xiaomi/camellia/extract-files.py /absolute/path/to/extracted/TKSINXM --extract-factory`. This session has not run extraction.
+- Before a build, run `python3 tools/verify-camellia-india-connectivity-firmware.py --root vendor/xiaomi/camellia/proprietary`. The integration script enforces this check; Global firmware hashes fail the gate.
