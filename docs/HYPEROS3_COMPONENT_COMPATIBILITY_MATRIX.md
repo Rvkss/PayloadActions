@@ -103,3 +103,61 @@ The existing project matrix records an Actions runner measurement of 15 GiB RAM 
 - No donor component is certified portable by this matrix.
 - No merged ROM, flashable ZIP, successful Android build, or India-SKU device test is claimed.
 - Do not flash the user's daily-use handset or relock its bootloader.
+
+
+## Recovered GitHub Actions evidence — artifact-level review (2026-12-12)
+
+The historical workbench artifacts have now been retrieved and inspected directly. These results supersede earlier notes that the run IDs/artifacts were unknown.
+
+### Run and artifact provenance
+
+| Work | Run ID / number | Result | Artifact |
+|---|---|---|---|
+| Read-only ROM extraction and static audits | `48802748638` / #87 | Success | `camellia-rom-extraction-inventory`, ID `16531932158`, SHA-256 `dd0c5a12a0a7ccb39cdcdd5d6c9ced83cffa5feb890b770c966447e6cfeb87ce` |
+| Partial source sync and selected shared patches | `48826772033` / #7 | Success | `camellia-partial-source-integration-review`, ID `16544773947`, SHA-256 `f5caa41bb577c4a63878757077d10196707937bba1a3b74707889255ac52ef5a` |
+| Workbench validation | `48911795912` / #40 | All reported jobs succeeded | No artifact |
+
+Both downloadable artifact ZIPs were downloaded and their local SHA-256 values matched the GitHub artifact digests. The extraction artifact contains 14 JSON/text reports; it does not contain original ROM images or extracted filesystem trees. The source-review artifact contains the patch/revision summary, not a reusable complete source tree.
+
+### Extraction and APK/framework audit results
+
+- Donor super layout lists eight logical partitions: `product`, `system`, `system_ext`, `vendor`, `odm`, `mi_ext`, `system_dlkm`, `vendor_dlkm`.
+- `component-inventory.json` contains 9,082 target records and 6,518 donor records. The accompanying `rom-source-inventory.txt` separately reports 8,621 target filesystem files and 6,518 donor filesystem files. The target-count difference (9,082 vs 8,621) is unresolved and must be reconciled before treating either as a canonical file count.
+- Target APK metadata scan: 159 APKs, no parse errors. Donor: 358 APK paths, of which 354 are parseable and four are zero-byte stubs. The four stubs are Calendar, messaging, Contacts and MtkCalendar paths under donor `mi_ext`.
+- Package comparison: 159 target package IDs, 287 donor package IDs, 256 donor-only package IDs. The review-priority queue has 5 first-wave static-review apps, 62 blocked, 180 later-review and 64 optional-GApps entries.
+- The five first-wave apps are Sound Recorder, Theme Manager, File Explorer, Gallery and WallpaperOS3. They remain review-only, not approved for install.
+- The signer audit verified 159 target and 354 donor APKs. Of 43 matched package variants, zero had matching certificate digests; all 43 are certificate mismatches. This is a hard block for direct replacement where platform/shared-UID/signature permissions are required. Certificate equality alone would not prove shared-UID or privileged permission eligibility either.
+- The permission audit records 8,306 permission requests, of which 5,782 were not found in the target permission-XML inventory. This is an XML-inventory gap only; it does **not** prove all 5,782 are undefined by Android framework or runtime permission registries. Resolve each request against framework definitions, package manager behavior and exact privileged allowlists before decisions.
+- DEX scan: 146 donor framework JARs vs 45 target framework JARs; 133 donor APKs reference Xiaomi/MIUI-specific types. Missing framework class counts remain as tabulated above (Settings 90, SystemUI 80, launcher 53, plugin 37, Camera 126, Security Center 97, etc.).
+- ELF scan: 2,800 donor shared-object records; 900 have unresolved target dependency records and 114 machine/ABI mismatch records. These are static DT_NEEDED/ELF findings, not proof of runtime failure or compatibility; linker namespaces, symbol versions and APEX/VNDK closure remain incomplete.
+- The audit reports `automatic_copy_allowed=false` and `flashable_zip_allowed=false`. No donor APK/JAR/native binary is approved for automatic copy.
+
+### Partial source integration evidence
+
+Run `48826772033` synced 14 pinned project revisions in a disposable CI source tree and applied the following six shared patches:
+- Bluetooth: `bluetooth_a2dp_reconnect_after_profile_drop.patch`
+- Wi-Fi: `wifi_countrycode_chip_fallback.patch`, `wifi_softap_share_sta_channel.patch`
+- Media: `codec2_mtk_dequeue_fence_leak.patch`
+- FM Radio: `fmradio_rds_lp64_struct.patch`
+- Sensors: `sensors_multihal_vendor_type.patch`
+
+Four patches were deferred, not applied:
+- `bluetooth_mtk_sniff_subrating.patch` — globally disables a feature; requires device-specific gate/testing.
+- `bluetooth_mtk_stray_command_response.patch` — changes HCI event handling; requires focused regression testing.
+- `wifi_mtk_configurechip_quirk.patch` — device-tree notes say wrong layer; if needed, move to MTK Wi-Fi HAL wrapper.
+- `livedisplay_sysfs_se_value.patch` — requires Soong config parameterization.
+
+The same review artifact records the AOSP 4 GB Dalvik profile inclusion:
+`phone-xhdpi-4096-dalvik-heap.mk` replaces the upstream 6 GB profile `phone-xhdpi-6144-dalvik-heap.mk`. The exact one-line patch is `hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch` (blob `9b2f3adb12db4f4215d81f53ce595d080cd968b8`). Run #40 confirms the patch applies cleanly to the pinned device tree and the product lunch target is correct. This was tested in a disposable CI tree only; it is not a full source build, runtime memory test or phone validation. It does not tune zRAM or LMKD.
+
+### India SKU identity clarification from upstream source
+
+The pinned upstream device tree's `libinit/init_xiaomi_camellia.cpp` has a specific row matching `ro.boot.hwc=India` and `ro.boot.product.hardware.sku=camellia`, mapping brand/device/market name/model to Redmi Note 10T 5G / `M2103K19I`. The `configs/rsc/camelliain/ro.prop` file also exists and selects the India RSC path and RAT settings. However, the build-time `PRODUCT_MODEL` default remains M2103K19C and the build fingerprint remains Global `V14.0.6.0.TKSMIXM`; upstream deliberately leaves fingerprint override to stock build properties. Before any device test, capture the exact handset's HWC, hardware SKU, RSC and effective product properties and verify that the India row is actually selected. Do not blindly rewrite the fingerprint.
+
+### What these runs do not prove
+
+- Run #87 is read-only extraction and static inventory, not integration.
+- Run #7 is a **partial** source sync plus selected patch application in a disposable CI tree, not a complete Android source sync.
+- Run #40 is static/patch/pinned-revision validation, not a full Android compile.
+- No merged HyperOS framework, SystemUI, Settings or launcher integration exists in these artifacts.
+- No flashable ROM, successful full build, boot test, Jio VoLTE/5G test or exact M2103K19I runtime validation is established.
