@@ -44,7 +44,7 @@ new file mode 100644
 index 0000000..0000000
 --- /dev/null
 +++ b/device/xiaomi/camellia/lineage_camellia_in.mk
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,25 @@
 +#
 +# Copyright (C) 2026 The LineageOS Project
 +# SPDX-License-Identifier: Apache-2.0
@@ -70,6 +70,5 @@ index 0000000..0000000
 +# Preserve the India stock partition's regional product identity.
 +PRODUCT_PRODUCT_PROPERTIES += ro.product.mod_device=camellia_in_global
 +
-+# Preserve the exact India stock vendor partition fingerprint; do not replace
 -- 
 2.43.0
