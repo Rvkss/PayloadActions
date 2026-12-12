@@ -72,3 +72,9 @@ Additional active/legacy refs still present: `edit-rom-prep.yml`, `launcher-v2.2
 - Candidate patch `0002-camellia-india-product-identity.patch` is now in carry-forward. It declares the India product and userdebug lunch target, removes inherited Global TKSMIXM product fingerprint/BuildDesc overrides, retains the stock India mod-device identity, and preserves the exact captured vendor fingerprint. Static syntax checks pass; disposable full source application is pending run 48940394569.
 - Integration script applies patch 0002 idempotently only after checking the captured identity evidence. The build path now refuses the Global lunch target and requires the India product model, mod-device and vendor fingerprint assertions.
 - No build, image, flashable ZIP, or handset flash is implied by these source and CI checks.
+
+
+## Updated branch heads and comparison — 2026-12-12 (Run 95)
+- Carry-forward head used for this audit: `5d9db4206861b90cd8b7d2f5979447460e9bda1d`.
+- Compared with carry-forward: port diverged (78 ahead / 2 behind); integrated diverged (78 / 61); workbench diverged (199 / 77); next-stage diverged (450 / 20); build-integration diverged (81 / 21); main diverged (450 / 19).
+- Keep carry-forward as the active continuation. Do not merge any divergent branch wholesale. The India product patch was selectively copied and then corrected to avoid an unverified vendor fingerprint override.
