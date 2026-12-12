@@ -47,11 +47,13 @@ jobs:
           git apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
           git apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
           grep -q 'phone-xhdpi-4096-dalvik-heap.mk' device/xiaomi/camellia/device.mk
+          echo "APPLIED device/xiaomi/camellia 0001-camellia-4gb-dalvik-heap.patch" | tee -a "$RUNNER_TEMP/applied-patches.txt"
           git apply --check "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
           git apply "$GITHUB_WORKSPACE/hyperos3-camellia/patches/0002-camellia-india-product-identity.patch"
           grep -Fq 'lineage_camellia_in-bp4a-userdebug' device/xiaomi/camellia/AndroidProducts.mk
           grep -Fq 'PRODUCT_MODEL := M2103K19I' device/xiaomi/camellia/lineage_camellia_in.mk
           grep -Fq 'ro.product.mod_device=camellia_in_global' device/xiaomi/camellia/lineage_camellia_in.mk
+          echo "APPLIED device/xiaomi/camellia 0002-camellia-india-product-identity.patch" | tee -a "$RUNNER_TEMP/applied-patches.txt"
           ! grep -Fq 'PRODUCT_VENDOR_PROPERTIES += ro.vendor.build.fingerprint=' device/xiaomi/camellia/lineage_camellia_in.mk
           grep -Fq 'STATUS: BLOCKED' "$GITHUB_WORKSPACE/hyperos3-camellia/INDIA_VENDOR_FINGERPRINT_RECONCILIATION_2026-12-12.md"
           grep -Fq '| `ro.boot.hwc` | `India` |' "$GITHUB_WORKSPACE/hyperos3-camellia/USER_DEVICE_INDIA_IDENTITY_CAPTURE_2026-12-12.md"
@@ -73,7 +75,7 @@ jobs:
           {
             echo "SOURCE SYNC REVISION MANIFEST"
             for p in device/xiaomi/camellia kernel/xiaomi/camellia kernel/xiaomi/vendor device/mediatek/sepolicy_vndr hardware/mediatek hardware/xiaomi vendor/mediatek/ims prebuilts/clang/host/linux-x86-r383902 packages/modules/Bluetooth packages/modules/Wifi frameworks/av packages/apps/FMRadio hardware/lineage/interfaces hardware/interfaces tools/extract-utils; do
-              printf '%s %s\\n' "$p" "$(git -C "$p" rev-parse HEAD)"
+              printf '%s %s\n' "$p" "$(git -C "$p" rev-parse HEAD)"
             done
           } | tee "$RUNNER_TEMP/source-sync-revisions.txt"
           git -C tools/extract-utils show HEAD:extract_utils/module.py | grep -Fq 'skip_main_proprietary_file: bool = False'
