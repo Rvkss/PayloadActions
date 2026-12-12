@@ -1,0 +1,66 @@
+name: Camellia integration bundle checks
+on:
+  push:
+    branches:
+      - hyperos3-camellia-integrated
+    paths:
+      - tools/camellia-integration.sh
+      - tools/capture-camellia-india-identity-termux.sh
+      - tools/capture-camellia-india-identity.sh
+      - tools/capture-camellia-india-radio-state.sh
+      - hyperos3-camellia/local_manifests/camellia.xml
+      - hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
+      - hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
+      - hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
+      - hyperos3-camellia/proprietary-files-india.txt
+      - tools/validate-camellia-india-proprietary-list.py
+      - tools/verify-camellia-india-connectivity-firmware.py
+      - .github/workflows/camellia-integration-static-validation.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell and patch syntax
+        run: |
+          set -euo pipefail
+          bash -n tools/camellia-integration.sh
+          sh -n tools/capture-camellia-india-identity-termux.sh
+          bash -n tools/capture-camellia-india-identity.sh
+          bash -n tools/capture-camellia-india-radio-state.sh
+          git apply --stat hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
+          git apply --stat hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
+          git apply --stat hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
+          python3 -m py_compile tools/validate-camellia-india-proprietary-list.py tools/verify-camellia-india-connectivity-firmware.py
+      - name: Check pinned manifest and integration references
+        run: |
+          python3 -c "import re,xml.etree.ElementTree as E; r=E.parse('hyperos3-camellia/local_manifests/camellia.xml').getroot(); p=r.findall('project'); x=r.findall('extend-project'); assert len(p)==8,(len(p)); assert len(x)==7,(len(x)); assert len({i.attrib['path'] for i in p})==len(p); assert all(re.fullmatch(r'[0-9a-f]{40}',i.attrib['revision']) for i in x); s=open('tools/camellia-integration.sh').read(); names=['bluetooth_a2dp_reconnect_after_profile_drop.patch','wifi_countrycode_chip_fallback.patch','wifi_softap_share_sta_channel.patch','codec2_mtk_dequeue_fence_leak.patch','fmradio_rds_lp64_struct.patch','sensors_multihal_vendor_type.patch','phone-xhdpi-4096-dalvik-heap.mk']; assert all(n in s for n in names); assert '67108864' in s and '419430400' in s; assert 'CAMELLIA_INDIA_BLOBS' in s and 'vendor/xiaomi/camellia/proprietary' in s and 'verify-camellia-india-connectivity-firmware.py' in s; assert '|| -d "$TOP/vendor/xiaomi"' not in s; print('PASS: manifest, six pinned revisions, India gates, 4GB profile and host limits')"
+      - name: Check India blob selection and firmware gates
+        run: |
+          set -euo pipefail
+          grep -Fq 'CAMELLIA_INDIA_BLOBS' hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
+          grep -Fq 'proprietary-files-india.txt' hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
+          grep -Fq '1280 entries' tools/validate-camellia-india-proprietary-list.py
+          grep -Fq 'automatic_copy_allowed=false' hyperos3-camellia/proprietary-files-india.txt
+          grep -Fq 'regional firmware/audio hashes match TKSINXM' tools/verify-camellia-india-connectivity-firmware.py
+          grep -Fq 'lineage_camellia_in-bp4a-userdebug' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
+          grep -Fq 'PRODUCT_MODEL := M2103K19I' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
+          grep -Fq 'ro.vendor.build.fingerprint' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
+          echo 'PASS: India extraction is opt-in and regional firmware is hash-gated.'
+      - name: Check capture helpers stay read-only and identifier-minimal
+        run: |
+          set -euo pipefail
+          ! grep -Eiq 'ro\.serialno|ro\.boot\.serialno|gsm\.imei|persist\.radio\.imei|iccid|imsi' tools/capture-camellia-india-identity-termux.sh tools/capture-camellia-india-identity.sh tools/capture-camellia-india-radio-state.sh
+          grep -Fq '|sku)=|bootconfig)$' tools/capture-camellia-india-identity-termux.sh
+          echo "PASS: no phone identifiers requested; bootconfig tokens include their values"
+      - name: Check upstream patch sources
+        run: |
+          set -euo pipefail
+          base=https://raw.githubusercontent.com/cristidclxvi/android_device_xiaomi_camellia/b66891910372565684035903164a1aadb916cd69/patches
+          for p in bluetooth_a2dp_reconnect_after_profile_drop.patch wifi_countrycode_chip_fallback.patch wifi_softap_share_sta_channel.patch codec2_mtk_dequeue_fence_leak.patch fmradio_rds_lp64_struct.patch sensors_multihal_vendor_type.patch; do
+            curl -fsSL "$base/$p" -o /dev/null
+            echo "PASS $p"
+          done
