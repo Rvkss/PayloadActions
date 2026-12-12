@@ -26,23 +26,11 @@
 
   <!-- Pin every shared project patched by the six-patch integration pass.
        Revisions are from successful disposable source sync run 48826772033. -->
-  <project name="LineageOS/android_packages_modules_Bluetooth"
-           path="packages/modules/Bluetooth" remote="github"
-           revision="52cfc06f1464df726c11b47b7ad764ebc5b8f0bf" />
-  <project name="LineageOS/android_packages_modules_Wifi"
-           path="packages/modules/Wifi" remote="github"
-           revision="6629ba6a3d04fa7c43e803b824ee5acdfd79867e" />
-  <project name="LineageOS/android_frameworks_av"
-           path="frameworks/av" remote="github"
-           revision="132526da922d3a8c0163f8b840ce00006bb149d3" />
-  <project name="LineageOS/android_packages_apps_FMRadio"
-           path="packages/apps/FMRadio" remote="github"
-           revision="04898d4503ca755be7fa12022cc84a00968aee45" />
-  <project name="LineageOS/android_hardware_lineage_interfaces"
-           path="hardware/lineage/interfaces" remote="github"
-           revision="805d25348106e8cc6f378c0b153789f3cf8da667" />
-  <project name="LineageOS/android_hardware_interfaces"
-           path="hardware/interfaces" remote="github"
-           revision="82c9b52a80f1a7bd9cd6797d52d586334bfa6a0d" />
+  <extend-project name="LineageOS/android_packages_modules_Bluetooth" path="packages/modules/Bluetooth" revision="52cfc06f1464df726c11b47b7ad764ebc5b8f0bf" />
+  <extend-project name="LineageOS/android_packages_modules_Wifi" path="packages/modules/Wifi" revision="6629ba6a3d04fa7c43e803b824ee5acdfd79867e" />
+  <extend-project name="LineageOS/android_frameworks_av" path="frameworks/av" revision="132526da922d3a8c0163f8b840ce00006bb149d3" />
+  <extend-project name="LineageOS/android_packages_apps_FMRadio" path="packages/apps/FMRadio" revision="04898d4503ca755be7fa12022cc84a00968aee45" />
+  <extend-project name="LineageOS/android_hardware_lineage_interfaces" path="hardware/lineage/interfaces" revision="805d25348106e8cc6f378c0b153789f3cf8da667" />
+  <extend-project name="LineageOS/android_hardware_interfaces" path="hardware/interfaces" revision="82c9b52a80f1a7bd9cd6797d52d586334bfa6a0d" />
 
 </manifest>
