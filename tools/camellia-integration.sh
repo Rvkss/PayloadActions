@@ -62,36 +62,35 @@ integrate_tree() {
   local target="$TOP/device/xiaomi/camellia"
   [[ -d "$target" ]] || die "Camellia device tree missing."
 
-  if ! grep -q 'phone-xhdpi-4096-dalvik-heap.mk' "$target/device.mk"; then
-    (cd "$TOP" && git apply --check "$HEAP_PATCH") || die "4GB heap patch does not match this pinned device tree; no patch applied."
-    (cd "$TOP" && git apply "$HEAP_PATCH")
-    printf 'Applied 4GB Dalvik heap profile.\n'
-  else
-    printf '4GB Dalvik heap profile already present; skipping.\n'
-  fi
+  # All three device-tree patches use a/device/xiaomi/camellia/... headers.
+  # Apply from the Android source root with explicit -p1; do not run them from
+  # device/xiaomi/camellia (which would require -p4 and risks path mismatch).
+  apply_device_patch() {
+    local patch_file="$1" description="$2"
+    [[ -f "$patch_file" ]] || die "Device-tree patch missing: $patch_file"
+    if git -C "$TOP" apply --reverse --check -p1 "$patch_file" >/dev/null 2>&1; then
+      printf 'Already applied: %s\n' "$description"
+      return
+    fi
+    git -C "$TOP" apply --check -p1 "$patch_file" || die "Patch context/strip-level check failed: $description"
+    git -C "$TOP" apply -p1 "$patch_file"
+    printf 'Applied: %s\n' "$description"
+  }
+
+  apply_device_patch "$HEAP_PATCH" "4GB Dalvik heap profile"
+
 
   grep -Fq '| `ro.boot.hwc` | `India` |' "$INDIA_IDENTITY_CAPTURE" || die "Captured handset HWC is not India."
   grep -Fq '| `ro.boot.product.hardware.sku` | `camellia` |' "$INDIA_IDENTITY_CAPTURE" || die "Captured handset SKU is not camellia."
   grep -Fq 'Redmi/camellia_in/camellia:13/TP1A.220624.014/V14.0.6.0.TKSINXM:user/release-keys' "$INDIA_IDENTITY_CAPTURE" || die "Captured India product fingerprint is missing."
   grep -Fq 'Redmi/camellia_in/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys' "$INDIA_IDENTITY_CAPTURE" || die "Captured India vendor fingerprint is missing."
-  if git -C "$TOP" apply --reverse --check "$INDIA_PRODUCT_PATCH" >/dev/null 2>&1; then
-    printf 'India product identity patch already applied; skipping.\n'
-  else
-    git -C "$TOP" apply --check "$INDIA_PRODUCT_PATCH" || die "India product identity patch does not match the pinned device tree."
-    git -C "$TOP" apply "$INDIA_PRODUCT_PATCH"
-    printf 'Applied India M2103K19I product variant using captured partition identities.\n'
-  fi
+  apply_device_patch "$INDIA_PRODUCT_PATCH" "India M2103K19I product variant"
 
   python3 "$INDIA_LIST_VALIDATE" --base "$target/proprietary-files.txt" --india "$INDIA_LIST" || die "India proprietary list differs from the pinned Global base."
   local extractor="$target/extract-files.py"
   [[ -f "$extractor" ]] || die "Camellia extraction script missing."
-  if git -C "$TOP" apply --reverse --check "$INDIA_SWITCH_PATCH" >/dev/null 2>&1; then
-    printf 'India extraction selector already applied; skipping.\n'
-  else
-    git -C "$TOP" apply --check "$INDIA_SWITCH_PATCH" || die "India extraction selector does not match the pinned device tree."
-    git -C "$TOP" apply "$INDIA_SWITCH_PATCH"
-    printf 'Applied guarded India extraction selector. Set CAMELLIA_INDIA_BLOBS=1 explicitly when extracting TKSINXM blobs.\n'
-  fi
+  apply_device_patch "$INDIA_SWITCH_PATCH" "guarded India extraction selector"
+  printf 'Set CAMELLIA_INDIA_BLOBS=1 explicitly when extracting TKSINXM blobs.\n'
 
   assert_revision() {
     local project="$1" expected="$2" actual
@@ -129,7 +128,8 @@ integrate_tree() {
   apply_shared_patch packages/apps/FMRadio fmradio_rds_lp64_struct.patch
   apply_shared_patch hardware/interfaces sensors_multihal_vendor_type.patch
 
-  for project in packages/modules/Bluetooth packages/modules/Wifi frameworks/av packages/apps/FMRadio hardware/interfaces; do
+  # Keep this list aligned with every project checked by assert_revision above.
+  for project in packages/modules/Bluetooth packages/modules/Wifi frameworks/av packages/apps/FMRadio hardware/lineage/interfaces hardware/interfaces tools/extract-utils; do
     git -C "$TOP/$project" diff --check || die "Whitespace validation failed in $project"
   done
 
@@ -163,7 +163,6 @@ build_tree() {
   grep -Fq 'PRODUCT_MODEL := M2103K19I' "$india_product" || die "India product model identity is not explicit."
   grep -Fq 'PRODUCT_NAME := lineage_camellia_in' "$india_product" || die "India product name is not explicit."
   grep -Fq 'ro.product.mod_device=camellia_in_global' "$india_product" || die "India product mod-device identity is not explicit."
-  grep -Fq 'ro.product.mod_device=camellia_in_global' "$india_product" || die "India mod-device identity is not explicit."
   grep -Fq 'STATUS: VERIFIED' "$INDIA_VENDOR_IDENTITY_RESOLUTION" || die "India vendor fingerprint differs between runtime capture and stock partition audit; reconcile before building."
   local expected_vendor_fp
   expected_vendor_fp="$(sed -n 's/^VERIFIED_VENDOR_FINGERPRINT=//p' "$INDIA_VENDOR_IDENTITY_RESOLUTION")"
