@@ -32,7 +32,6 @@ HEADER = [
     "# 1280 paths were resolved in the India stock audit; eight connectivity firmware hashes differ from Global.",
     "# Three India audio-param sources are remapped to the existing audio_param_global destination paths.",
     "# Manual-only: audit automatic_copy_allowed=false. Never auto-extract or flash; use an explicitly selected India stock source.",
-    "",
 ]
 
 
