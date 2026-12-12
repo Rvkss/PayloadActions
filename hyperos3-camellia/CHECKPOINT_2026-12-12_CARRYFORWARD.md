@@ -165,3 +165,13 @@
 4. Continue exact India IMS/IPsec linker + SELinux + init dependency closure.
 5. Static workflow latest helper-check changes remain committed but no new run is visible yet; trigger/verify them before claiming validation.
 6. Keep no-flash release gate. Full source build and exact handset testing remain blocked on qualified build host and spare M2103K19I test device.
+
+
+## Latest CI verification — 2026-12-12
+32. The extended static workflow for the corrected Termux/ADB capture helpers completed SUCCESS: run 48938736052, job 150518285348. All steps passed:
+   - shell syntax for integration script and all three read-only capture helpers;
+   - pinned manifest and integration contract checks;
+   - capture helper privacy/identifier-minimal assertions;
+   - bootconfig SKU token value-capture assertion;
+   - six pinned upstream patch source URL checks.
+   No artifact was expected or produced. This validates script syntax/contracts only; it does not run the helpers on the handset or build the ROM.
