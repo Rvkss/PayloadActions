@@ -5,6 +5,9 @@ on:
       - hyperos3-camellia-integration-carryforward
     paths:
       - tools/camellia-integration.sh
+      - tools/capture-camellia-india-identity-termux.sh
+      - tools/capture-camellia-india-identity.sh
+      - tools/capture-camellia-india-radio-state.sh
       - hyperos3-camellia/local_manifests/camellia.xml
       - hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
       - .github/workflows/camellia-integration-static-validation.yml
@@ -20,10 +23,19 @@ jobs:
         run: |
           set -euo pipefail
           bash -n tools/camellia-integration.sh
+          sh -n tools/capture-camellia-india-identity-termux.sh
+          bash -n tools/capture-camellia-india-identity.sh
+          bash -n tools/capture-camellia-india-radio-state.sh
           git apply --stat hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
       - name: Check pinned manifest and integration references
         run: |
           python3 -c "import re,xml.etree.ElementTree as E; r=E.parse('hyperos3-camellia/local_manifests/camellia.xml').getroot(); p=r.findall('project'); x=r.findall('extend-project'); assert len(p)==8,(len(p)); assert len(x)==6,(len(x)); assert len({i.attrib['path'] for i in p})==len(p); assert all(re.fullmatch(r'[0-9a-f]{40}',i.attrib['revision']) for i in x); s=open('tools/camellia-integration.sh').read(); names=['bluetooth_a2dp_reconnect_after_profile_drop.patch','wifi_countrycode_chip_fallback.patch','wifi_softap_share_sta_channel.patch','codec2_mtk_dequeue_fence_leak.patch','fmradio_rds_lp64_struct.patch','sensors_multihal_vendor_type.patch','phone-xhdpi-4096-dalvik-heap.mk']; assert all(n in s for n in names); assert '67108864' in s and '419430400' in s; print('PASS: manifest, six pinned revisions, six patch references, 4GB profile and host limits')"
+      - name: Check capture helpers stay read-only and identifier-minimal
+        run: |
+          set -euo pipefail
+          ! grep -Eiq 'imei|imsi|iccid|phone.?number|ro\.serialno|persist\.sys\.usb\.config' tools/capture-camellia-india-identity-termux.sh tools/capture-camellia-india-identity.sh tools/capture-camellia-india-radio-state.sh
+          grep -Fq 'androidboot\\.(hwc|rsc|product\\.hardware\\.sku|sku)=' tools/capture-camellia-india-identity-termux.sh
+          echo "PASS: no phone identifiers requested; bootconfig tokens include their values"
       - name: Check upstream patch sources
         run: |
           set -euo pipefail
