@@ -47,3 +47,16 @@ The script requires explicit local India blob extraction and never downloads or 
 
 ## Honest current status
 The pinned LineageOS 23.2 partial source sync completed successfully in CI run 48820634112. The 4GB heap patch and six selected shared fixes applied cleanly in the disposable source tree; source identity and patch report artifact was uploaded. This is a partial source integration result, not a complete Android source sync/build or ROM release. No HyperOS framework merge, ROM compilation, boot test or device test has been completed.
+
+## Verified recovery update (2026-12-12)
+
+The following evidence was recovered directly from GitHub Actions logs and retained artifacts:
+
+- ROM extraction run **#87** (run ID `48802748638`) completed successfully. The target archive SHA-256 was `01b457d09090ebadaa68f79231bc35109ffd1d10f65b49790ea1c3c73f7c38af`; the selected Beryl donor fastboot archive MD5 was `d01576a00fce56df137f5bb6e24a164f`.
+- The extraction job reported 8,621 target filesystem files and 6,518 donor filesystem files. Its retained `camellia-rom-extraction-inventory` artifact (ID `16531932158`) contains inventories and static audit JSON reports, not the extracted ROM images or a reusable source tree. The temporary extraction workspace was not retained as a full ROM artifact.
+- Partial source sync/integration run **#7** (run ID `48826772033`) completed successfully. Its review artifact (ID `16544773947`) records 14 synced project revisions, the 4GB Dalvik heap profile, and six selected shared patches applied in the disposable CI tree. Four additional patches were deliberately deferred.
+- Latest workbench validation run **#40** (run ID `48911795912`) completed successfully: static validation, device patch/product target checks, and pinned commit existence checks all passed. This validates source pins and patch applicability; it does not mean a full Android source tree was synced in that run.
+- The extracted donor super image has eight logical partitions. Beryl is a different hardware platform; its boot/vendor/firmware/radio/camera/kernel/HAL partitions remain prohibited for camellia.
+- Static gates remain closed: no donor APK/JAR/native binary has approval for automatic copy; no flashable ZIP, full ROM build, boot test, or India handset runtime test exists.
+
+This update records recovered evidence only. It does not change the no-flash safety gate or claim a full Android build.
