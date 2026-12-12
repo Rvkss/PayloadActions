@@ -248,11 +248,12 @@ jobs:
             fi
             if [ -f "$MNT/etc/aconfig_flags.pb" ]; then
               mkdir -p "$OUT/aconfig"
-              cp "$MNT/etc/aconfig_flags.pb" "$OUT/aconfig/$part-aconfig_flags.pb"
+              sudo cp "$MNT/etc/aconfig_flags.pb" "$OUT/aconfig/$part-aconfig_flags.pb"
+              sudo chown "$(id -u):$(id -g)" "$OUT/aconfig/$part-aconfig_flags.pb"
             fi
             if [ ! -f "$OUT/SystemUI.apk" ]; then
-              SYS="$(find "$MNT" -type f -name SystemUI.apk -print -quit)"
-              if [ -n "$SYS" ]; then cp "$SYS" "$OUT/SystemUI.apk"; echo "SystemUI source partition: $part:$SYS"; fi
+              SYS="$(sudo find "$MNT" -type f -name SystemUI.apk -print -quit)"
+              if [ -n "$SYS" ]; then sudo cp "$SYS" "$OUT/SystemUI.apk"; sudo chown "$(id -u):$(id -g)" "$OUT/SystemUI.apk"; echo "SystemUI source partition: $part:$SYS"; fi
             fi
             if [ ! -f "$OUT/Settings.apk" ]; then
               while IFS= read -r APK; do
@@ -261,7 +262,7 @@ jobs:
                   echo "Settings source partition: $part:$APK"
                   break
                 fi
-              done < <(find "$MNT" -type f -name Settings.apk)
+              done < <(sudo find "$MNT" -type f -name Settings.apk)
             fi
             sudo umount "$MNT"
           done
@@ -336,6 +337,7 @@ jobs:
           } | tee "$TARGET/IDMAP2-VALIDATION.txt"
           sha256sum "$TARGET"/*.idmap "$TARGET"/*.idmap.txt >> "$TARGET/IDMAP2-VALIDATION.txt"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: camellia-final-target-idmap2-api36
           path: ${{ runner.temp }}/camellia-idmap-inputs
