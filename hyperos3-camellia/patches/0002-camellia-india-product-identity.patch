@@ -73,6 +73,5 @@ index 0000000..0000000
 +# Preserve the exact India stock vendor partition fingerprint; do not replace
 +# it with the Android 16 system/product fingerprint.
 +PRODUCT_VENDOR_PROPERTIES += ro.vendor.build.fingerprint=Redmi/camellia_in/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys
-+
 -- 
 2.43.0
