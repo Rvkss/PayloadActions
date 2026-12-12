@@ -50,3 +50,11 @@ A workflow being green means its stated automation succeeded; it does not prove 
 - Unit tests prove that missing integration evidence and unresolved India blob paths remain BLOCKED. Only a complete explicit evidence fixture can produce PASS.
 - CI Run 215 passed after the code and tests were both committed. This confirms audit-tool correctness, not ROM compatibility.
 - Next parallel batch: inspect the India stock source for `ipsec_mon`, its init rc and mdota/ATCI files against the pinned camellia device tree; separately produce a minimal target-native feature shortlist that avoids donor framework dependencies. Exact handset/Jio tests and full Android source build remain externally blocked.
+
+
+## India IMS/modem dependency audit workstream (2026-12-12)
+
+- Added and tested the non-destructive India stock IMS/modem path audit. It checks IPsec monitor, MDOTA and ATCI candidate files and their init/SELinux references, compares candidate paths with the pinned proprietary blob list, and records hashes without copying binaries.
+- Integrated the audit into the exact India MIUI V14.0.6.0.TKSINXM stock workflow. Run 31 is in progress; its output will establish which candidates actually exist in the India firmware and whether the target proprietary list includes them.
+- Audit-tool tests pass in Run 220. No telephony file is approved for transplant; carrier configuration and modem diagnostic interfaces remain protected.
+- In parallel, continue target-native feature triage and keep the full source build/device validation blocked until the appropriate build host and exact handset test window are available.
