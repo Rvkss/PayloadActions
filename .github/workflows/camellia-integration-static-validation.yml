@@ -11,6 +11,7 @@ on:
       - hyperos3-camellia/local_manifests/camellia.xml
       - hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch
       - hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
+      - hyperos3-camellia/INDIA_VENDOR_FINGERPRINT_RECONCILIATION_2026-12-12.md
       - hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
       - hyperos3-camellia/proprietary-files-india.txt
       - tools/validate-camellia-india-proprietary-list.py
@@ -42,7 +43,11 @@ jobs:
         run: |
           set -euo pipefail
           grep -Fq 'PRODUCT_MODEL := M2103K19I' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
-          grep -Fq 'PRODUCT_VENDOR_PROPERTIES += ro.vendor.build.fingerprint=Redmi/camellia_in/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
+          grep -Fq 'PRODUCT_PRODUCT_PROPERTIES += ro.product.mod_device=camellia_in_global' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
+          ! grep -Fq 'PRODUCT_VENDOR_PROPERTIES += ro.vendor.build.fingerprint=' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
+          grep -Fq 'STATUS: BLOCKED' hyperos3-camellia/INDIA_VENDOR_FINGERPRINT_RECONCILIATION_2026-12-12.md
+          grep -Fq 'VERIFIED_VENDOR_FINGERPRINT=' tools/camellia-integration.sh
+          grep -Fq 'Generated vendor fingerprint does not match' tools/camellia-integration.sh
           grep -Fq '| `ro.boot.hwc` | `India` |' hyperos3-camellia/USER_DEVICE_INDIA_IDENTITY_CAPTURE_2026-12-12.md
           grep -Fq 'CAMELLIA_INDIA_BLOBS' hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
           grep -Fq 'proprietary-files-india.txt' hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch
