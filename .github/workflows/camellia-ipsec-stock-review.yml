@@ -9,7 +9,6 @@ on:
     paths:
       - ".github/workflows/camellia-ipsec-stock-review.yml"
       - "tools/capture-camellia-ipsec-stock-review.py"
-      - "tools/capture-camellia-ipsec-stock-review.py"
 
 permissions:
   contents: read
@@ -104,6 +103,7 @@ jobs:
           cd "$RUNNER_TEMP/ipsec-stock"
           python3 "$GITHUB_WORKSPACE/tools/capture-camellia-ipsec-stock-review.py"
           test -s ipsec-mon-stock-review.txt
+          python3 -c 'from pathlib import Path; p=Path("ipsec-mon-stock-review.txt"); assert b"\x00" not in p.read_bytes(), "report contains NUL bytes"'
           sha256sum ipsec-mon-stock-review.txt
 
       - name: Upload text report only
