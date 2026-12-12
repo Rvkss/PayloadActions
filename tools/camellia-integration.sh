@@ -7,6 +7,8 @@ MANIFEST="$ROOT/hyperos3-camellia/local_manifests/camellia.xml"
 HEAP_PATCH="$ROOT/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
 INDIA_SWITCH_PATCH="$ROOT/hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch"
 INDIA_BLOB_VERIFY="$ROOT/tools/verify-camellia-india-connectivity-firmware.py"
+INDIA_LIST_VALIDATE="$ROOT/tools/validate-camellia-india-proprietary-list.py"
+INDIA_LIST="$ROOT/hyperos3-camellia/proprietary-files-india.txt"
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1 || die "Missing required command: $1"; }
@@ -31,6 +33,8 @@ preflight() {
   [[ -f "$HEAP_PATCH" ]] || die "4GB Dalvik patch missing: $HEAP_PATCH"
   [[ -f "$INDIA_SWITCH_PATCH" ]] || die "India extraction selector patch missing: $INDIA_SWITCH_PATCH"
   [[ -f "$INDIA_BLOB_VERIFY" ]] || die "India firmware hash verifier missing: $INDIA_BLOB_VERIFY"
+  [[ -f "$INDIA_LIST_VALIDATE" ]] || die "India proprietary-list validator missing: $INDIA_LIST_VALIDATE"
+  [[ -f "$INDIA_LIST" ]] || die "India proprietary list missing: $INDIA_LIST"
   printf 'PRE-FLIGHT PASS: host meets the conservative build gate.\n'
 }
 
@@ -60,6 +64,7 @@ integrate_tree() {
     printf '4GB Dalvik heap profile already present; skipping.\n'
   fi
 
+  python3 "$INDIA_LIST_VALIDATE" --base "$target/proprietary-files.txt" --india "$INDIA_LIST" || die "India proprietary list differs from the pinned Global base."
   local extractor="$target/extract-files.py"
   [[ -f "$extractor" ]] || die "Camellia extraction script missing."
   if git -C "$TOP" apply --reverse --check "$INDIA_SWITCH_PATCH" >/dev/null 2>&1; then
