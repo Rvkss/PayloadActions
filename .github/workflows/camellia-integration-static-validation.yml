@@ -48,7 +48,7 @@ jobs:
           grep -Fq 'regional firmware/audio hashes match TKSINXM' tools/verify-camellia-india-connectivity-firmware.py
           grep -Fq 'lineage_camellia_in-bp4a-userdebug' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
           grep -Fq 'PRODUCT_MODEL := M2103K19I' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
-          grep -Fq 'ro.vendor.build.fingerprint' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
+          grep -Fq 'Redmi/camellia_in/camellia:12/SP1A.210812.016/V14.0.6.0.TKSINXM:user/release-keys' hyperos3-camellia/patches/0002-camellia-india-product-identity.patch
           echo 'PASS: India extraction is opt-in and regional firmware is hash-gated.'
       - name: Check capture helpers stay read-only and identifier-minimal
         run: |
