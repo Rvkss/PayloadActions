@@ -5,6 +5,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TOP="${CAMELLIA_TOP:-$HOME/android/camellia}"
 MANIFEST="$ROOT/hyperos3-camellia/local_manifests/camellia.xml"
 HEAP_PATCH="$ROOT/hyperos3-camellia/patches/0001-camellia-4gb-dalvik-heap.patch"
+INDIA_SWITCH_PATCH="$ROOT/hyperos3-camellia/patches/0003-camellia-india-extraction-switch.patch"
+INDIA_BLOB_VERIFY="$ROOT/tools/verify-camellia-india-connectivity-firmware.py"
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1 || die "Missing required command: $1"; }
@@ -27,6 +29,8 @@ preflight() {
   (( disk_kb >= 419430400 )) || die "Need at least 400 GiB free disk; refusing full source sync/build."
   [[ -f "$MANIFEST" ]] || die "Pinned camellia local manifest missing: $MANIFEST"
   [[ -f "$HEAP_PATCH" ]] || die "4GB Dalvik patch missing: $HEAP_PATCH"
+  [[ -f "$INDIA_SWITCH_PATCH" ]] || die "India extraction selector patch missing: $INDIA_SWITCH_PATCH"
+  [[ -f "$INDIA_BLOB_VERIFY" ]] || die "India firmware hash verifier missing: $INDIA_BLOB_VERIFY"
   printf 'PRE-FLIGHT PASS: host meets the conservative build gate.\n'
 }
 
@@ -54,6 +58,16 @@ integrate_tree() {
     printf 'Applied 4GB Dalvik heap profile.\n'
   else
     printf '4GB Dalvik heap profile already present; skipping.\n'
+  fi
+
+  local extractor="$target/extract-files.py"
+  [[ -f "$extractor" ]] || die "Camellia extraction script missing."
+  if git -C "$TOP" apply --reverse --check "$INDIA_SWITCH_PATCH" >/dev/null 2>&1; then
+    printf 'India extraction selector already applied; skipping.\n'
+  else
+    git -C "$TOP" apply --check "$INDIA_SWITCH_PATCH" || die "India extraction selector does not match the pinned device tree."
+    git -C "$TOP" apply "$INDIA_SWITCH_PATCH"
+    printf 'Applied guarded India extraction selector. Set CAMELLIA_INDIA_BLOBS=1 explicitly when extracting TKSINXM blobs.\n'
   fi
 
   assert_revision() {
@@ -114,7 +128,10 @@ build_tree() {
     read -r project patch_name <<< "$spec"
     git -C "$TOP/$project" apply --reverse --check -p1 "$TOP/device/xiaomi/camellia/patches/$patch_name" >/dev/null 2>&1 || die "Required patch is not applied: $patch_name"
   done
-  [[ -d "$TOP/vendor/xiaomi/camellia" || -d "$TOP/vendor/xiaomi" ]] || die "Vendor blobs missing. Extract from the exact India stock firmware/device first."
+  local india_blob_root="$TOP/vendor/xiaomi/camellia/proprietary"
+  [[ -d "$india_blob_root" ]] || die "Exact camellia proprietary extraction output missing: $india_blob_root"
+  [[ -f "$ROOT/hyperos3-camellia/proprietary-files-india.txt" ]] || die "India proprietary list missing."
+  python3 "$INDIA_BLOB_VERIFY" --root "$india_blob_root" || die "India TKSINXM connectivity firmware hash gate failed."
   cd "$TOP"
   source build/envsetup.sh
   lunch lineage_camellia-bp4a-userdebug
