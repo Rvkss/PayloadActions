@@ -72,3 +72,7 @@ The static permission audit records the following manifest permission-reference 
 | WallpaperOS3 | 53 | 40 |
 
 The aggregate audit reports 8,306 requests across 354 APKs, with 5,782 references absent from the target permission inventory. Static audit flags no privileged or signature-protected requests in these five rows; that result must not be read as permission safety because package signing, MIUI Binder APIs, provider services, SELinux domains and runtime behavior remain unresolved. In particular, manifest names may be vendor-defined, malformed, or declared by the donor only.
+
+## Latest workbench validation
+
+GitHub Actions integration-workbench validation run 48914847896 completed successfully. The device-patch job verified that the 4 GB Dalvik heap patch applies cleanly to the exact pinned camellia device tree, verified the `lineage_camellia-bp4a-userdebug` lunch target and confirmed the AOSP 4 GB heap profile exists. Static validation also passed shell syntax, local-manifest XML, patch-format and explicit safety-gate checks; all seven pinned source commit existence checks passed. This is patch applicability and source-pin validation only; it is not a full source sync, ROM compile, boot test or handset validation.
