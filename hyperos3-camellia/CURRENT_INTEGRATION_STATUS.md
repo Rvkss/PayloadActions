@@ -132,3 +132,11 @@ Latest extraction inventories both partition ELF files and APK-embedded native l
 - Replaced the release-gate unit tests with four cases: missing evidence blocks, unresolved India blobs block, static scans alone block, and only a complete explicit evidence fixture passes.
 - The first CI run after the gate-only commit failed because the test update had not yet landed; the follow-up run on the combined code+test commit passed. Verified Run 215, commit `967502c9da99d4417119c137d50baaa59f43472f`, all compile and test steps successful: https://github.com/Rvkss/PayloadActions/actions/runs/48923250929.
 - This is tooling validation only. Actual integration, full source sync/build, M2103K19I boot, recovery restore and Jio IMS/VoLTE/5G tests remain NOT DONE; release gate remains BLOCKED.
+
+
+## India IMS/modem audit tooling (2026-12-12)
+
+- Added `tools/india_ims_radio_audit.py` to scan the exact India stock vendor/ODM/system partitions for `ipsec_mon`, MDOTA and ATCI-related paths, init/service references and SELinux file-context references. It records only paths, sizes, SHA-256 and selected reference lines; it does not export binary contents or copy files.
+- Added unit tests for named daemon/init files, MDOTA directory paths, manifest membership and the hard `automatic_copy_allowed=false` policy. The initial test exposed that MDOTA can be represented by a directory path while its leaf file has a generic name; matching was corrected to inspect the full relative path. Follow-up audit tooling Run 220 passed: https://github.com/Rvkss/PayloadActions/actions/runs/48923475663.
+- Wired the report into the India stock firmware audit workflow and its checksum/artifact list. Stock audit Run 31 is currently downloading the exact V14.0.6.0.TKSINXM archive; extraction and IMS/modem path results are pending: https://github.com/Rvkss/PayloadActions/actions/runs/48923442889.
+- No `ipsec_mon`, MDOTA or ATCI binary has been added to the ROM. Init user/groups/capabilities, SELinux domain/labels, ELF dependencies and actual Jio IMS behavior remain unverified until the stock audit artifact and handset tests are available.
