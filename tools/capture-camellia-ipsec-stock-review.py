@@ -65,7 +65,7 @@ def scan_text_dirs(title, dirs, pattern, limit=350):
                 continue
             # The extracted vendor tree contains binary policy databases (for
             # example precompiled_sepolicy). Never decode/emit those as text.
-            if b"\\0" in raw[:4096]:
+            if b"\x00" in raw[:4096]:
                 continue
             content = raw.decode("utf-8", errors="replace")
             for number, line in enumerate(content.splitlines(), 1):
